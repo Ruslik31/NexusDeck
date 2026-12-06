@@ -310,18 +310,28 @@ sealed partial class Deck : Form {
   }
   return null;
  }
+ readonly Dictionary<string,string> gameIds=new(StringComparer.OrdinalIgnoreCase);
+ async Task<string> ResolveGameId(Entry mod,CancellationToken cancel=default){
+  if(ulong.TryParse(mod.uid,out ulong packed)&&(packed&uint.MaxValue)==(uint)mod.modId&&(packed>>32)>0){
+   var fromUid=(packed>>32).ToString(System.Globalization.CultureInfo.InvariantCulture);
+   gameIds[mod.game]=fromUid;
+   return fromUid;
+  }
+  if(gameIds.TryGetValue(mod.game,out var cached))return cached;
+  const string gameQuery="query DeckGame($domain:String){game(domainName:$domain){id domainName}}";
+  var response=await Request("https://api.nexusmods.com/v2/graphql",key,new {query=gameQuery,variables=new {domain=mod.game}},cancel);
+  if(response.TryGetProperty("data",out var data)&&data.ValueKind==JsonValueKind.Object&&data.TryGetProperty("game",out var g)){
+   var id=S(g,"id");
+   if(id!=""){gameIds[mod.game]=id;return id;}
+  }
+  return "";
+ }
  async Task<FilePicker> GetFiles(Entry mod){
   if(mod.modId<=0||!ValidGame(mod.game))throw new InvalidOperationException("Сначала загрузи карточку мода через «Проверить обновления».");
   if(fileCache.TryGetValue(mod.uid,out var cache)&&cache.until>DateTime.UtcNow)
    return cache.data with {preferFirefox=preferFirefox,hasFirefox=FirefoxPath()!=null};
-  const string gameQuery="query DeckGame($domain:String){game(domainName:$domain){id domainName}}";
-  string gameId="";
-  if(ulong.TryParse(mod.uid,out ulong packed)&&(packed&uint.MaxValue)==(uint)mod.modId&&(packed>>32)>0) gameId=(packed>>32).ToString();
-  if(gameId==""){
-   var response=await Request("https://api.nexusmods.com/v2/graphql",key,new {query=gameQuery,variables=new {domain=mod.game}});
-   if(response.TryGetProperty("data",out var data)&&data.ValueKind==JsonValueKind.Object&&data.TryGetProperty("game",out var g))gameId=S(g,"id");
-   if(gameId=="")throw new InvalidOperationException("Nexus не нашёл игру для этого мода.");
-  }
+  var gameId=await ResolveGameId(mod);
+  if(gameId=="")throw new InvalidOperationException("Nexus не нашёл игру для этого мода.");
   const string query="query DeckFiles($modId:ID!,$gameId:ID!){modFiles(modId:$modId,gameId:$gameId){fileId category primary date name version sizeInBytes modUid}}";
   var answer=await Request("https://api.nexusmods.com/v2/graphql",key,new {query,variables=new {modId=mod.modId.ToString(),gameId}});
   if(!answer.TryGetProperty("data",out var root)||root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("modFiles",out var nodes)||nodes.ValueKind!=JsonValueKind.Array)

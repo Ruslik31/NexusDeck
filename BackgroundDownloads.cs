@@ -89,6 +89,26 @@ sealed partial class Deck {
   }
   throw new InvalidOperationException("Не удалось открыть сервер скачивания Nexus.");
  }
+ async Task DownloadFromCdnResponse(HttpResponseMessage response,Uri uri,NexusFile file,Transfer job,CancellationToken cancel){
+  string? part=null;
+  try{
+   var size=response.Content.Headers.ContentLength;
+   job.Expected=size??file.bytes;job.Status="active";BroadcastDownloads();
+   var dir=TargetFolder();Directory.CreateDirectory(dir);part=Path.Combine(dir,"."+job.Id+".part");
+   string fallback=file.name+(file.version.Length>0?" "+file.version:"");
+   string name=SafeArchiveName(response.Content.Headers.ContentDisposition?.FileNameStar??response.Content.Headers.ContentDisposition?.FileName??Path.GetFileName(uri.AbsolutePath),fallback);
+   await using(var stream=await response.Content.ReadAsStreamAsync(cancel))
+   await using(var output=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None,128*1024,true)){
+    await CopyDownload(stream,output,size??(file.bytes>0?file.bytes:null),n=>{job.Loaded=n;BroadcastDownloads();},cancel);
+   }
+   string complete=Path.Combine(dir,name);
+   for(int suffix=2;File.Exists(complete);suffix++)complete=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(name)} ({suffix}){Path.GetExtension(name)}");
+   File.Move(part,complete);part=null;job.Status="complete";job.Message=Path.GetFileName(complete);
+   Notice("Скачано: "+job.Message);
+  }finally{
+   if(part!=null)try{File.Delete(part);}catch{}
+  }
+ }
  async Task StartBackground(string uid,int fileId,string rawLink){
   if(nativeTesting){Send(new{type="nativeQa",uid,fileId,linkRequired=rawLink==""});return;}
   if(key.Length==0){Notice("Для скачивания подключи API-ключ в настройках.");return;}
@@ -104,35 +124,22 @@ sealed partial class Deck {
   transfers.RemoveAll(x=>x.Status=="authorization"&&x.Name==file.name);
   var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes};
   transfers.Insert(0,job);if(transfers.Count>50)transfers.RemoveRange(50,transfers.Count-50);BroadcastDownloads();
-  string? part=null;bool entered=false;
+  bool entered=false;
   try{
    await oneTransfer.WaitAsync(job.Cancel.Token);entered=true;job.Cancel.CancelAfter(TimeSpan.FromHours(12));var cancel=job.Cancel.Token;
    job.Status="link";BroadcastDownloads();
    if(link is null){
     var account=await Request(ApiRoot+"users/validate.json",key,null,cancel);
     if(!account.TryGetProperty("is_premium",out var premium)||premium.ValueKind!=JsonValueKind.True){
-     await DownloadStandardFree(mod,fileId,job,cancel);return;
+     await DownloadStandardFree(mod,file,job,cancel);return;
     }
    }
    var source=await GetOfficialLink(mod,fileId,link,cancel);
    using var response=await OpenCdn(source.Uri,cancel);
-   var size=response.Content.Headers.ContentLength;
-   job.Expected=size??file.bytes;job.Status="active";BroadcastDownloads();
-   var dir=TargetFolder();Directory.CreateDirectory(dir);part=Path.Combine(dir,"."+job.Id+".part");
-   string fallback=file.name+(file.version.Length>0?" "+file.version:"");
-   string name=SafeArchiveName(response.Content.Headers.ContentDisposition?.FileNameStar??response.Content.Headers.ContentDisposition?.FileName??Path.GetFileName(source.Uri.AbsolutePath),fallback);
-   await using(var stream=await response.Content.ReadAsStreamAsync(cancel))
-   await using(var output=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None,128*1024,true)){
-    await CopyDownload(stream,output,size??(file.bytes>0?file.bytes:null),n=>{job.Loaded=n;BroadcastDownloads();},cancel);
-   }
-   string complete=Path.Combine(dir,name);
-   for(int suffix=2;File.Exists(complete);suffix++)complete=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(name)} ({suffix}){Path.GetExtension(name)}");
-   File.Move(part,complete);part=null;job.Status="complete";job.Message=Path.GetFileName(complete);
-   Notice("Скачано: "+job.Message);
+   await DownloadFromCdnResponse(response,source.Uri,file,job,cancel);
   }catch(OperationCanceledException){job.Status="cancelled";job.Message="Загрузка остановлена.";}
   catch(Exception e){job.Status="error";job.Message=e is HttpRequestException?"Не удалось связаться с Nexus Mods.":e is IOException?"Не удалось сохранить файл полностью. Проверь диск и повтори.":e.Message;}
   finally{
-   if(part!=null)try{File.Delete(part);}catch{}
    if(entered)oneTransfer.Release();
    job.Cancel.Dispose();BroadcastDownloads();
   }

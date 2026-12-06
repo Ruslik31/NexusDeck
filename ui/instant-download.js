@@ -1,0 +1,42 @@
+(async (fileId, gameId) => {
+  if (location.hostname !== 'www.nexusmods.com') {
+    return { status: 'login' };
+  }
+  if (document.querySelector('#challenge-form,#cf-challenge-running') || /just a moment|attention required|access denied/i.test(document.title)) {
+    return { status: 'challenge' };
+  }
+  if (document.querySelector('input[type="password"]')) {
+    return { status: 'login' };
+  }
+  const resolvedGameId = String(gameId || document.querySelector('#section.modpage')?.getAttribute('data-game-id') || '').trim();
+  if (!/^\d+$/.test(resolvedGameId)) {
+    return { status: 'no_game_id' };
+  }
+  try {
+    const body = new URLSearchParams({ fid: String(fileId), game_id: resolvedGameId });
+    const res = await fetch('/Core/Libs/Common/Managers/Downloads?GenerateDownloadUrl', {
+      method: 'POST',
+      credentials: 'same-origin',
+      redirect: 'error',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: body.toString(),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!res.ok) {
+      return { status: 'http_error', code: res.status };
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch {}
+    const url = typeof data?.url === 'string' ? data.url.trim() : '';
+    if (!url) {
+      return { status: 'no_url', message: typeof data?.message === 'string' ? data.message : '' };
+    }
+    return { status: 'ok', url };
+  } catch (err) {
+    return { status: 'error', message: typeof err?.message === 'string' ? err.message : 'fetch_failed' };
+  }
+})

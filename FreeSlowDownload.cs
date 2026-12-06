@@ -1,23 +1,38 @@
+using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 sealed partial class Deck {
+ const string InstantScript="instant-download.js";
  const string SlowScript="slow-download.js";
+ string LoadInstantScript()=>File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui",InstantScript));
  string LoadSlowScript()=>File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui",SlowScript));
+ sealed record InstantResult(string? status,string? url,int? code,string? message);
  static bool IsNexusFilePage(Uri url,Entry mod,int fileId){
   if(url.Scheme!="https"||url.Host!="www.nexusmods.com"||!url.IsDefaultPort||url.UserInfo.Length!=0)return false;
   string raw=url.AbsolutePath.TrimEnd('/');
   if(raw!=$"/{mod.game}/mods/{mod.modId}"&&raw!=$"/games/{mod.game}/mods/{mod.modId}")return false;
   return System.Web.HttpUtility.ParseQueryString(url.Query)["file_id"]==fileId.ToString();
  }
- async Task DownloadStandardFree(Entry mod,int fileId,Transfer job,CancellationToken cancel){
+ async Task DownloadStandardFree(Entry mod,NexusFile file,Transfer job,CancellationToken cancel){
+  int fileId=file.id;
+  string gameId="";
+  try{gameId=await ResolveGameId(mod,cancel);}catch(Exception ex) when(ex is not OperationCanceledException){}
   var dir=TargetFolder();
   Directory.CreateDirectory(dir);
   var temp=Path.Combine(dir,"."+job.Id+".part");
-  using var hidden=new WebView2{Bounds=new Rectangle(0,0,Math.Max(900,ClientSize.Width),Math.Max(650,ClientSize.Height))};
+  WebView2? hidden=new(){Bounds=new Rectangle(0,0,Math.Max(900,ClientSize.Width),Math.Max(650,ClientSize.Height))};
   CoreWebView2DownloadOperation? operation=null;
   var finished=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-  bool allowedClick=false,clicked=false, started=false;
+  bool domReady=false,allowedClick=false,clicked=false,started=false,linkResolved=false,directWebDownload=false;
+  int navGen=0,instantTriedGen=-1;
+  void DisposeHidden(){
+   if(hidden is null)return;
+   Controls.Remove(hidden);
+   hidden.Dispose();
+   hidden=null;
+  }
   try{
    Controls.Add(hidden);hidden.SendToBack();
    var env=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session")).WaitAsync(TimeSpan.FromSeconds(15),cancel);
@@ -29,23 +44,34 @@ sealed partial class Deck {
    web.Settings.AreDefaultContextMenusEnabled=false;
    web.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
    web.NewWindowRequested+=(_,e)=>e.Handled=true;
+   web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Image);
+   web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Media);
+   web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Font);
+   web.WebResourceRequested+=(_,e)=>{
+    if(Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out var ru)&&(ru.Host.Equals("challenges.cloudflare.com",StringComparison.OrdinalIgnoreCase)||ru.Host.EndsWith(".cloudflare.com",StringComparison.OrdinalIgnoreCase)))return;
+    e.Response=env.CreateWebResourceResponse(Stream.Null,404,"Blocked","");
+   };
    web.NavigationStarting+=(_,e)=>{
+    navGen++;domReady=false;allowedClick=false;
     if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out var next)||!CdnAllowed(next)){
      e.Cancel=true;
-     if(!started)finished.TrySetException(new InvalidOperationException("Сайт запросил внешний вход. Открой «Импорт истории» и войди в Nexus внутри Deck."));
+     if(!started&&!linkResolved)finished.TrySetException(new InvalidOperationException("Сайт запросил внешний вход. Открой «Импорт истории» и войди в Nexus внутри Deck."));
     }
    };
+   web.DOMContentLoaded+=(_,_)=>{domReady=true;};
    web.NavigationCompleted+=(_,e)=>{
+    domReady=true;
     allowedClick=e.IsSuccess&&e.HttpStatusCode is >=200 and <400;
-    if(!allowedClick&&!clicked&&!started)finished.TrySetException(new InvalidOperationException("Nexus не открыл страницу в Deck. Проверь вход через «Импорт истории»."));
+    if(!allowedClick&&!clicked&&!started&&!linkResolved)finished.TrySetException(new InvalidOperationException("Nexus не открыл страницу в Deck. Проверь вход через «Импорт истории»."));
    };
    web.DownloadStarting+=(_,e)=>{
     e.Handled=true;
-    if(!clicked||started||!Uri.TryCreate(e.DownloadOperation.Uri,UriKind.Absolute,out var u)||!CdnAllowed(u)){e.Cancel=true;return;}
+    if(!(clicked||directWebDownload)||started||!Uri.TryCreate(e.DownloadOperation.Uri,UriKind.Absolute,out var u)||!CdnAllowed(u)){e.Cancel=true;return;}
     started=true;operation=e.DownloadOperation;
     string name=SafeArchiveName(Path.GetFileName(e.ResultFilePath),job.Name+(job.Version.Length>0?" "+job.Version:""));
     e.ResultFilePath=temp;
-    job.Status="active";job.Message="Обычная загрузка Nexus";if(operation.TotalBytesToReceive is ulong total&&total<=long.MaxValue)job.Expected=(long)total;
+    job.Status="active";job.Message=directWebDownload?"Прямая загрузка Nexus":"Обычная загрузка Nexus";
+    if(operation.TotalBytesToReceive is ulong total&&total<=long.MaxValue)job.Expected=(long)total;
     BroadcastDownloads();
     operation.BytesReceivedChanged+=(_,_)=>{job.Loaded=operation.BytesReceived;if(!IsDisposed)BroadcastDownloads();};
     void Report(){
@@ -57,19 +83,70 @@ sealed partial class Deck {
    using var budget=CancellationTokenSource.CreateLinkedTokenSource(cancel);
    budget.CancelAfter(TimeSpan.FromSeconds(50));
    web.Navigate($"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files&file_id={fileId}");
-   var script=LoadSlowScript();
-   job.Message="Открываю страницу файла в фоновом режиме.";BroadcastDownloads();
-   while(!started&&!finished.Task.IsCompleted){
-    await Task.Delay(350,budget.Token);
-    if(!allowedClick||clicked||!Uri.TryCreate(web.Source,UriKind.Absolute,out var page))continue;
+   var instantScript=LoadInstantScript();
+   var slowScript=LoadSlowScript();
+   job.Message="Получаю прямую ссылку в фоновом режиме…";BroadcastDownloads();
+   Uri? directUri=null;
+   Stopwatch? challengeWatch=null;
+   while(directUri is null&&!started&&!finished.Task.IsCompleted){
+    await Task.Delay(80,budget.Token);
+    if(!domReady||!Uri.TryCreate(web.Source,UriKind.Absolute,out var page))continue;
     if(page.Host=="users.nexusmods.com")throw new InvalidOperationException("Войди в Nexus через «Импорт истории». Вход в Firefox не переносится в Deck.");
     if(!IsNexusFilePage(page,mod,fileId))continue;
-    // The usual page handler fires the normal Free download and its normal timer. Never alter it.
-    clicked=true;
-    var state=await web.ExecuteScriptAsync(script).WaitAsync(budget.Token);
-    if(state=="\"challenge\""||state=="\"login\"")throw new InvalidOperationException("Nexus просит войти или пройти проверку. Открой «Импорт истории» и повтори.");
-    clicked=state is "\"clicked\"" or "\"already\"";
-    if(clicked){job.Message="Выбран Slow Download. Жду штатный таймер Nexus.";BroadcastDownloads();}
+    if(instantTriedGen!=navGen){
+     int currentGen=navGen;
+     InstantResult? instant=null;
+     try{
+      var expr=$"({instantScript})({fileId}, {JsonSerializer.Serialize(gameId)})";
+      var raw=await web.CallDevToolsProtocolMethodAsync("Runtime.evaluate",JsonSerializer.Serialize(new{expression=expr,awaitPromise=true,returnByValue=true})).WaitAsync(budget.Token);
+      using var doc=JsonDocument.Parse(raw);
+      if(!doc.RootElement.TryGetProperty("exceptionDetails",out _)&&doc.RootElement.TryGetProperty("result",out var resEl)&&resEl.TryGetProperty("value",out var valEl))
+       instant=valEl.Deserialize<InstantResult>(json);
+     }catch(OperationCanceledException){throw;}catch{}
+     if(currentGen!=navGen)continue;
+     if(instant?.status=="login")throw new InvalidOperationException("Nexus просит войти. Открой «Импорт истории» и повтори.");
+     if(instant?.status=="challenge"){
+      challengeWatch??=Stopwatch.StartNew();
+      if(challengeWatch.Elapsed>TimeSpan.FromSeconds(8))throw new InvalidOperationException("Nexus запросил проверку браузера. Открой «Импорт истории» и повтори.");
+      await Task.Delay(350,budget.Token);
+      continue;
+     }
+     challengeWatch=null;
+     if(instant?.status=="ok"&&Uri.TryCreate(instant.url,UriKind.Absolute,out var candidate)&&CdnAllowed(candidate)){
+      directUri=candidate;linkResolved=true;break;
+     }
+     if(instant?.status=="http_error"&&instant.code is 401 or 403)
+      throw new InvalidOperationException($"Nexus отклонил запрос ссылки (HTTP {instant.code}). Открой «Импорт истории» и повтори.");
+     if(instant?.status=="http_error"&&instant.code==429)
+      throw new InvalidOperationException("Nexus временно ограничил частоту запросов (HTTP 429). Попробуй позже.");
+     instantTriedGen=currentGen;
+    }
+    if(instantTriedGen==navGen&&allowedClick&&!clicked){
+     // Fallback to the regular page Slow button if GenerateDownloadUrl did not return a link.
+     clicked=true;
+     var state=await web.ExecuteScriptAsync(slowScript).WaitAsync(budget.Token);
+     if(state=="\"challenge\""||state=="\"login\"")throw new InvalidOperationException("Nexus просит войти или пройти проверку. Открой «Импорт истории» и повтори.");
+     clicked=state is "\"clicked\"" or "\"already\"";
+     if(clicked){job.Message="Выбран Slow Download (запасной режим). Жду штатный таймер Nexus.";BroadcastDownloads();}
+    }
+   }
+   if(directUri is not null){
+    HttpResponseMessage? cdnResponse=null;
+    try{
+     cdnResponse=await OpenCdn(directUri,cancel);
+    }catch(Exception ex) when(ex is not OperationCanceledException){
+     cdnResponse?.Dispose();cdnResponse=null;
+    }
+    if(cdnResponse is not null){
+     using(cdnResponse){
+      DisposeHidden();
+      await DownloadFromCdnResponse(cdnResponse,directUri,file,job,cancel);
+      return;
+     }
+    }
+    directWebDownload=true;
+    job.Message="Прямая загрузка Nexus";BroadcastDownloads();
+    web.Navigate(directUri.AbsoluteUri);
    }
    var filename=await finished.Task.WaitAsync(started?cancel:budget.Token);
    if(!File.Exists(temp)||new FileInfo(temp).Length<=0)throw new IOException("Скачанный файл пуст.");
@@ -80,6 +157,7 @@ sealed partial class Deck {
    throw new InvalidOperationException("Nexus не начал скачивание. Если нужно, войди через «Импорт истории». Можно использовать NXM-ссылку.");
   }finally{
    if(operation?.State==CoreWebView2DownloadState.InProgress)operation.Cancel();
+   DisposeHidden();
    if(File.Exists(temp))try{File.Delete(temp);}catch{}
   }
  }
