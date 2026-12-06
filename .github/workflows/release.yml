@@ -1,0 +1,102 @@
+name: Build and release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests
+        run: |
+          node --test test-instant.cjs
+          node --test test-slow.cjs
+          node test-history.cjs
+
+      - name: Calculate next version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content NexusDeck.csproj
+          $version = $project.Project.PropertyGroup.Version
+          $parsedVersion = [regex]::Match($version, '^(\d+)\.(\d+)\.(\d+)$')
+          if (-not $parsedVersion.Success) {
+            throw "Expected a three-part version in NexusDeck.csproj; got '$version'."
+          }
+
+          $major = [int]$parsedVersion.Groups[1].Value
+          $minor = [int]$parsedVersion.Groups[2].Value
+          $patch = [int]$parsedVersion.Groups[3].Value + 1
+          if ($patch -ge 10) {
+            $patch = 0
+            $minor++
+          }
+          if ($minor -ge 10) {
+            $minor = 0
+            $major++
+          }
+
+          $nextVersion = "$major.$minor.$patch"
+          "version=$nextVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Publish Windows x64
+        run: dotnet publish NexusDeck.csproj --configuration Release --runtime win-x64 --self-contained false --output release/NexusDeck -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Create release archive
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          Compress-Archive -Path release/NexusDeck/* -DestinationPath "NexusDeck-v$env:VERSION-win-x64.zip"
+
+      - name: Commit version and create tag
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          $projectPath = "NexusDeck.csproj"
+          $projectText = Get-Content $projectPath -Raw
+          $updatedText = [regex]::Replace($projectText, '<Version>\d+\.\d+\.\d+</Version>', "<Version>$env:VERSION</Version>", 1)
+          if ($updatedText -eq $projectText) {
+            throw "Could not update the project version."
+          }
+          Set-Content -Path $projectPath -Value $updatedText -Encoding utf8NoBOM
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add NexusDeck.csproj
+          git commit -m "chore: release v$env:VERSION"
+          git tag "v$env:VERSION"
+          git push origin "HEAD:refs/heads/$env:DEFAULT_BRANCH"
+          git push origin "v$env:VERSION"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$env:VERSION" "NexusDeck-v$env:VERSION-win-x64.zip" --title "Nexus Deck $env:VERSION" --generate-notes --verify-tag

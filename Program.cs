@@ -20,6 +20,7 @@ sealed partial class Deck : Form {
  const string HistoryUrl="https://www.nexusmods.com/users/myaccount?tab=download+history";
  const string LoginUrl="https://users.nexusmods.com/auth/sign_in";
  const string KeysUrl="https://www.nexusmods.com/users/myaccount?tab=api";
+ static readonly string AppVersion=typeof(Deck).Assembly.GetName().Version?.ToString(3)??"1.0.0";
  static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NexusDeck");
  readonly string[] args;
  readonly WebView2 main = new(){ Dock=DockStyle.Fill };
@@ -32,7 +33,7 @@ sealed partial class Deck : Form {
  bool VerifyRefresh=>args.Contains("--verify-refresh");
  Form? session;
  public Deck(string[] a) {
-  args=a; Text="Nexus Deck 1.0.5 · библиотека модов"; MinimumSize=new(860,610);
+  args=a; Text=$"Nexus Deck {AppVersion} · библиотека модов"; MinimumSize=new(860,610);
   Size=new(1350,880); StartPosition=FormStartPosition.CenterScreen;
   BackColor=Color.FromArgb(17,19,21); Controls.Add(main);
   Shown+=async (_,_)=>{try {await Init();} catch(Exception e){MessageBox.Show("Не удалось запустить Nexus Deck: "+e.Message);}};
@@ -127,8 +128,8 @@ sealed partial class Deck : Form {
  static void Open(string uri)=>Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});
  async Task<JsonElement> Request(string url,string secret,object? query=null,CancellationToken cancel=default){
   using var req=new HttpRequestMessage(query==null?HttpMethod.Get:HttpMethod.Post,url);
-  req.Headers.Add("Application-Name","Nexus Deck");req.Headers.Add("Application-Version","1.0.5");
-  req.Headers.UserAgent.ParseAdd("NexusDeck/1.0.5");req.Headers.Accept.ParseAdd("application/json");
+  req.Headers.Add("Application-Name","Nexus Deck");req.Headers.Add("Application-Version",AppVersion);
+  req.Headers.UserAgent.ParseAdd("NexusDeck/"+AppVersion);req.Headers.Accept.ParseAdd("application/json");
   if(secret.Length>0)req.Headers.Add("apikey",secret);
   if(query!=null)req.Content=JsonContent.Create(query);
   using var res=await api.SendAsync(req,cancel);

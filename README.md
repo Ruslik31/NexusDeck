@@ -36,6 +36,10 @@
     node --test test-slow.cjs
     node test-history.cjs
 
+## Релизы
+
+В GitHub открой **Actions → Build and release → Run workflow**. Workflow запустит тесты, увеличит версию из `NexusDeck.csproj`, соберёт Windows x64, сохранит новую версию в репозитории и опубликует ZIP-файл в GitHub Release. Версия увеличивается по десятичному циклу: например, `1.0.8 → 1.0.9 → 1.1.0 → 1.1.1`. Для публикации нужны права на запись в репозиторий.
+
 ## License
 
 MIT. См. [LICENSE](LICENSE).
