@@ -1,0 +1,42 @@
+# Nexus Deck
+
+Независимая Windows-библиотека для модов Nexus Mods. Не требует Vortex и не устанавливает моды в папки игр.
+
+- Импорт своей истории скачиваний с Nexus Mods.
+- Карточки с обложками, поиск, фильтры по играм, избранное и экспорт CSV.
+- Проверка обновлений относительно последнего скачивания с Nexus Mods, а не версии, установленной в игре.
+- Выбор файла и версии с размером, датой и разделами для дополнений и старых версий.
+- Очередь фоновых скачиваний с прогрессом и отменой. На Free используется обычный Slow Download с ограничениями Nexus.
+
+## Запуск из исходников
+
+Нужны Windows, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+    dotnet run --project NexusDeck.csproj
+
+Собрать переносимую папку для Windows x64:
+
+    dotnet publish -c Release -r win-x64 --self-contained false -o release/NexusDeck
+
+На машине, где запускается собранная версия, нужен .NET Desktop Runtime 10. Запускайте NexusDeck.exe из папки с остальными файлами сборки.
+
+## Подключение
+
+1. В «Импорт истории» войдите в Nexus Mods и импортируйте историю. Если встроенный браузер не открывает историю, используйте локальный помощник из папки `browser-helper` и импорт JSON.
+2. Для проверки статусов подключите личный API-ключ того же аккаунта через «Подключить Nexus».
+3. В карточке мода нажмите «Скачать», выберите файл, затем «Скачать в фоне». Файлы сохраняются в папку NexusDeck Mods внутри системной папки «Загрузки».
+
+Ключ хранится локально, в зашифрованном виде через Windows DPAPI. История, избранное и сеанс браузера также хранятся локально. Вход происходит на сайте Nexus Mods.
+
+Это неофициальная версия для личного использования и тестирования. Для распространения приложения широкой аудитории нужна [регистрация по правилам Nexus Mods API](https://help.nexusmods.com/article/114-api-acceptable-use-policy). Импорт зависит от формата страницы истории Nexus.
+
+## Тесты
+
+    node --test test-slow.cjs
+    node test-history.cjs
+
+## License
+
+MIT. См. [LICENSE](LICENSE).
+
+*Unofficial Windows library for Nexus Mods: view your download history, track updates, and download a selected file version without installing it into a game.*

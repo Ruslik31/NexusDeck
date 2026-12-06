@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Nexus Deck · экспорт загрузок",
+  "version": "1.0.1",
+  "description": "По нажатию сохраняет историю Nexus Mods в локальный файл для Nexus Deck.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
