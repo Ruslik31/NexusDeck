@@ -43,7 +43,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -202,6 +202,12 @@ sealed partial class Deck : Form {
    if(!e.IsSuccess)return;
    try{await VerifyViewingHistory();}
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-view-history.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-translation-long"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{await VerifyLongTranslation();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-translation-long.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
    finally{Close();}
   };
   c.Navigate(AppUrl+"index.html");

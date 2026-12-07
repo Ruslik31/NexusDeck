@@ -33,7 +33,7 @@ const DeckTranslation=(()=>{
  const esc=value=>value.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  // Leave URLs (including signed asset URLs), email addresses and Windows/Unix paths in place locally.
  const privateToken=/(?:\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"']+|\b[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}\b|\b[A-Z]:\\[^\s<>"']+|(?:^|[\s(])\/(?:[^\s<>"'/]+\/)+[^\s<>"']*|\b[\p{L}\d_+.-]+\.(?:dll|exe|ini|json|yaml|toml|xml|esp|esl|esm|bsa|ba2|pak|zip|7z|rar|png|jpe?g|gif|webp|mp4|webm)\b)/giu;
- const MAX_NODES=3500, MAX_CHARS=92000, MAX_BLOCK=880, MAX_BLOCKS=230;
+ const MAX_NODES=18000, MAX_CHARS=220000, MAX_BLOCK=880, MAX_BLOCKS=1200;
  const MAX_BATCH=22, MAX_BATCH_CHARS=9500;
  function parts(value){
   const result=[];let cursor=0;
@@ -46,8 +46,11 @@ const DeckTranslation=(()=>{
     else{
      // Chunk only unusually long segments, preferably on a space.
      let rest=core;
-     while(rest.length>400){
-      const cut=rest.lastIndexOf(' ',399);const pos=cut>150?cut:400;
+     while(esc(rest.slice(0,401)).length>440||rest.length>400){
+      let end=Math.min(400,rest.length);
+      while(end>1&&esc(rest.slice(0,end)).length>440)end=Math.floor(end*.8);
+      if(/[\uD800-\uDBFF]$/.test(rest.slice(0,end)))end--;
+      const cut=rest.lastIndexOf(' ',end);const pos=cut>Math.min(150,Math.floor(end*.5))?cut:Math.max(1,end);
       result.push({value:rest.slice(0,pos),translate:true});rest=rest.slice(pos);
       const gap=rest.match(/^\s+/)?.[0];if(gap){result.push({value:gap});rest=rest.slice(gap.length);}
      }
@@ -237,31 +240,54 @@ const DeckTranslation=(()=>{
   const language=state.picker.value;if(!own(language))return;
   state.busy=true;state.primary.disabled=state.picker.disabled=true;
   state.note.textContent='Перевожу через Google Translate…';
-  let failed=0,pieces=0,requestFailed=false;
-  try{
-   for(let i=0;i<selection.blocks.length;){
-    if(!current(state)||isAuto&&(!automatic||!visible(state)))return;
+  let pieces=0,requestError='';
+  const missing=[];
+  const running=()=>current(state)&&(!isAuto||automatic&&visible(state));
+  async function process(work,salvage){
+   for(let i=0;i<work.length;){
+    if(!running())return;
     const batch=[];let size=0;
-    while(i<selection.blocks.length&&batch.length<MAX_BATCH&&size+selection.blocks[i].html.length<=MAX_BATCH_CHARS){
-     const block=selection.blocks[i++];size+=block.html.length;batch.push(block);
+    while(i<work.length&&batch.length<MAX_BATCH&&size+work[i].html.length<=MAX_BATCH_CHARS){
+     const block=work[i++];size+=block.html.length;batch.push(block);
     }
     if(!batch.length)break;
     let answers;
-    try{answers=await reuse(batch.map(x=>x.html),language,isAuto);}catch{requestFailed=true;break;}
-    if(!current(state)||isAuto&&(!automatic||!visible(state)))return;
-    for(const [j,answer] of answers.entries()){
-     const b=batch[j],read=readResult(answer,b.parts.length);
-     if(!read){failed++;continue;}
+    try{answers=await reuse(batch.map(x=>x.html),language,isAuto);}
+    catch(e){requestError=String(e?.message||'');return;}
+    if(!running())return;
+    for(const [j,b] of batch.entries()){
+     const read=readResult(answers[j],b.parts.length);
+     if(!read){
+      if(!salvage)missing.push(...b.parts);
+      continue;
+     }
      for(const [k,value] of read.entries()){b.parts[k].result=value;pieces++;}
     }
+    state.note.textContent='Перевожу через Google Translate · '+i+' / '+work.length;
    }
+  }
+  try{
+   await process(selection.blocks,false);
+   if(!running())return;
+   // If Google drops or merges inline indexes, translate only the missed text segments.
+   // Their surrounding DOM (links, emphasis and media) is never replaced.
+   if(missing.length&&!requestError){
+    state.note.textContent='Доперевожу пропущенные фрагменты…';
+    await process(missing.map(p=>({parts:[p],html:esc(p.value)})),true);
+   }
+   if(!running())return;
    if(!pieces){
-    state.note.textContent=requestFailed?'Google Translate не ответил. Можно попробовать ещё раз.':'Не удалось получить перевод для этой вкладки.';
+    state.note.textContent=requestError&&!/^(provider|transport|timeout)$/.test(requestError)?requestError:
+     requestError?'Google Translate не ответил. Можно попробовать ещё раз.':'Не удалось получить перевод для этой вкладки.';
     return;
    }
    state.items=selection.items;apply(state);
    state.toggle.hidden=false;
-   state.note.textContent=failed||requestFailed||selection.truncated?'Google Translate · часть текста осталась в оригинале.':'Переведено Google Translate.';
+   const left=selection.items.reduce((n,x)=>n+x.segments.filter(p=>p.translate&&p.result===undefined).length,0);
+   state.note.textContent=requestError||left||selection.truncated?
+    (requestError&&!/^(provider|transport|timeout)$/.test(requestError)?requestError+' ':'Google Translate · ')+
+      (left?'Осталось фрагментов без перевода: '+left+'.':'Часть текста осталась в оригинале.'):
+      'Переведено Google Translate.';
   }finally{state.busy=false;state.primary.disabled=state.picker.disabled=false;if(isAuto&&!automatic&&current(state))state.note.textContent='Автоперевод выключен.';}
  }
  return {mount,settings:autoControl,setAppLanguage(lang){appLanguage=normalize(lang);}};

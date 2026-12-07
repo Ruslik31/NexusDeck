@@ -11,7 +11,8 @@ sealed partial class Deck {
   RegexOptions.CultureInvariant|RegexOptions.NonBacktracking);
  static readonly Regex translateLanguage=new(@"\A[a-z]{2,3}(?:-[A-Z][a-z]{3}|-[A-Z]{2})?\z",RegexOptions.CultureInvariant);
  readonly Dictionary<(string lang,string input),string> translationMemory=new();
- bool translating;
+ readonly SemaphoreSlim translationSlot=new(1,1);
+ int translationRequests;
  async Task TranslateBlocks(JsonElement message){
   var id=S(message,"value");var language=S(message,"language");
   if(id.Length is 0 or >48)return;
@@ -29,9 +30,11 @@ sealed partial class Deck {
    }
    input.Add(text);
   }
-  if(translating){Error("Дождись завершения текущего перевода.");return;}
-  translating=true;
+  if(translationRequests>=3){Error("Очередь перевода занята. Попробуй чуть позже.");return;}
+  translationRequests++;bool acquired=false;
   try{
+   acquired=await translationSlot.WaitAsync(TimeSpan.FromSeconds(9));
+   if(!acquired){Error("Очередь перевода занята. Попробуй чуть позже.");return;}
    var missing=input.Distinct(StringComparer.Ordinal).Where(s=>!translationMemory.ContainsKey((language,s))).ToArray();
    if(missing.Length>0){
     var fetched=await RequestTranslation(language,missing);
@@ -46,7 +49,7 @@ sealed partial class Deck {
    Error("Google временно ограничил запросы. Попробуй позже; оригинал сохранён.");
   }catch(Exception e) when(e is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException){
    Error("Google не вернул перевод. Оригинал сохранён.");
-  }finally{translating=false;}
+  }finally{if(acquired)translationSlot.Release();translationRequests--;}
  }
  // TWP-like grouping, independent adapter for Google's website translation endpoint.
  // No copied browser key, login, Nexus account details, URL, or cookies are sent.

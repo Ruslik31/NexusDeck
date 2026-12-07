@@ -26,7 +26,7 @@ try{
   const target=document.getElementById('sample'), panel=document.getElementById('comments'), checks={};
   const get=(r,s)=>r.querySelector(s), click=(r,s)=>get(r,s).click();
   const reply=(p,blocks,error)=>testBridge.dispatchEvent(new MessageEvent('message',{data:{type:'translatedBlocks',id:p.value,language:p.language,blocks,error}}));
-  const settled=()=>Promise.resolve().then(()=>Promise.resolve());
+  const settled=()=>new Promise(resolve=>setTimeout(resolve,0));
   (async()=>{
    DeckTranslation.setAppLanguage('ru-RU');const toolbar=DeckTranslation.mount(target,'test:desc');
    checks.appLanguage=get(toolbar,'select').value==='ru';
@@ -48,6 +48,9 @@ try{
    const next=messages.at(-1), wire2=next.blocks.join(' ');
    checks.postsOnly=wire2.includes('Comment text')&&!wire2.includes('AuthorOnly');
    reply(next,next.blocks.map(b=>'<a i="0" onclick="alert(1)">unsafe</a>'));await settled();
+   const fallback=messages.at(-1);
+   checks.fallbackRemovesIndexes=fallback!==next&&fallback.blocks[0]==='Comment text';
+   reply(fallback,fallback.blocks.map(()=>'<span onmouseover="alert(1)">unsafe</span>'));await settled();
    checks.invalidMarkupRejected=panel.innerText.includes('Comment text')&&!panel.innerText.includes('unsafe');
    click(panel,'.nd-translation-start');
    const old=messages.at(-1);
@@ -88,6 +91,28 @@ try{
    checks.autoSettingMirrors=mirrorToggle.checked;
    mirrorToggle.checked=false;mirrorToggle.dispatchEvent(new Event('change'));
    checks.autoCanTurnOff=localStorage.getItem('nexusDeck.translation.auto')==='false'&&!preview.querySelector('.nd-translation-check input').checked;
+   const long=document.createElement('section');
+   long.innerHTML='<div class="cat-text">'+Array.from({length:260},(_,i)=>'<p>Independent line '+i+'</p>').join('')+'<p>Last paragraph marker.</p></div>';
+   document.body.append(long);
+   const longBar=DeckTranslation.mount(long,'long',{targetLanguage:'ru'});
+   let pos=messages.length;
+   click(longBar,'.nd-translation-start');
+   for(let guard=0;guard<30&&get(longBar,'.nd-translation-start').disabled;guard++){
+    const work=messages[pos++];if(!work)break;
+    reply(work,work.blocks.map(b=>b.replace('Independent line','Строка').replace('Last paragraph marker','Последний абзац')));
+    await settled();
+   }
+   checks.pastPreviousLimit=long.querySelector('.cat-text').lastElementChild.textContent==='Последний абзац.';
+   const sample=document.createElement('section');
+   sample.innerHTML='<div class="nd-body"><p>First <strong>comment</strong> here.</p><p>Second comment.</p></div>';
+   document.body.append(sample);
+   const sampleBar=DeckTranslation.mount(sample,'recovered-first',{targetLanguage:'ru'});
+   click(sampleBar,'.nd-translation-start');
+   const first=messages.at(-1);
+   reply(first,['<pre><a i="0">Lost indexes</a></pre>','<pre><a i="0">Второй комментарий.</a></pre>']);await settled();
+   const redo=messages.at(-1);
+   reply(redo,['<pre>Первый</pre>','<pre>комментарий</pre>','<pre>здесь.</pre>']);await settled();
+   checks.firstCommentRecovered=sample.querySelector('p').textContent==='Первый комментарий здесь.'&&sample.querySelector('strong').textContent==='комментарий'&&sample.querySelectorAll('p')[1].textContent==='Второй комментарий.';
    document.getElementById('result').textContent=JSON.stringify(checks);
   })().catch(error=>{document.getElementById('result').textContent=JSON.stringify({error:String(error)});});
  }
@@ -106,6 +131,6 @@ try{
  assert.ok(marker,result.stderr||'Chromium did not return results.');
  const checks=JSON.parse(marker[1]);
  for(const [name,passed] of Object.entries(checks))assert.equal(passed,true,name);
- assert.equal(Object.keys(checks).length,22);
+ assert.equal(Object.keys(checks).length,25);
  console.log(Object.keys(checks).join(', ')+': passed');
 }finally{try{fs.rmSync(temp,{recursive:true,force:true,maxRetries:3});}catch{}}
