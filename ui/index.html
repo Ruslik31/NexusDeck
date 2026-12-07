@@ -23,6 +23,7 @@
 <div id="catGameHint" class="cat-game-hint" role="status"></div>
 </div></div></div>
 <label>Категория<select id="catCategory"><option value="">Все категории</option></select></label>
+<div class="catalog-tag-filter"><label>Тег<input id="catTagQuery" type="search" list="catTags" maxlength="100" placeholder="Все теги" autocomplete="off"></label><datalist id="catTags"></datalist><button type="button" class="secondary tag-clear" id="catTagClear" aria-label="Очистить тег" title="Очистить тег" hidden>×</button></div>
 <label>Сортировка<select id="catSort"><option value="updated">Недавно обновлены</option><option value="new">Новинки</option><option value="downloads">По загрузкам</option><option value="likes">По рекомендациям</option><option value="name">По названию</option><option value="relevance">По релевантности</option></select></label>
 </div>
 <div class="catalog-strip"><span id="catStatus" role="status"></span><button id="catRetry" class="secondary" hidden>Повторить</button><button id="catReset" class="secondary">Сбросить фильтры</button><div class="seg" aria-label="Вид каталога"><button id="catGridBtn" aria-label="Карточки">▦</button><button id="catListBtn" aria-label="Список">☰</button></div></div>

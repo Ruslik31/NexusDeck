@@ -83,6 +83,7 @@ sealed partial class Deck : Form {
     case "trackedMods": await SendTrackedMods(value,S(p,"tab")=="refresh");break;
     case "catalogCategories": await CatalogCategories(p);break;
     case "catalogDetails": await CatalogDetails(p);break;
+    case "openNexusReader": OpenNexusReader(value,S(p,"tab"));break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
     case "downloadLatest": await DownloadLatestCatalog(value,S(p,"tab"));break;
     case "openDescriptionLink":
@@ -95,7 +96,7 @@ sealed partial class Deck : Form {
     case "demo": demo=true;State();break;
     case "showlibrary":demo=false;State();break;
     case "star":ToggleStar(value,qa);break;
-    case "open":var m=FindMod(value);if(m!=null&&m.modId>0&&ValidGame(m.game))Open($"https://www.nexusmods.com/{m.game}/mods/{m.modId}"+(S(p,"tab")=="files"?"?tab=files":S(p,"tab") is "logs" or "posts" or "images" or "description"?"?tab="+S(p,"tab"):""));break;
+    case "open":var m=FindMod(value);if(m!=null&&m.modId>0&&ValidGame(m.game))Open($"https://www.nexusmods.com/{m.game}/mods/{m.modId}"+(S(p,"tab")=="files"?"?tab=files":NexusReaderRoutes.IsTab(S(p,"tab"))?"?tab="+S(p,"tab"):""));break;
     case "files":
      var fileMod=FindMod(value);
      if(fileMod!=null){

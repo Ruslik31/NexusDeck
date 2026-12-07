@@ -60,7 +60,7 @@ function neatRow(m,c=null){
   const [txt,cls]=status(m);stats.append(el('span','tag '+cls,txt));
   if(m.downloaded)stats.append(el('small','','Скачан '+formatDate(m.downloaded)));
  }
- if(m.modId){const get=btn('↓ Файлы','secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label','Файлы: '+m.name);actions.append(get);}
+ if(m.modId){const get=btn('↓ Файлы','secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label','Файлы: '+m.name);actions.append(get);if(c)actions.prepend(makeQuickCatalog(c,true));}
  const fav=btn(state.stars[m.uid]?'★':'☆','dense-star secondary',()=>send('star',m.uid));
  fav.setAttribute('aria-label','Избранное: '+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  actions.append(fav);row.append(artwork(m),info,detailsLine,stats,actions);return row;
