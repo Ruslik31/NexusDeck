@@ -28,7 +28,7 @@ function libraryBaseRows(){
 function requestTrackedLibrary(force=false){
  if(trackedLibraryState==='loading')return;
  if(!force&&trackedLibraryState==='ready'&&Date.now()-trackedLibraryAt<90000)return;
- trackedLibraryState='loading';renderTrackedNotice();send('trackedMods',String(++trackedLibraryId),force?'refresh':'');draw();
+ trackedLibraryState='loading';renderTrackedNotice();send('trackedMods',String(++trackedLibraryId),force?'refresh':'');
 }
 function renderTrackedNotice(){
  const n=$('trackedNotice');n.hidden=view!=='tracked';if(n.hidden)return;
@@ -41,14 +41,14 @@ function renderTrackedNotice(){
 function receiveTrackedLibrary(d){
  if(d.id!==String(trackedLibraryId))return;
  trackedLibraryState=d.connect?'connect':d.error?'error':'ready';
- if(d.rows)trackedLibrary=d.rows;
+ if(d.rows&&!d.error)trackedLibrary=d.rows;
  if(d.gameNames)for(const [domain,name] of Object.entries(d.gameNames))if(name)games[domain]=name;
  if(trackedLibraryState==='ready')trackedLibraryAt=Date.now();
  requestSidebarArtwork(trackedLibrary.map(m=>m.game));
- if(view==='tracked')paint();
+ if(view==='tracked')paint(true);
 }
 function neatRow(m,c=null){
- const row=el('article','card dense-mod'),name=btn(m.name,'name',()=>c?showCatalogDetails(c):details(m));name.title=m.name;
+ const row=el('article','card dense-mod'),name=btn(m.name,'name',()=>c?showCatalogDetails(c):details(m));name.title=m.name;row.dataset.uid=m.uid;
  const info=el('div','dense-info'),detailsLine=el('div','dense-details'),stats=el('div','dense-details'),actions=el('div','dense-actions');
  const meta=[m.author,[c?.gameName||label(m.game),c?.category].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
  info.append(name,el('small','dense-by',meta),el('small','dense-summary',m.summary||''));
@@ -65,7 +65,35 @@ function neatRow(m,c=null){
  fav.setAttribute('aria-label','Избранное: '+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  actions.append(fav);row.append(artwork(m),info,detailsLine,stats,actions);return row;
 }
-function paint(){
+function rememberListPosition(list){
+ const y=scrollY,x=scrollX;
+ if(!list||list.hidden||!list.getClientRects().length)return ()=>{};
+ const nodes=[...list.children],visible=nodes.filter(n=>n.dataset.uid&&n.getBoundingClientRect().bottom>0&&n.getBoundingClientRect().top<innerHeight);
+ const anchors=visible.map(n=>[n.dataset.uid,n.getBoundingClientRect().top]);
+ const active=document.activeElement,activeCard=active?.closest('[data-uid]');
+ const buttonIndex=activeCard&&list.contains(activeCard)?[...activeCard.querySelectorAll('button')].indexOf(active):-1;
+ return ()=>{
+  const current=new Map([...list.children].map(n=>[n.dataset.uid,n]));
+  const anchor=anchors.find(([uid])=>current.has(uid));
+  if(buttonIndex>=0&&!active.isConnected)current.get(activeCard.dataset.uid)?.querySelectorAll('button')[buttonIndex]?.focus({preventScroll:true});
+  if(anchor){const [uid,top]=anchor;window.scrollTo(x,scrollY+current.get(uid).getBoundingClientRect().top-top);}
+  else window.scrollTo(x,y);
+ };
+}
+function syncSettings(){
+ const box=el('div','sync-settings');
+ const date=value=>value?new Date(value).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'ещё не запускалась';
+ const add=(name,caption,checked,sub)=>{
+  const label=el('label','sync-toggle'),check=el('input');check.type='checkbox';check.checked=checked;
+  check.onchange=()=>send('syncPrefs',name,String(check.checked));label.append(check,el('span','',caption));
+  box.append(label);const hint=el('small','sync-hint',sub);hint.dataset.syncDetail=name;box.append(hint);
+ };
+ add('history','Автоимпорт истории',state.syncHistoryAuto!==false,state.historySyncState==='unavailable'?'Проверь вход через «Импорт истории».':state.lastImported?'Последняя синхронизация: '+date(state.lastImported):'После входа на сайте Nexus внутри Deck.');
+ add('mods','Автопроверка обновлений',state.syncModsAuto!==false,'Последняя проверка: '+date(state.lastChecked));
+ return box;
+}
+function paint(keepPosition=false){
+ const restore=keepPosition?rememberListPosition(view==='catalog'?$('catCards'):$('cards')):()=>{};
  if(typeof syncCatalogVisibility==='function')syncCatalogVisibility();
  const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=names(view==='catalog'?rows:libraryBaseRows());
  if(view!==lastSection){lastSection=view;document.title='Nexus Deck · '+titles[view];send('setSection',view);}
@@ -83,10 +111,11 @@ function paint(){
  for(const [icon,num,txt,cls,dest] of [['▦',rows.length,'Модов в библиотеке','','library'],['↻',updates,'С обновлениями','warm','updates'],['✓',rows.filter(m=>m.changed===false).length,'Без обновлений','green','current'],['?',rows.filter(m=>m.changed==null).length,'Без статуса','','unknown']]){
   const b=btn('','metric '+cls,()=>selectView(dest,true));const body=el('div');body.append(el('strong','',num),el('small','',txt));b.append(el('span','',icon),body);metrics.append(b);
  }
- if(view!=='catalog'&&game&&!xgames.includes(game)&&!(view==='tracked'&&trackedLibraryState==='loading'))game='';
+ if(!keepPosition&&view!=='catalog'&&game&&!xgames.includes(game)&&!(view==='tracked'&&trackedLibraryState==='loading'))game='';
  if(typeof updateGamePickerContext==='function')updateGamePickerContext();
  renderTrackedNotice();
- draw();
+ if(view!=='catalog')draw();
+ restore();
 }
 titles.current='Актуальные';heading.current='Без обновлений';
 function draw(){
@@ -110,9 +139,9 @@ function card(m){
  const box=el('article','card'),fav=btn(state.stars[m.uid]?'★':'☆','favor'+(state.stars[m.uid]?' on':''),()=>send('star',m.uid));
  fav.setAttribute('aria-label','Избранное: '+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  if(m.modId){const get=btn('↓','grab',()=>showFiles(m));get.setAttribute('aria-label','Скачать '+m.name);get.title='Выбрать файл для скачивания';box.append(get);}
- const body=el('div','body');const name=btn(m.name,'name',()=>details(m));name.title=m.name;
+ box.dataset.uid=m.uid;const body=el('div','body');const name=btn(m.name,'name',()=>details(m));name.title=m.name;
  body.append(name,el('div','by',m.author?'Автор: '+m.author:'Nexus Mods'));
- const [txt,css]=status(m), meta=el('div','meta');meta.append(el('span','tag '+css,txt),el('span','',m.version?'v'+m.version:m.downloaded?formatDate(m.downloaded):''));body.append(meta);
+ const [txt,css]=status(m), meta=el('div','meta');meta.append(el('span','tag '+css,txt),el('span','',m.downloaded?formatDate(m.downloaded):m.version?'v'+m.version:''));body.append(view==='tracked'?catalogBadge({mod:m}):meta);
  box.append(artwork(m),fav,body);return box;
 }
 function modal(nodes){if(typeof clearInlineNexus==='function')clearInlineNexus();$('modal').replaceChildren(...nodes);if(!$('dialog').open)$('dialog').showModal();}
@@ -126,7 +155,7 @@ function settings(){ fileView=null;
  const a=el('div','row'),b=el('div','row');
  a.append(btn('Открыть доступ API ↗','secondary',()=>send('keypage')),btn('Подключить ключ','primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
  b.append(btn('Показать демо','secondary',()=>{$('dialog').close();send('demo');}),btn('Моя библиотека','secondary',()=>{$('dialog').close();send('showlibrary');}),btn('Отключить и очистить','secondary',()=>{$('dialog').close();send('disconnect');}));
- modal([el('div','caption','НАСТРОЙКИ'),el('h2','',state.connected?'Аккаунт: '+state.user:'Подключение Nexus Mods'),el('p','','В истории ты входишь на самом сайте Nexus Mods. Для точных статусов обновлений подключи личный API-ключ того же аккаунта. Windows зашифрует ключ для текущего пользователя.'),key,a,el('p','','Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.'),b,el('h3','','Внешний вид'),deckLayoutSettings(),el('p','','Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0.')]);
+ modal([el('div','caption','НАСТРОЙКИ'),el('h2','',state.connected?'Аккаунт: '+state.user:'Подключение Nexus Mods'),el('p','','В истории ты входишь на самом сайте Nexus Mods. Для точных статусов обновлений подключи личный API-ключ того же аккаунта. Windows зашифрует ключ для текущего пользователя.'),key,a,el('p','','Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.'),b,el('h3','','Синхронизация'),syncSettings(),el('h3','','Внешний вид'),deckLayoutSettings(),el('p','','Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0.')]);
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
 $('account').onclick=$('settings').onclick=settings;
@@ -135,7 +164,7 @@ $('close').onclick=()=>$('dialog').close();
 $('search').oninput=()=>{shown=48;draw();};$('order').onchange=draw;
 $('more').onclick=()=>{shown+=48;draw();};$('gridBtn').onclick=()=>setLayout('grid');$('listBtn').onclick=()=>setLayout('list');
 function setLayout(v){layout=v;try{localStorage.setItem('deckLayout',v);}catch{}draw();}
-window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint();}if(e.data.type==='notice')notice(e.data.message);if(e.data.type==='trackedMods')receiveTrackedLibrary(e.data);
+window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint(true);const preferences=document.querySelector('.sync-settings');if(preferences){const hints=syncSettings().querySelectorAll('.sync-hint');preferences.querySelectorAll('.sync-hint').forEach((hint,i)=>hint.textContent=hints[i].textContent);}}if(e.data.type==='checkProgress')$('refresh').textContent='Проверено '+e.data.refreshDone+' / '+e.data.refreshTotal;if(e.data.type==='notice')notice(e.data.message);if(e.data.type==='trackedMods')receiveTrackedLibrary(e.data);
  if(e.data.type==='catalogReset'||e.data.type==='catalogAuthChanged'){
   ++trackedLibraryId;trackedLibrary=[];trackedLibraryState='idle';trackedLibraryAt=0;
   if(view==='tracked')requestTrackedLibrary(true);

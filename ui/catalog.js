@@ -89,11 +89,25 @@ function syncCatalogVisibility(){
   loadCatalogGames();loadCatalogCategories();
   if(restoreCategory){catBusy=true;drawCatalog();}else loadCatalog(0);
  }
- else drawCatalog();
+ else if(!catRendered)drawCatalog();
 }
+let catRendered=false,passiveCatalogId='',lastPassiveCatalog=0,lastCatalogQuery=null,visibleSyncTimer;
 function loadCatalog(page=0){
- catPage=page;catBusy=true;catHasError=false;saveCatalogPrefs();drawCatalog();
- catSend('catalogSearch',{value:String(++catalogRequest),term:$('catQuery').value,game:catGame,category:$('catCategory').value,tag:catalogTag,sort:$('catSort').value,page:String(page)});
+ catPage=page;catBusy=true;catHasError=false;passiveCatalogId='';saveCatalogPrefs();drawCatalog();
+ lastCatalogQuery={term:$('catQuery').value,game:catGame,category:$('catCategory').value,tag:catalogTag,sort:$('catSort').value,page:String(page)};
+ catSend('catalogSearch',{value:String(++catalogRequest),...lastCatalogQuery});
+}
+function refreshVisibleLists(force=false){
+ clearTimeout(visibleSyncTimer);
+ visibleSyncTimer=setTimeout(()=>{
+  if(!state.connected||state.demo)return;
+  if(view==='tracked')requestTrackedLibrary(force);
+  if(view!=='catalog'||catBusy||catHasError||!lastCatalogQuery||passiveCatalogId||$('dialog').open||
+   !$('catGamePanel').hidden||Date.now()-lastPassiveCatalog<30000)return;
+  if($('catQuery').value!==lastCatalogQuery.term||$('catTagQuery').value!==lastCatalogQuery.tag)return;
+  passiveCatalogId=String(++catalogRequest);lastPassiveCatalog=Date.now();
+  catSend('catalogSearch',{value:passiveCatalogId,...lastCatalogQuery});
+ },force?1800:350);
 }
 
 let catGameBusy=false,catGameFailed=false,catGameScope='all',catGameAppend=false,catGameKeyboardAppend=false;
@@ -254,7 +268,7 @@ function loadCatalogCategories(){
 }
 function cardCatalog(c){
  const m=c.mod;games[m.game]=c.gameName||m.game;
- const box=el('article','card cat-card'),fav=btn(state.stars[m.uid]?'★':'☆','favor'+(state.stars[m.uid]?' on':''),()=>send('star',m.uid));
+ const box=el('article','card cat-card'),fav=btn(state.stars[m.uid]?'★':'☆','favor'+(state.stars[m.uid]?' on':''),()=>send('star',m.uid));box.dataset.uid=m.uid;
  fav.setAttribute('aria-label','Избранное: '+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  const body=el('div','body');const title=btn(m.name,'name',()=>showCatalogDetails(c));title.title=m.name;
  body.append(title,el('div','by',[m.author,c.category].filter(Boolean).join(' · ')),el('p','cat-summary',m.summary||'Краткого описания нет.'));
@@ -262,8 +276,8 @@ function cardCatalog(c){
  const bar=el('div','cat-actions');bar.append(makeQuickCatalog(c),btn('Версии','secondary',()=>showCatalogDetails(c,'files')));
  body.append(catalogBadge(c));const chips=catalogTagChips(c.tags,3);if(chips.children.length)body.append(chips);body.append(bar);box.append(artwork(m),fav,body);return box;
 }
-function drawCatalog(){
- const out=$('catCards');$('catRetry').hidden=!catHasError;
+function drawCatalog(keepPosition=false){
+ catRendered=true;const out=$('catCards'),restore=keepPosition?rememberListPosition(out):()=>{};$('catRetry').hidden=!catHasError;
  out.classList.toggle('list',catalogLayout==='list');
  for(const [id,value] of catalogLayouts){$(id).classList.toggle('active',value===catalogLayout);$(id).setAttribute('aria-pressed',String(value===catalogLayout));}
  if(catBusy){$('catStatus').textContent='Загружаю каталог…';out.replaceChildren(el('div','empty','Загружаю моды с Nexus Mods…'));}
@@ -272,7 +286,7 @@ function drawCatalog(){
   $('catStatus').textContent='Найдено: '+catNum.format(catTotal);
   out.replaceChildren(...catRows.map(c=>catalogLayout==='list'?neatRow(c.mod,c):cardCatalog(c)));if(!catRows.length)out.append(el('div','empty','Моды не найдены. Попробуй изменить поиск или сбросить фильтры.'));
  }
- drawCatalogPages();
+ drawCatalogPages();restore();
 }
 
 
@@ -544,8 +558,8 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(d.type==='nexusSection'&&nativeSection?.id===d.id&&nativeSection.mod.uid===d.uid&&nativeSection.tab===d.tab&&nativeSection.root.isConnected){
   renderNativeSection(nativeSection,d.data);
  }
- if(d.type==='catalogResults'&&d.id===String(catalogRequest)){catRows=d.rows;catTotal=d.total;catPage=d.page;catBusy=catHasError=false;drawCatalog();}
- if(d.type==='catalogError'&&d.id===String(catalogRequest)){catBusy=false;catHasError=true;drawCatalog();}
+ if(d.type==='catalogResults'&&d.id===String(catalogRequest)){const keep=d.id===passiveCatalogId;passiveCatalogId='';catRows=d.rows;catTotal=d.total;catPage=d.page;catBusy=catHasError=false;drawCatalog(keep);}
+ if(d.type==='catalogError'&&d.id===String(catalogRequest)){if(d.id===passiveCatalogId)passiveCatalogId='';else{catBusy=false;catHasError=true;drawCatalog();}}
  if(d.type==='catalogGames')handleGameResults(d);
  if(d.type==='trackedGames')acceptTrackedGames(d);
  if(d.type==='sidebarArtwork')updatePickerArtwork(d.rows||[]);
@@ -573,13 +587,23 @@ window.chrome?.webview?.addEventListener('message',e=>{
  }
  if(d.type==='catalogMarks'){
   for(const [id,mark] of Object.entries(d.rows||{}))downloadMarks.set(id,mark);
-  if(view==='catalog'&&!catBusy)drawCatalog();
+  if(!catBusy)for(const card of $('catCards').children){const uid=card.dataset.uid;if(!uid||!Object.hasOwn(d.rows||{},uid))continue;card.querySelector('.mod-status')?.replaceWith(catalogBadge({mod:{uid}}));}
+  if(view==='tracked')for(const card of $('cards').children){const uid=card.dataset.uid;if(!uid||!Object.hasOwn(d.rows||{},uid))continue;card.querySelector('.mod-status')?.replaceWith(catalogBadge({mod:{uid}}));}
   if(sheet&&d.rows?.[sheet.c.mod.uid])sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
  }
+ if(d.type==='refreshVisible')refreshVisibleLists(!!d.afterDownload);
+ if(d.type==='state'&&view==='catalog'){
+  for(const card of $('catCards').children){
+   const favorite=card.querySelector('.favor,.dense-star');
+   if(favorite&&card.dataset.uid){const on=!!state.stars[card.dataset.uid];favorite.textContent=on?'★':'☆';favorite.classList.toggle('on',on);favorite.setAttribute('aria-pressed',String(on));}
+  }
+ }
  if(d.type==='catalogReset'||d.type==='catalogAuthChanged'){
-  downloadMarks.clear();trackedGamesRows=null;trackedFetchedAt=0;trackedConnectionNeeded=false;catRows=[];catTotal=0;catStarted=false;
+  downloadMarks.clear();trackedGamesRows=null;trackedFetchedAt=0;trackedConnectionNeeded=false;
+  catRows=catRows.map(x=>({...x,mark:null,mod:{...x.mod,downloaded:null,changed:null}}));
+  if(d.type==='catalogAuthChanged')refreshVisibleLists(true);
   if(d.type==='catalogReset'&&catGameScope==='tracked'){catGameScope='all';syncGameSortLabel();saveCatalogPrefs();}
-  if(view==='catalog')syncCatalogVisibility();
+  if(view==='catalog'&&!catBusy)drawCatalog(true);
  }
 });
 

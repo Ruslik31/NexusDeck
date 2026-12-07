@@ -46,3 +46,26 @@ dialog .layout-setting input{width:auto;accent-color:var(--hot);margin:0}
  .mod-tabs{gap:4px;padding-inline:8px}.mod-tab{padding:5px 7px}
  .mod-sheet-footer>.secondary,.mod-sheet-footer>.primary{padding:6px 8px}
 }
+
+/* Shared filter surfaces, including the game picker when moved to the library. */
+:root{--filter-bg:var(--surface);--filter-border:var(--line);--filter-radius:9px;--filter-height:40px}
+.catalog-filters :is(input,select),.cat-game-trigger,.toolbar .search,.toolbar select,#catGamePanel #catGameQuery,#catGamePanel #catGameSort{
+ min-height:var(--filter-height);background-color:var(--filter-bg);border:1px solid var(--filter-border);border-radius:var(--filter-radius);color:var(--ink);font-weight:500;
+}
+.catalog-filters :is(input,select),.cat-game-trigger,#catGamePanel #catGameQuery{padding:9px 11px}
+.catalog-filters :is(input,select),.cat-game-trigger{font-size:.875rem}
+.catalog-filters label,#catGameLabel,#catGamePanel label{color:var(--muted)}
+.catalog-filters input::placeholder,#catGamePanel #catGameQuery::placeholder{color:var(--muted);opacity:1}
+:is(.catalog-filters,.toolbar,#catGamePanel) select{padding-inline:10px;text-overflow:ellipsis}
+:is(.catalog-filters,.toolbar,#catGamePanel) select option{background:var(--filter-bg);color:var(--ink)}
+.cat-game-trigger[aria-expanded=true]{border-color:var(--hot)}
+.cat-game-trigger>span:last-child{flex:none;color:var(--muted);width:14px;text-align:center}
+#catGamePanel label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:.81rem;font-weight:650;margin:0 0 9px}
+#catGamePanel #catGameQuery{width:100%;min-width:0;font:inherit;font-weight:500}
+#catGamePanel #catGameSort{min-height:32px}
+#catGamePanel .cat-game-tools{min-width:0}
+#libraryGameMount .cat-game-tools{display:flex;justify-content:flex-end}
+#libraryGameMount .cat-game-scope[hidden]{display:none}
+.toolbar .search:focus-within{border-color:var(--hot)}
+.toolbar .search input:focus-visible{outline:none}
+.sync-settings{display:grid;gap:6px;margin-block:8px 16px}.sync-toggle{display:flex;align-items:center;gap:8px}.sync-toggle input{width:auto;margin:0;accent-color:var(--hot)}.sync-hint{margin-left:24px;color:var(--muted);font-size:.82rem}

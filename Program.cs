@@ -43,9 +43,9 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
-   library=Read("mods.json",new List<Entry>()); stars=Read("stars.json",new Dictionary<string,bool>());
+   library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
    demo=library.Count==0&&key.Length==0;
   }
@@ -74,7 +74,8 @@ sealed partial class Deck : Form {
    var p=msg.RootElement; var action=S(p,"action"); var value=S(p,"value");
    try{
     switch(action){
-    case "ready": State();break;
+    case "ready": State();if(!qa)StartAutoSync();break;
+    case "syncPrefs": if(!qa)SetSyncPreference(value,S(p,"tab"));break;
     case "deckZoom": if(int.TryParse(value,out var zoom)&&zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)main.ZoomFactor=zoom/100d;break;
     case "setSection": SetSectionTitle(value);break;
     case "sidebarArtwork": await SidebarArtwork(value);break;
@@ -90,10 +91,10 @@ sealed partial class Deck : Form {
     case "openDescriptionLink":
      if(value.Length<=2100&&Uri.TryCreate(value,UriKind.Absolute,out var link)&&link.Scheme is "https" or "http"&&link.HostNameType==UriHostNameType.Dns&&link.Host.Contains('.')&&!link.Host.EndsWith(".local",StringComparison.OrdinalIgnoreCase)&&link.UserInfo.Length==0)Open(link.AbsoluteUri);
      break;
-    case "history": await History();break;
+    case "history": if(!autoSyncRunning)await History();else Notice("Идёт фоновая синхронизация. Импорт можно открыть, когда она закончится.");break;
     case "keypage": Open(KeysUrl);break;
     case "savekey": await SetKey(value);break;
-    case "refresh": await Refresh();break;
+    case "refresh": if(!autoSyncRunning&&!busy){await Refresh();if(library.Count>0&&!demo&&key.Length>0){lastCheckedAt=DateTimeOffset.UtcNow;nextCheck=lastCheckedAt.Value.AddMinutes(30);SaveSyncTimes();State();Send(new{type="refreshVisible"});}}break;
     case "demo": demo=true;State();break;
     case "showlibrary":demo=false;State();break;
     case "star":ToggleStar(value,qa);break;
@@ -115,7 +116,7 @@ sealed partial class Deck : Form {
      break;
     case "chooseBrowser": preferFirefox=value!="default";if(!qa)Save("prefer-firefox.json",preferFirefox);break;
     case "export": Export();break;
-    case "disconnect": if(!busy && !qa && MessageBox.Show("Удалить локальный ключ, историю и сеанс Nexus Mods?","Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}break;
+    case "disconnect": if(!busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show("Удалить локальный ключ, историю и сеанс Nexus Mods?","Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}break;
     }
    }catch(Exception ex){Notice(ex is HttpRequestException?"Nexus Mods сейчас не отвечает. Попробуй позже.":ex.Message);}
   };
@@ -171,13 +172,19 @@ sealed partial class Deck : Form {
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-layout.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
    finally{Close();}
   };
+  if(args.Contains("--qa-sync"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{await VerifySync();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-sync.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
   c.Navigate(AppUrl+"index.html");
  }
  static string S(JsonElement e,string k)=>e.ValueKind==JsonValueKind.Object&&e.TryGetProperty(k,out var v)&&v.ValueKind is JsonValueKind.String or JsonValueKind.Number?v.ToString():"";
  static bool ValidGame(string v)=>Regex.IsMatch(v,@"^[a-z0-9][a-z0-9_-]{0,80}$");
  void Send(object data)=>main.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(data,json));
  void Notice(string message)=>Send(new {type="notice",message});
- void State()=>Send(new {type="state",entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal});
+ void State()=>Send(new {type="state",entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal,syncHistoryAuto,syncModsAuto,historySyncState,lastChecked=lastCheckedAt,lastImported=lastImportedAt});
  static void Open(string uri)=>Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});
  async Task<JsonElement> Request(string url,string secret,object? query=null,CancellationToken cancel=default){
   using var req=new HttpRequestMessage(query==null?HttpMethod.Get:HttpMethod.Post,url);
@@ -191,24 +198,24 @@ sealed partial class Deck : Form {
   res.EnsureSuccessStatusCode();return await res.Content.ReadFromJsonAsync<JsonElement>();
  }
  async Task SetKey(string value) {
-  if(busy)return;
+  if(busy||autoSyncRunning||transfers.Any(t=>t.Status is "queued" or "link" or "active")){Notice("Дождись завершения текущих загрузок или синхронизации.");return;}
   value=value.Trim();if(!Regex.IsMatch(value,@"^[!-~]{20,512}$")){Notice("Вставь личный API-ключ со страницы Nexus Mods.");return;}
   busy=true;State();
   try{
    var data=await Request("https://api.nexusmods.com/v1/users/validate.json",value);
    var name=S(data,"name");if(name=="")throw new InvalidOperationException("Nexus не вернул имя аккаунта. Ключ не сохранён.");
-   if(user.Length>0&&user!=name&&library.Count>0)throw new InvalidOperationException("Это другой аккаунт. Сначала отключи прежний аккаунт в настройках.");
-   File.WriteAllBytes(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();ResetTrackedMods();key=value;Send(new{type="catalogAuthChanged"});user=name;Save("user.json",user);
+   if(user.Length>0&&!string.Equals(user,name,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Это другой аккаунт. Сначала отключи прежний аккаунт в настройках.");
+   File.WriteAllBytes(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();ResetTrackedMods();key=value;user=name;Save("user.json",user);ResetSyncState();Send(new{type="catalogAuthChanged"});demo=false;
    Notice("API подключён: "+user);
   }finally{busy=false;State();}
-  if(library.Count>0)await Refresh();else await History();
+  await RunAutoSync(force:true);
  }
- async Task Refresh() {
+ async Task Refresh(bool quiet=false) {
   if(busy)return;if(demo){Notice("В демо показаны примеры. Импортируй свою историю, чтобы проверить реальные моды.");return;}
-  if(library.Count==0){await History();return;}
-  busy=true;State();
+  if(library.Count==0){if(!quiet)Notice("Библиотека пуста. Войди в Nexus через «Импорт истории» или импортируй её из файла.");return;}
+  busy=true;
   var refreshQueue=library.Where(m=>Regex.IsMatch(m.uid,@"^\d+$")).OrderBy(m=>m.changed.HasValue).ToArray();
-  refreshDone=0;refreshTotal=refreshQueue.Length;State();
+  refreshDone=0;refreshTotal=refreshQueue.Length;if(!quiet)State();
   int checkedCount=0;
   try{
    const string query="query Deck($uids:[ID!]!,$count:Int){modsByUid(uids:$uids,count:$count){nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements viewerDownloaded viewerUpdateAvailable game{domainName}}}}";
@@ -217,21 +224,23 @@ sealed partial class Deck : Form {
     if(!answer.TryGetProperty("data",out var data)||data.ValueKind!=JsonValueKind.Object||!data.TryGetProperty("modsByUid",out var page)||page.ValueKind!=JsonValueKind.Object||!page.TryGetProperty("nodes",out var nodes))throw new InvalidOperationException("Nexus не вернул карточки. История сохранена; повтори проверку позже.");
     var map=nodes.EnumerateArray().Where(o=>S(o,"uid")!="").ToDictionary(o=>S(o,"uid"));
     foreach(var old in batch){
-     if(!map.TryGetValue(old.uid,out var n)){var i=library.FindIndex(x=>x.uid==old.uid);library[i]=old with {changed=null};continue;}
+     int idx=library.FindIndex(x=>x.uid==old.uid);if(idx<0)continue;
+     var current=library[idx];
+     if(!map.TryGetValue(old.uid,out var n))continue;
      string d=S(n,"viewerDownloaded"), u=S(n,"updatedAt");bool? status=null;
      if(key.Length>0&&DateTimeOffset.TryParse(d,out _)&&n.TryGetProperty("viewerUpdateAvailable",out var f)&&f.ValueKind is JsonValueKind.True or JsonValueKind.False)status=f.GetBoolean();
      if(key.Length>0&&status==null&&DateTimeOffset.TryParse(d,out var lastDownload)&&DateTimeOffset.TryParse(u,out var lastUpdate))status=lastUpdate>lastDownload;
      var thumb=S(n,"thumbnailUrl"); if(thumb=="")thumb=S(n,"pictureUrl");
      var game=n.TryGetProperty("game",out var g)?S(g,"domainName"):"";
      int.TryParse(S(n,"modId"),out int id);int.TryParse(S(n,"endorsements"),out int likes);
-     int idx=library.FindIndex(x=>x.uid==old.uid);
-     library[idx]=old with {name=S(n,"name") is {Length:>0} name?name:old.name,game=ValidGame(game)?game:old.game,modId=id>0?id:old.modId,author=S(n,"author"),summary=S(n,"summary"),image=thumb,version=S(n,"version"),updated=u,downloaded=d.Length>0?d:old.downloaded,changed=status,endorsements=likes};
+     var baseline=ChooseRefreshBaseline(current,d,u,status);
+     library[idx]=current with {name=S(n,"name") is {Length:>0} name?name:old.name,game=ValidGame(game)?game:old.game,modId=id>0?id:old.modId,author=S(n,"author"),summary=S(n,"summary"),image=thumb,version=S(n,"version"),updated=u,downloaded=baseline.date,changed=baseline.changed,endorsements=likes};
      checkedCount++;
     }
-    refreshDone+=batch.Length; Save("mods.json",library);State();
+    refreshDone+=batch.Length;if(!quiet)Send(new{type="checkProgress",refreshDone,refreshTotal});
    }
-   Notice(key.Length==0?$"Загружено карточек: {checkedCount}. Для статусов обновлений подключи API-ключ.":$"Обработано: {refreshDone}/{refreshTotal}. Обновлений: {library.Count(x=>x.changed==true)}. Без данных Nexus: {library.Count(x=>!x.changed.HasValue)}.");
-  }finally{busy=false;State();}
+   if(!quiet)Notice(key.Length==0?$"Загружено карточек: {checkedCount}. Для статусов обновлений подключи API-ключ.":$"Обработано: {refreshDone}/{refreshTotal}. Обновлений: {library.Count(x=>x.changed==true)}. Без данных Nexus: {library.Count(x=>!x.changed.HasValue)}.");
+  }finally{busy=false;Save("mods.json",library);State();PublishLibraryMarks(library);}
  }
  async Task VerifyRealRefresh(){
   string? failure=null;
@@ -245,13 +254,9 @@ sealed partial class Deck : Form {
   if(result.entries is not {Count:>0} rows)throw new InvalidOperationException(result.message??"История не найдена. Проверь вход.");
   var clean=rows.Where(m=>m!=null&&m.uid!=null&&Regex.IsMatch(m.uid,@"^\d{1,22}$")&&m.game!=null&&ValidGame(m.game)).DistinctBy(m=>m.uid).Take(1000).ToArray();
   if(clean.Length==0)throw new InvalidOperationException("В файле нет распознаваемых модов Nexus.");
-  var old=library.ToDictionary(m=>m.uid);
-  library=clean.Select(row=>{
-   if(old.TryGetValue(row.uid,out var previous))return previous with{downloaded=null,changed=null};
-   var name=string.IsNullOrWhiteSpace(row.name)?"Мод "+row.uid:row.name[..Math.Min(row.name.Length,180)];
-   return new Entry(row.uid,name,row.game,Math.Max(0,row.modId));
-  }).ToList();
-  demo=false;Save("mods.json",library);State();win.Close();Notice($"Импортировано модов: {clean.Length}.");await Refresh();
+  int added=MergeHistory(clean).added;
+  demo=false;Save("mods.json",library);lastImportedAt=DateTimeOffset.UtcNow;nextHistory=lastImportedAt.Value.AddMinutes(20);historySyncState="ready";nextCheck=DateTimeOffset.UtcNow.AddMinutes(30);SaveSyncTimes();State();win.Close();Notice($"Импортировано новых модов: {added}.");await Refresh();
+  if(key.Length>0){lastCheckedAt=DateTimeOffset.UtcNow;nextCheck=lastCheckedAt.Value.AddMinutes(30);SaveSyncTimes();State();Send(new{type="refreshVisible"});}
  }
  async Task History(){
   if(session!=null){session.Activate();return;}
@@ -269,7 +274,7 @@ sealed partial class Deck : Form {
   win.FormClosed+=(_,_)=>session=null;win.Show(this);
   external.Click+=(_,_)=>{Open(HistoryUrl); note.Text="Открыл историю в твоём браузере. Для переноса используй папку «Помощник браузера» из комплекта → «Из файла».";};
   importFile.Click+=async (_,_)=>{
-   if(busy)return;
+   if(busy||autoSyncRunning)return;
    using var chooser=new OpenFileDialog{Filter="История Nexus Deck (*.json)|*.json",InitialDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"),CheckFileExists=true};
    if(chooser.ShowDialog(win)!=DialogResult.OK)return;
    try{
@@ -333,18 +338,26 @@ sealed partial class Deck : Form {
   login.Click+=(_,_)=>core.Navigate(LoginUrl);
   home.Click+=(_,_)=>core.Navigate(HistoryUrl);
   capture.Click+=async (_,_)=>{
-   if(!IsHistory(core.Source)||busy)return;capture.Enabled=false;note.Text="Читаю историю…";
+   if(!IsHistory(core.Source)||busy||autoSyncRunning)return;capture.Enabled=false;note.Text="Читаю историю…";
    try{
-    var script=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui","history.js"));
+    var script=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui","auto-history.js"));
+    var secret=key;
+    if(secret.Length>0){
+     var account=await Request("https://api.nexusmods.com/v1/users/validate.json",secret);
+     var accountId=S(account,"user_id");
+     if(secret!=key||!IsHistory(core.Source)||!ulong.TryParse(accountId,out var id)||id==0)throw new InvalidOperationException("Не удалось сверить аккаунт с API-ключом.");
+     script=$"(async()=>{{const identity=()=>({HistoryAccountIdScript}); const expected={JsonSerializer.Serialize(accountId)}; if(identity()!==expected)return null; const result=await ({script}); return identity()===expected?result:null;}})()";
+    }
     var read=await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate",JsonSerializer.Serialize(new{expression=script,awaitPromise=true,returnByValue=true}));
     using var remote=JsonDocument.Parse(read);
     if(remote.RootElement.TryGetProperty("exceptionDetails",out _)||!IsHistory(core.Source))throw new InvalidOperationException("Не удалось прочитать страницу Nexus.");
     var result=remote.RootElement.GetProperty("result").GetProperty("value").Deserialize<HistoryResult>(json);
-    await AcceptHistory(result??new HistoryResult([],null),win);
+    if(result==null)throw new InvalidOperationException("Войди на сайте Nexus в аккаунт, которому принадлежит API-ключ.");
+    await AcceptHistory(result,win);
    }catch(Exception ex){if(!win.IsDisposed)note.Text=ex.Message;else Notice(ex.Message);}
    finally{if(!win.IsDisposed)capture.Enabled=IsHistory(core.Source);}
   };
-  core.Navigate(LoginUrl);
+  core.Navigate(loginTest?LoginUrl:HistoryUrl);
  }
 
  sealed record NexusFile(int id,string name,string version,string category,long date,long bytes,bool primary,List<string>? changes=null);

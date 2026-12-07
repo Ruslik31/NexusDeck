@@ -13,9 +13,11 @@ sealed partial class Deck {
  ModDownloadMark MarkFor(Entry mod){
   var fromLibrary=library.FirstOrDefault(x=>x.uid==mod.uid);
   if(viewerMarks.TryGetValue(mod.uid,out var account)){
-   if(account.kind!="none")return account;
-   if(catalogReceipts.TryGetValue(mod.uid,out var local))return new("downloaded",local.downloaded);
-   return account;
+   var baseline=fromLibrary?.downloaded??mod.downloaded;
+   if(DateTimeOffset.TryParse(account.downloaded,out var server)&&
+      (!DateTimeOffset.TryParse(baseline,out var known)||server>=known)&&
+      (!catalogReceipts.TryGetValue(mod.uid,out var cached)||!DateTimeOffset.TryParse(cached.downloaded,out var receiptDate)||server>=receiptDate))return account;
+   if(account.kind=="none"&&fromLibrary is null&&!HasDate(baseline)&&!catalogReceipts.ContainsKey(mod.uid))return account;
   }
   if(catalogReceipts.TryGetValue(mod.uid,out var receipt)&&
      (!DateTimeOffset.TryParse(fromLibrary?.downloaded,out var previous)||(DateTimeOffset.TryParse(receipt.downloaded,out var localDate)&&localDate>previous))){
@@ -53,7 +55,9 @@ sealed partial class Deck {
   var receipt=new LocalModReceipt(DateTimeOffset.UtcNow.ToString("O"),file.id,file.category=="MAIN",file.version);
   catalogReceipts[mod.uid]=receipt;viewerMarks.Remove(mod.uid);
   try{Save(ReceiptFile,catalogReceipts);}catch{/* File download has already succeeded. */}
-  Send(new{type="catalogMarks",rows=new Dictionary<string,ModDownloadMark>{{mod.uid,new("downloaded",receipt.downloaded)}}});
+  AttachCompletedDownload(mod,file,receipt);
+  if(!IsCatalogId(mod.uid))Send(new{type="catalogMarks",rows=new Dictionary<string,ModDownloadMark>{{mod.uid,new("downloaded",receipt.downloaded)}}});
+  Send(new{type="refreshVisible",afterDownload=true});
  }
  async Task SendCatalogFiles(string uid,string id){
   var mod=FindMod(uid);
