@@ -50,9 +50,7 @@ function drawCatalog(){
   $('catStatus').textContent='Найдено: '+catNum.format(catTotal);
   out.replaceChildren(...catRows.map(cardCatalog));if(!catRows.length)out.append(el('div','empty','Моды не найдены. Попробуй изменить поиск или сбросить фильтры.'));
  }
- const pages=Math.max(1,Math.min(416,Math.ceil(catTotal/24)));
- $('catPage').textContent=catBusy?'':(catPage+1)+' / '+pages;
- $('catPrev').disabled=catBusy||catPage===0;$('catNext').disabled=catBusy||catHasError||catPage+1>=pages;
+ drawCatalogPages();
 }
 
 let modSheet=null,modFilesSerial=0,modLatestSerial=0;
@@ -185,7 +183,39 @@ function renderModPane(){
   pane.append(el('p','','Обсуждения, закреплённые сообщения и ответы автора доступны на Nexus Mods.'),website('Открыть обсуждения ↗','posts'));
  }
 }
-function catalogPage(page){loadCatalog(page);$('catalog').scrollIntoView({block:'start'});}
+function catalogPageCount(){return Math.max(1,Math.min(416,Math.ceil(catTotal/24)));}
+function drawCatalogPages(){
+ const pages=catalogPageCount(),current=String(catPage+1),blocked=catBusy||catHasError||pages===1;
+ for(const bar of document.querySelectorAll('[data-catalog-pager]')){
+  bar.hidden=!catTotal;
+  bar.querySelector('[data-page-total]').textContent='из '+catNum.format(pages);
+  const input=bar.querySelector('input');
+  if(document.activeElement!==input||input.dataset.current!==current){input.value=current;input.removeAttribute('aria-invalid');}
+  input.dataset.current=current;input.disabled=blocked;
+  bar.querySelector('button[type=submit]').disabled=blocked;
+  bar.querySelector('[data-page-prev]').disabled=blocked||catPage===0;
+  bar.querySelector('[data-page-next]').disabled=blocked||catPage+1>=pages;
+ }
+}
+function catalogPage(page){
+ if(catBusy||catHasError||!Number.isInteger(page)||page<0||page>=catalogPageCount()||page===catPage)return;
+ loadCatalog(page);$('catPagerTop').scrollIntoView({block:'start'});
+}
+for(const bar of document.querySelectorAll('[data-catalog-pager]')){
+ const input=bar.querySelector('input');
+ input.oninput=()=>input.removeAttribute('aria-invalid');
+ bar.querySelector('[data-page-prev]').onclick=()=>catalogPage(catPage-1);
+ bar.querySelector('[data-page-next]').onclick=()=>catalogPage(catPage+1);
+ bar.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  if(input.disabled)return;
+  const raw=input.value.trim(),n=Number(raw),max=catalogPageCount();
+  if(!/^\d+$/.test(raw)||n<1||n>max){
+   input.setAttribute('aria-invalid','true');notice('Введи номер страницы от 1 до '+max+'.');input.focus();input.select();return;
+  }
+  input.value=String(n);input.removeAttribute('aria-invalid');catalogPage(n-1);
+ };
+}
 $('catQuery').oninput=()=>{clearTimeout(catTimer);++catalogRequest;catBusy=true;drawCatalog();catTimer=setTimeout(()=>loadCatalog(0),380);};
 $('catGameQuery').oninput=()=>{clearTimeout(catGamesTimer);catGamesTimer=setTimeout(()=>loadCatalogGames(),350);};
 $('catGameMore').onclick=()=>loadCatalogGames(true);
@@ -204,8 +234,6 @@ $('catReset').onclick=()=>{
  loadCatalogGames();loadCatalogCategories();loadCatalog(0);
 };
 $('catRetry').onclick=()=>loadCatalog(catPage);
-$('catPrev').onclick=()=>catalogPage(Math.max(0,catPage-1));
-$('catNext').onclick=()=>catalogPage(catPage+1);
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open)modSheet=null;});
 window.chrome?.webview?.addEventListener('message',e=>{
  const d=e.data;
@@ -248,7 +276,10 @@ window.qaCatalog=async()=>{
  const result={};
  try{
   selectView('catalog',true);
+
   result.tab=!$('catalog').hidden&&document.querySelector('.collection').hidden;
+  result.gameIcons=await wait(()=>$('games').querySelectorAll('.has-game-icon img').length>=2);
+  result.gameInitials=!!sidebarBadge('unknown-game').querySelector('.rail-game-fallback')&&!sidebarBadge('unknown-game').querySelector('img');
   result.games=await wait(()=>$('catGame').options.length>5);
   $('catGameQuery').value='Skyrim';loadCatalogGames();
   result.gameSearch=await wait(()=>catGameRows.length>0&&catGameRows.some(r=>r.domain==='skyrimspecialedition')&&catGameRows.length<12);
@@ -259,8 +290,16 @@ window.qaCatalog=async()=>{
   result.filter=await wait(()=>!catBusy&&!catHasError&&catRows.length>0&&catRows.every(x=>x.category==='User Interface'));
   const first=catRows[0]?.mod.uid;$('catNext').click();
   result.pagination=await wait(()=>catPage===1&&!catBusy&&!catHasError&&catRows.length>0&&catRows[0]?.mod.uid!==first);
-  if(catPage!==0)$('catPrev').click();
-  await wait(()=>catPage===0&&!catBusy&&!catHasError&&catRows[0]?.mod.name==='SkyUI');
+
+  const topInput=$('catPageInputTop'),bottomInput=$('catPageInputBottom');
+  result.pagersInSync=topInput.value==='2'&&bottomInput.value==='2';
+  topInput.value='3';topInput.form.requestSubmit();
+  result.jumpFromTop=await wait(()=>catPage===2&&!catBusy&&!catHasError&&bottomInput.value==='3');
+  bottomInput.value='99999';bottomInput.form.requestSubmit();
+  result.invalidPage=catPage===2&&!catBusy&&bottomInput.getAttribute('aria-invalid')==='true';
+  bottomInput.value='1';bottomInput.form.requestSubmit();
+  result.jumpFromBottom=await wait(()=>catPage===0&&!catBusy&&!catHasError&&catRows[0]?.mod.name==='SkyUI'&&topInput.value==='1');
+
   $('catCards').querySelector('.name')?.click();
 
   result.details=await wait(()=>$('dialog').open&&!!$('dialog').querySelector('.cat-text'));

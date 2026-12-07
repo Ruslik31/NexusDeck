@@ -14,8 +14,23 @@
 <label>Сортировка<select id="catSort"><option value="updated">Недавно обновлены</option><option value="new">Новинки</option><option value="downloads">По загрузкам</option><option value="likes">По рекомендациям</option><option value="name">По названию</option><option value="relevance">По релевантности</option></select></label>
 </div>
 <div class="catalog-strip"><span id="catStatus" role="status"></span><button id="catRetry" class="secondary" hidden>Повторить</button><button id="catReset" class="secondary">Сбросить фильтры</button></div>
+<nav id="catPagerTop" class="catalog-pages catalog-pages-top" aria-label="Страницы каталога сверху" data-catalog-pager>
+<button type="button" id="catPrevTop" class="secondary" data-page-prev>← Назад</button>
+<form class="catalog-jump" novalidate>
+<label for="catPageInputTop">Страница</label>
+<input id="catPageInputTop" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="5" autocomplete="off" aria-label="Номер страницы (сверху)">
+<span data-page-total></span><button type="submit" class="secondary">Перейти</button>
+</form>
+<button type="button" id="catNextTop" class="secondary" data-page-next>Дальше →</button></nav>
 <div id="catCards" class="cards"></div>
-<div class="catalog-pages"><button id="catPrev" class="secondary">← Назад</button><span id="catPage"></span><button id="catNext" class="secondary">Дальше →</button></div>
+<nav id="catPagerBottom" class="catalog-pages" aria-label="Страницы каталога снизу" data-catalog-pager>
+<button type="button" id="catPrev" class="secondary" data-page-prev>← Назад</button>
+<form class="catalog-jump" novalidate>
+<label for="catPageInputBottom">Страница</label>
+<input id="catPageInputBottom" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="5" autocomplete="off" aria-label="Номер страницы (снизу)">
+<span data-page-total></span><button type="submit" class="secondary">Перейти</button>
+</form>
+<button type="button" id="catNext" class="secondary" data-page-next>Дальше →</button></nav>
 </section><section class="hero"><div class="hero-accent">● <span id="mode">ДЕМО · ПРИМЕРЫ</span></div><h1 id="title">Твои моды.<br><em>Всё под контролем.</em></h1><p id="subtitle">От последней загрузки до нового релиза. Вся библиотека Nexus Mods в одном месте.</p><div class="actions"><button id="import" class="primary">↓ &nbsp; Импорт истории</button><button id="refresh" class="secondary">↻ &nbsp; Проверить обновления</button></div><div class="hero-art" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="planet">✦</div><b>ND / 01</b></div></section>
 <section class="metrics" id="metrics"></section>
 <section class="collection"><div class="section-title"><div><div class="caption">МОЯ КОЛЛЕКЦИЯ</div><h2 id="heading">Загрузки</h2></div><div class="seg"><button id="gridBtn" aria-label="Карточки" class="active">▦</button><button id="listBtn" aria-label="Список">☰</button></div></div>

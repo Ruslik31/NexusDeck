@@ -72,6 +72,7 @@ sealed partial class Deck : Form {
    try{
     switch(action){
     case "ready": State();break;
+    case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
     case "catalogGames": await CatalogGames(p);break;
     case "catalogCategories": await CatalogCategories(p);break;
