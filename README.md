@@ -1,12 +1,21 @@
 # Nexus Deck
 
-Независимая Windows-библиотека для модов Nexus Mods. Не требует Vortex и не устанавливает моды в папки игр.
+Независимое приложение Windows для Nexus Mods: каталог, история скачиваний и просмотров, проверка обновлений и очередь загрузки. Deck сохраняет архивы, но не устанавливает моды в папки игр.
 
-- Импорт своей истории скачиваний с Nexus Mods.
-- Карточки с обложками, поиск, фильтры по играм, избранное и экспорт CSV.
-- Проверка обновлений относительно последнего скачивания с Nexus Mods, а не версии, установленной в игре.
-- Выбор файла и версии с размером, датой и разделами для дополнений и старых версий.
-- Очередь фоновых скачиваний с прогрессом и отменой. На Free прямая ссылка запрашивается мгновенно без ожидания таймера Slow Download (с запасным откатом на обычный Slow Download).
+## Установка на Windows
+
+1. Запусти `NexusDeck-1.6.0-win-x64-Setup.exe`. По умолчанию программа ставится в `%LOCALAPPDATA%\Programs\Nexus Deck` для текущего пользователя, без прав администратора.
+2. Запусти **Nexus Deck** из меню «Пуск». Удалить программу можно через **Параметры → Приложения → Установленные приложения** либо через удалятор в папке Nexus Deck. Удаление не очищает библиотеку и не удаляет скачанные архивы.
+3. .NET Desktop Runtime включён в установщик. Приложению нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+**Данные и настройки.** Настройки записываются в `settings.json` рядом с программой, а библиотека, избранное, история и учётные данные хранятся в `%APPDATA%\NexusDeck`. Профили WebView2 и их кэш остаются в `%LOCALAPPDATA%\NexusDeck`. API-ключ защищён Windows DPAPI: простое копирование его файла на другой ПК не переносит доступ. При первом запуске нужные данные копируются из старого расположения, не перезаписывая уже перенесённые файлы. Скачивания по-прежнему лежат в `NexusDeck Mods` в папке «Загрузки».
+
+## Возможности
+
+- Каталог Nexus Mods с поиском по автору, карточками пользователей и расширенными фильтрами.
+- Импорт истории и проверка обновлений относительно последнего скачивания, а не установленных файлов.
+- Версии файлов, требования мода и фоновая очередь с прогрессом и отменой.
+- 18 языков интерфейса. По умолчанию используется язык интерфейса Windows, ручной выбор запоминается.
 
 ## Запуск из исходников
 
@@ -44,15 +53,24 @@
 
 ## История просмотров и перевод
 
-Раздел «История просмотров» хранится в локальном профиле Deck, отдельно от скачиваний Nexus. Повторное открытие поднимает мод наверх и меняет время последнего просмотра. Список можно фильтровать или очистить отдельно от библиотеки.
+Раздел «История просмотров» хранится на этом ПК, отдельно от скачиваний Nexus. Повторное открытие поднимает мод наверх и меняет время последнего просмотра. Список можно фильтровать или очистить отдельно от библиотеки.
 
-«Перевести» в описании и обсуждениях отправляет в Google Translate только текст текущей вкладки, без ключа Nexus, cookies, адресов ссылок и вложений. Автоперевод по умолчанию выключен; его можно включить в карточке мода или в настройках. Текст группируется по абзацам с маркерами, по подходу [TWP](https://github.com/FilipePS/Traduzir-paginas-web). Используется веб-сервис перевода, доступность которого зависит от Google. Язык перевода можно запомнить отдельно; исходный вариант интерфейса пока русский. Кнопка «Оригинал» возвращает исходный текст.
+«Перевести» в описании и обсуждениях отправляет в Google Translate только текст текущей вкладки, без ключа Nexus, cookies, адресов ссылок и вложений. Автоперевод по умолчанию выключен; его можно включить в карточке мода или в настройках. Текст группируется по абзацам с маркерами, по подходу [TWP](https://github.com/FilipePS/Traduzir-paginas-web). Используется веб-сервис перевода, доступность которого зависит от Google. Язык переводчика следует языку Windows или вручную выбранному языку Deck, пока отдельно не задана цель перевода. Кнопка «Оригинал» возвращает исходный текст.
 
 ## Тесты
 
     node --test test-instant.cjs
     node --test test-slow.cjs
     node test-history.cjs
+
+## Сборка установщика
+
+На Windows установите [Inno Setup](https://jrsoftware.org/isinfo.php), затем из корня репозитория запустите в PowerShell:
+
+    dotnet publish -c Release -r win-x64 --self-contained true -o release/payload
+    .\installer\Build-Installer.ps1 -PublishDirectory .\release\payload -OutputDirectory .\release\installer
+
+При необходимости передайте путь к `ISCC.exe` параметром `-CompilerPath`. Скрипт собирает EXE-установщик и файл SHA-256, не добавляя пользовательские настройки, кэш и результаты тестов в пакет.
 
 ## Релизы
 
@@ -67,12 +85,10 @@ MIT. См. [LICENSE](LICENSE).
 ## Online catalog
 
 Open **Каталог** to browse the public Nexus Mods catalog without importing history. Search
-mods or authors, look up games, select a category, and sort or page through results.
+mods or authors, look up games, select categories, tags and languages, and sort or page through results.
 A mod card shows the description and Nexus requirements, offers the same file/version
 picker and download queue as the library, and can be bookmarked locally.
-The app does not automatically install a mod or its dependencies. Discussion and
-full changelog links open the original Nexus Mods site. The catalog uses the official
-Nexus Mods GraphQL API and excludes adult results.
+The app does not automatically install a mod or its dependencies. The app can display the mod's posts, activity, reported bugs, and other supported tabs. The catalog uses the official Nexus Mods GraphQL API. Adult results are hidden by default.
 
 Windows QA: run `NexusDeck.exe --qa-catalog` from the build directory to test live public
 catalog browsing and the file picker (no account access or downloads).

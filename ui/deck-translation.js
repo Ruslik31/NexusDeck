@@ -1,6 +1,7 @@
 'use strict';
 
 const DeckTranslation=(()=>{
+ const prefs=typeof DeckDiskStorage==='undefined'?localStorage:DeckDiskStorage.preferences;
  const t=(source,...args)=>typeof DeckLocale==='undefined'?
   source.replace(/\{(\d+)\}/g,(token,index)=>args[index]??token):DeckLocale.t(source,...args);
  const languages=Object.freeze({
@@ -29,20 +30,20 @@ const DeckTranslation=(()=>{
   return normalize(appLanguage)||normalize(document.documentElement.lang)||normalize(navigator.language)||'en';
  };
  let explicitTarget='';
- try{explicitTarget=normalize(localStorage.getItem(preference));}catch{}
+ try{explicitTarget=normalize(prefs.getItem(preference));}catch{}
  const getTarget=()=>explicitTarget||fallback();
  function setTarget(value){
   explicitTarget=normalize(value);
   try{
-   if(explicitTarget)localStorage.setItem(preference,explicitTarget);
-   else localStorage.removeItem(preference);
+   if(explicitTarget)prefs.setItem(preference,explicitTarget);
+   else prefs.removeItem(preference);
   }catch{}
  }
- let automatic=false;try{automatic=localStorage.getItem(autoPreference)==='true';}catch{}
+ let automatic=false;try{automatic=prefs.getItem(autoPreference)==='true';}catch{}
  const consent=t('При включении текст открытого описания и текущей страницы обсуждений автоматически отправляется в Google Translate.');
  function setAutomatic(value){
   automatic=!!value;
-  try{localStorage.setItem(autoPreference,String(automatic));}catch{}
+  try{prefs.setItem(autoPreference,String(automatic));}catch{}
   for(const input of mirrors){if(!input.isConnected){mirrors.delete(input);continue;}input.checked=automatic;}
   if(automatic&&active)queueAuto(active);
  }

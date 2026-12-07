@@ -3,13 +3,13 @@ const zoomLevels=[70,80,90,100,110,125,140,150,160];
 const layoutStorage='deckViewPreferences';
 let layoutPrefs={zoom:100,scaleModWindow:false,modWidth:920,modHeight:760};
 try{
- const saved=JSON.parse(localStorage.getItem(layoutStorage)||'{}');
+ const saved=JSON.parse(DeckDiskStorage.preferences.getItem(layoutStorage)||'{}');
  if(zoomLevels.includes(saved.zoom))layoutPrefs.zoom=saved.zoom;
  layoutPrefs.scaleModWindow=saved.scaleModWindow===true;
  if(Number.isFinite(saved.modWidth))layoutPrefs.modWidth=Math.min(3000,Math.max(320,saved.modWidth));
  if(Number.isFinite(saved.modHeight))layoutPrefs.modHeight=Math.min(2200,Math.max(300,saved.modHeight));
 }catch{}
-function rememberLayout(){try{localStorage.setItem(layoutStorage,JSON.stringify(layoutPrefs));}catch{}}
+function rememberLayout(){try{DeckDiskStorage.preferences.setItem(layoutStorage,JSON.stringify(layoutPrefs));}catch{}}
 function updateModWindow(){
  const dialog=document.getElementById('dialog');
  const factor=layoutPrefs.scaleModWindow?1:layoutPrefs.zoom/100;

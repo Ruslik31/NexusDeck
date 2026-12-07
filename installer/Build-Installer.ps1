@@ -1,0 +1,119 @@
+﻿[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$PublishDirectory,
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [string]$CompilerPath,
+    [switch]$QaBuild
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+$source = (Resolve-Path -LiteralPath $PublishDirectory).ProviderPath
+$exe = Join-Path $source 'NexusDeck.exe'
+$releaseFiles = @('NexusDeck.exe', 'NexusDeck.dll', 'NexusDeck.runtimeconfig.json',
+    'NexusDeck.deps.json', 'coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'ui\index.html',
+    'ui\locales\available.json')
+foreach ($required in $releaseFiles) {
+    if (!(Test-Path -LiteralPath (Join-Path $source $required) -PathType Leaf)) {
+        throw "Missing $required. Supply a clean, self-contained win-x64 dotnet publish directory."
+    }
+}
+
+$productVersion = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -split '\+', 2
+$version = $productVersion[0]
+if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
+    throw "Unsupported product version: $version"
+}
+
+if (!$CompilerPath) {
+    $inPath = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    $CompilerPath = @(
+        $(if ($inPath) { $inPath.Source }),
+        "$env:LOCALAPPDATA\NexusDeckBuildTools\Inno-6.7.4\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+}
+if (!$CompilerPath) { throw 'Inno Setup ISCC.exe not found. Pass its path as -CompilerPath.' }
+$compiler = (Resolve-Path -LiteralPath $CompilerPath).ProviderPath
+
+$project = Split-Path -Parent $PSScriptRoot
+$resolveNew = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+$out = [IO.Directory]::CreateDirectory($resolveNew).FullName
+if ($out.TrimEnd('\') -eq $source.TrimEnd('\') -or
+    $out.StartsWith($source.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Keep the installer output outside the application publish directory.'
+}
+$base = if ($QaBuild) { "NexusDeck-InstallerQA-$version-win-x64-Setup" } else { "NexusDeck-$version-win-x64-Setup" }
+
+# Stage an explicit allowlist into a new temporary directory. Never include a user profile,
+# local JSON settings, private backups, browser/session files, or QA artifacts.
+$tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+$stage = Join-Path $tempRoot ('NexusDeckPayload-' + [Guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($stage)
+try {
+    if ((Get-Item -LiteralPath $source).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw 'Publish directory may not be a junction or symbolic link.'
+    }
+    $entries = @(Get-ChildItem -LiteralPath $source -Force -Recurse)
+    if (@($entries | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) {
+        throw 'Symbolic links and junctions are not allowed in the publish payload.'
+    }
+    foreach ($item in $entries) {
+        if ($item.PSIsContainer) { continue }
+        $relative = $item.FullName.Substring($source.TrimEnd('\').Length + 1)
+        $allowed = $false
+        if ($item.DirectoryName -eq $source) {
+            $allowed = ($item.Extension -ieq '.dll') -or
+                ($item.Name -iin @('NexusDeck.exe','createdump.exe','NexusDeck.deps.json','NexusDeck.runtimeconfig.json','LICENSE'))
+        } elseif ($relative -like 'ui\*') {
+            # Include resources from this checkout only, not extra files in publish output.
+            $allowed = ((Test-Path -LiteralPath (Join-Path $project $relative) -PathType Leaf) -and
+                ($item.Extension -iin @('.html','.js','.css','.png','.ico','.svg','.webp','.woff2'))) -or
+                ($relative -imatch '^ui\\locales\\(?:available|ar|cs|de|en|es|fr|it|ja|ko|nl|pl|pt-BR|tr|uk|vi|zh-CN|zh-TW)\.json$')
+        } elseif ($relative -imatch '^(?:[a-z]{2,3}(?:-[a-z]{2,8}){0,2}\\.+\.resources\.dll|runtimes\\.+\.dll)$') {
+            $allowed = $true
+        }
+        if ($allowed) {
+            $target = Join-Path $stage $relative
+            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $target))
+            Copy-Item -LiteralPath $item.FullName -Destination $target
+        }
+    }
+    foreach ($required in $releaseFiles) {
+        if (!(Test-Path -LiteralPath (Join-Path $stage $required) -PathType Leaf)) {
+            throw "Release payload is missing $required"
+        }
+    }
+    # The optional browser export helper is included as inert files, never installed into a browser.
+    $helper = Join-Path $stage 'browser-helper'
+    [void][IO.Directory]::CreateDirectory($helper)
+    $helperSource = Join-Path $project 'browser-helper'
+    foreach ($name in @('history.js','manifest.json','popup.css','popup.html','popup.js','КАК ИСПОЛЬЗОВАТЬ.txt')) {
+        $file = Join-Path $helperSource $name
+        if (Test-Path -LiteralPath $file -PathType Leaf) { Copy-Item -LiteralPath $file -Destination $helper }
+    }
+
+    $license = Join-Path $project 'LICENSE'
+    if (Test-Path -LiteralPath $license -PathType Leaf) {
+        Copy-Item -LiteralPath $license -Destination (Join-Path $stage 'LICENSE') -Force
+    }
+
+    $args = @("/DPublishDir=$stage", "/DDeckVersion=$version", "/O$out", "/F$base")
+    if ($QaBuild) { $args += '/DQaBuild' }
+    & $compiler @args (Join-Path $PSScriptRoot 'NexusDeck.iss')
+    if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }
+    $result = Get-Item -LiteralPath (Join-Path $out "$base.exe")
+    $hash = (Get-FileHash -LiteralPath $result.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText((Join-Path $out "$base.sha256"), "$hash  $($result.Name)" + [Environment]::NewLine,
+        [Text.UTF8Encoding]::new($false))
+    $result
+} finally {
+    $stage = [IO.Path]::GetFullPath($stage)
+    if ($stage.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -and
+        (Split-Path -Leaf $stage) -match '^NexusDeckPayload-[0-9a-f]{32}$' -and
+        (Test-Path -LiteralPath $stage -PathType Container)) {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+}

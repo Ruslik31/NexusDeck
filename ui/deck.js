@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let state={entries:[],stars:{},demo:true,user:'',connected:false,busy:false},view='library',game='',shown=48,layout='grid',timer;
-try{layout=localStorage.getItem('deckLayout')==='list'?'list':'grid'}catch{}
+try{layout=DeckDiskStorage.preferences.getItem('deckLayout')==='list'?'list':'grid'}catch{}
 const games={skyrimspecialedition:'Skyrim Special Edition',cyberpunk2077:'Cyberpunk 2077',baldursgate3:"Baldur’s Gate 3",stardewvalley:'Stardew Valley',fallout4:'Fallout 4',enshrouded:'Enshrouded'};
 const titles={tracked:t("Отслеживаемые"),catalog:t("Каталог"),library:t("Библиотека"),updates:t("Обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
 const heading={tracked:t("Отслеживаемые моды"),catalog:t("Каталог Nexus Mods"),library:t("Загрузки"),updates:t("Доступны обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
@@ -185,7 +185,7 @@ $('import').onclick=()=>send('history');$('refresh').onclick=()=>send('refresh')
 $('close').onclick=()=>$('dialog').close();
 $('search').oninput=()=>{shown=48;draw();};$('order').onchange=draw;
 $('more').onclick=()=>{shown+=48;draw();};$('gridBtn').onclick=()=>setLayout('grid');$('listBtn').onclick=()=>setLayout('list');
-function setLayout(v){layout=v;try{localStorage.setItem('deckLayout',v);}catch{}draw();}
+function setLayout(v){layout=v;try{DeckDiskStorage.preferences.setItem('deckLayout',v);}catch{}draw();}
 window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint(true);const preferences=document.querySelector('.sync-settings');if(preferences){const hints=syncSettings().querySelectorAll('.sync-hint');preferences.querySelectorAll('.sync-hint').forEach((hint,i)=>hint.textContent=hints[i].textContent);}}if(e.data.type==='checkProgress')$('refresh').textContent=t("Проверено ")+e.data.refreshDone+' / '+e.data.refreshTotal;if(e.data.type==='notice')notice(e.data.message);if(e.data.type==='trackedMods')receiveTrackedLibrary(e.data);
  if(e.data.type==='catalogReset'||e.data.type==='catalogAuthChanged'){
   ++trackedLibraryId;trackedLibrary=[];trackedLibraryState='idle';trackedLibraryAt=0;

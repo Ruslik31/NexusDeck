@@ -39,7 +39,7 @@ sealed partial class Deck
    {
     if(sectionSource is null)
     {
-     sectionSource=new NexusSectionSource(FileAt("nexus-data-guest"));
+     sectionSource=new NexusSectionSource(ProfileAt("nexus-data-guest"));
      Controls.Add(sectionSource.Control);
      sectionSource.Control.SendToBack();
     }

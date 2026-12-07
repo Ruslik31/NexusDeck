@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType><Version>1.5.0</Version>
+    <OutputType>WinExe</OutputType><Version>1.6.0</Version>
+    <Product>Nexus Deck</Product>
+    <Description>Unofficial Nexus Mods library for Windows</Description>
+    <Company>Nexus Deck contributors</Company>
+    <ApplicationIcon>assets\NexusDeck.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>

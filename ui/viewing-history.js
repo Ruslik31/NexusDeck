@@ -41,7 +41,7 @@ function viewingRecord(source){
 }
 function readViewingHistory(){
  try{
-  const value=localStorage.getItem(viewingHistoryKey);
+  const value=DeckDiskStorage.historyRaw();
   if(!value||value.length>2_000_000)return [];
   const parsed=JSON.parse(value);
   if(!Array.isArray(parsed))return [];
@@ -54,9 +54,16 @@ function readViewingHistory(){
 let viewingRows=readViewingHistory(),viewingShown=48,viewingHistoryUnsaved=false;
 
 function saveViewingHistory(){
- try{localStorage.setItem(viewingHistoryKey,JSON.stringify(viewingRows));viewingHistoryUnsaved=false;return true;}
- catch{viewingHistoryUnsaved=true;return false;}
+ try{
+  if(!DeckDiskStorage.writeHistory(viewingRows))localStorage.setItem(viewingHistoryKey,JSON.stringify(viewingRows));
+  viewingHistoryUnsaved=false;return true;
+ }catch{}
+ viewingHistoryUnsaved=true;return false;
 }
+window.addEventListener('deckHistorySaved',e=>{
+ viewingHistoryUnsaved=!e.detail;
+ refreshViewingHistory();
+});
 function recordViewingHistory(mod,mark,gameName,when=new Date()){
  const openedAt=when instanceof Date&&Number.isFinite(+when)?when.toISOString():'';
  const row=viewingRecord({mod,mark,gameName,openedAt});
@@ -74,9 +81,12 @@ function recordViewingHistory(mod,mark,gameName,when=new Date()){
  return true;
 }
 function clearViewingHistory(){
- try{localStorage.removeItem(viewingHistoryKey);}
- catch{return false;}
+ const previous=viewingRows;
  viewingRows=[];
+ let mirrored=false,forwarded=false;
+ try{localStorage.removeItem(viewingHistoryKey);mirrored=true;}catch{}
+ try{forwarded=DeckDiskStorage.writeHistory([]);}catch{}
+ if(!mirrored&&!forwarded){viewingRows=previous;return false;}
  historyCoverAttempted.clear();historyCoverFailures.clear();historyCoverQueue.clear();
  viewingHistoryUnsaved=false;
  viewingShown=48;

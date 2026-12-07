@@ -35,7 +35,7 @@ sealed partial class Deck {
   }
   try{
    Controls.Add(hidden);hidden.SendToBack();
-   var env=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session")).WaitAsync(TimeSpan.FromSeconds(15),cancel);
+   var env=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session")).WaitAsync(TimeSpan.FromSeconds(15),cancel);
    await hidden.EnsureCoreWebView2Async(env).WaitAsync(TimeSpan.FromSeconds(15),cancel);
    var web=hidden.CoreWebView2;
    web.Settings.IsWebMessageEnabled=false;

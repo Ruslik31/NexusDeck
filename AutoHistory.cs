@@ -27,14 +27,14 @@ sealed partial class Deck {
 
  async Task<HistoryResult?> ReadSavedNexusHistory() {
   var secret=key;
-  if(secret.Length==0||session!=null||IsDisposed||!Directory.Exists(FileAt("nexus-session")))return null;
+  if(secret.Length==0||session!=null||IsDisposed||!Directory.Exists(ProfileAt("nexus-session")))return null;
   using var budget=new CancellationTokenSource(TimeSpan.FromSeconds(30));
   var cancel=budget.Token;
   using var site=new WebView2{Bounds=new Rectangle(0,0,Math.Max(900,ClientSize.Width),Math.Max(650,ClientSize.Height)),TabStop=false};
   try {
    // Use the same Deck profile as the explicit login; there is no password or cookie extraction.
    Controls.Add(site);site.SendToBack();
-   var env=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session")).WaitAsync(cancel);
+   var env=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session")).WaitAsync(cancel);
    await site.EnsureCoreWebView2Async(env).WaitAsync(cancel);
    var web=site.CoreWebView2;
    web.Settings.IsWebMessageEnabled=false;

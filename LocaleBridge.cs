@@ -97,6 +97,7 @@ sealed partial class Deck
    manualInterfaceLanguage=value;
    ResolveInterfaceLanguage();
    if(!args.Contains("--qa-localization"))Save(InterfaceLocaleFile,value);
+   if(!args.Contains("--qa-localization"))await InjectDiskStorage(core);
    await InjectWindowsLocale(core);
    RefreshNativeSectionTitle();
    core.Reload();

@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 
 internal static class Program {
  [STAThread] static void Main(string[] args) {
+  using var installMutex=args.Any(x=>x.StartsWith("--qa",StringComparison.Ordinal)||x.StartsWith("--verify-",StringComparison.Ordinal))?null:new Mutex(false,@"Local\NexusDeckInstalledApp");
   ApplicationConfiguration.Initialize();
   Application.Run(new Deck(args));
  }
@@ -21,7 +22,7 @@ sealed partial class Deck : Form {
  const string LoginUrl="https://users.nexusmods.com/auth/sign_in";
  const string KeysUrl="https://www.nexusmods.com/users/myaccount?tab=api";
  static readonly string AppVersion=typeof(Deck).Assembly.GetName().Version?.ToString(3)??"1.0.0";
- static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NexusDeck");
+
  readonly string[] args;
  readonly WebView2 main = new(){ Dock=DockStyle.Fill };
  readonly HttpClient api = new(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(25)};
@@ -33,17 +34,19 @@ sealed partial class Deck : Form {
  bool VerifyRefresh=>args.Contains("--verify-refresh");
  Form? session;
  public Deck(string[] a) {
-  args=a; LoadInterfaceLocale(); SetSectionTitle("library");
+  args=a; InitializeStorage(); LoadInterfaceLocale(); SetSectionTitle("library");
   ApplyStartupWindowBounds();
   BackColor=Color.FromArgb(17,19,21); Controls.Add(main);
-  Shown+=async (_,_)=>{if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}try {await Init();} catch(Exception e){MessageBox.Show(L("Не удалось запустить Nexus Deck: {0}",e.Message));}};
+  Shown+=async (_,_)=>{if(args.Contains("--qa-storage")){VerifyStorage();Close();return;}if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}try {await Init();} catch(Exception e){MessageBox.Show(L("Не удалось запустить Nexus Deck: {0}",e.Message));}};
  }
- string FileAt(string file)=>Path.Combine(Root,file);
- T Read<T>(string file,T fallback){try{return JsonSerializer.Deserialize<T>(File.ReadAllText(FileAt(file)),json)??fallback;}catch{return fallback;}}
- void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
+ string FileAt(string file)=>storage.Data(file);
+ string ProfileAt(string directory)=>storage.Profile(directory);
+ T Read<T>(string file,T fallback)=>storage.Read(file,fallback);
+ void Save<T>(string file,T value)=>storage.Save(file,value);
  async Task Init() {
-  Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-localization")||args.Contains("--qa-catalog-filters")||args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  if(storageStartError!=null){storage.Initialize();storageStartError=null;LoadInterfaceLocale();RefreshNativeSectionTitle();}
+  bool qa=args.Contains("--qa-storage-ui")||args.Contains("--qa-localization")||args.Contains("--qa-catalog-filters")||args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool diskStorageEnabled=!qa||args.Contains("--qa-storage-ui");
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -62,7 +65,7 @@ sealed partial class Deck : Form {
    File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog-viewer.json"),JsonSerializer.Serialize(new{configured=key.Length>0,checkedCount=sample.Length,received=viewerMarks.Count,downloaded=viewerMarks.Values.Count(x=>x.downloaded!=null),updates=viewerMarks.Values.Count(x=>x.kind=="update")}));
    Close();return;
   }
-  var env=await CoreWebView2Environment.CreateAsync(null,FileAt(qa?"qa-ui-"+Environment.ProcessId:"ui"));
+  var env=await CoreWebView2Environment.CreateAsync(null,ProfileAt(qa?"qa-ui-"+Environment.ProcessId:"ui"));
   await main.EnsureCoreWebView2Async(env);
   var c=main.CoreWebView2;c.Settings.AreDevToolsEnabled=qa;c.Settings.AreDefaultContextMenusEnabled=false;c.Settings.AreHostObjectsAllowed=false;c.Settings.IsZoomControlEnabled=false;
   c.SetVirtualHostNameToFolderMapping("nexusdeck.local",Path.Combine(AppContext.BaseDirectory,"ui"),CoreWebView2HostResourceAccessKind.Deny);
@@ -78,6 +81,9 @@ sealed partial class Deck : Form {
     case "syncPrefs": if(!qa)SetSyncPreference(value,S(p,"tab"));break;
     case "deckZoom": if(int.TryParse(value,out var zoom)&&zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)main.ZoomFactor=zoom/100d;break;
     case "setSection": SetSectionTitle(value);break;
+    case "importWebSettings": if(diskStorageEnabled)WriteBrowserSettings(p,true);break;
+    case "writeWebSettings": if(diskStorageEnabled)WriteBrowserSettings(p,false);break;
+    case "writeViewingHistory": if(diskStorageEnabled)WriteViewingHistory(p);break;
     case "setInterfaceLocale": await SetInterfaceLocaleAsync(value,c);break;
     case "rememberViewedMod": RememberViewedMod(p);break;
     case "loadViewedCovers": await LoadViewedCovers(p);break;
@@ -127,7 +133,7 @@ sealed partial class Deck : Form {
      break;
     case "chooseBrowser": preferFirefox=value!="default";if(!qa)Save("prefer-firefox.json",preferFirefox);break;
     case "export": Export();break;
-    case "disconnect": if(!busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Удалить локальный ключ, историю и сеанс Nexus Mods?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}break;
+    case "disconnect": if(!busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Удалить локальный ключ, историю и сеанс Nexus Mods?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}break;
     }
    }catch(Exception ex){Notice(ex is HttpRequestException?L("Nexus Mods сейчас не отвечает. Попробуй позже."):ex.Message);}
   };
@@ -247,6 +253,17 @@ sealed partial class Deck : Form {
     finally{Close();}
    };
   }
+  if(args.Contains("--qa-storage-ui")){
+   bool started=false;
+   c.NavigationCompleted+=async (_,e)=>{
+    if(!e.IsSuccess||started)return;
+    started=true;
+    try{await VerifyStorageUi(c);}
+    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-storage-ui.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+    finally{Close();}
+   };
+  }
+  if(diskStorageEnabled)await InjectDiskStorage(c);
   await InjectWindowsLocale(c);
   c.Navigate(AppUrl+"index.html");
  }
@@ -275,7 +292,7 @@ sealed partial class Deck : Form {
    var data=await Request("https://api.nexusmods.com/v1/users/validate.json",value);
    var name=S(data,"name");if(name=="")throw new InvalidOperationException(L("Nexus не вернул имя аккаунта. Ключ не сохранён."));
    if(user.Length>0&&!string.Equals(user,name,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException(L("Это другой аккаунт. Сначала отключи прежний аккаунт в настройках."));
-   File.WriteAllBytes(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();ResetTrackedMods();key=value;user=name;Save("user.json",user);ResetSyncState();Send(new{type="catalogAuthChanged"});demo=false;
+   DeckStorage.AtomicWrite(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();ResetTrackedMods();key=value;user=name;Save("user.json",user);ResetSyncState();Send(new{type="catalogAuthChanged"});demo=false;
    Notice(L("API подключён: {0}",user));
   }finally{busy=false;State();}
   await RunAutoSync(force:true);
@@ -376,7 +393,7 @@ sealed partial class Deck : Form {
   };
   CoreWebView2 core;
   try{
-   var env=await CoreWebView2Environment.CreateAsync(null,FileAt(loginTest?"qa-nexus-"+Environment.ProcessId:"nexus-session")).WaitAsync(TimeSpan.FromSeconds(15));
+   var env=await CoreWebView2Environment.CreateAsync(null,ProfileAt(loginTest?"qa-nexus-"+Environment.ProcessId:"nexus-session")).WaitAsync(TimeSpan.FromSeconds(15));
    if(win.IsDisposed)return;await site.EnsureCoreWebView2Async(env).WaitAsync(TimeSpan.FromSeconds(15));core=site.CoreWebView2;
   }catch(Exception){
    if(!win.IsDisposed)note.Text=L("Встроенный браузер не запустился. Можно открыть историю в обычном браузере.");

@@ -6,9 +6,9 @@ const catSend=(action,data)=>window.chrome?.webview?.postMessage({action,...data
 
 let pickerContext='catalog',libraryGameQuery='',catalogGameQuery='',libraryGameSort='popular',catalogGameSort='popular';
 let catalogLayout='grid';
-try{catalogLayout=localStorage.getItem('deckCatalogLayout')==='list'?'list':'grid';}catch{}
+try{catalogLayout=DeckDiskStorage.preferences.getItem('deckCatalogLayout')==='list'?'list':'grid';}catch{}
 const catalogLayouts=[['catGridBtn','grid'],['catListBtn','list']];
-for(const [id,value] of catalogLayouts)$(id).onclick=()=>{catalogLayout=value;try{localStorage.setItem('deckCatalogLayout',value)}catch{}drawCatalog();};
+for(const [id,value] of catalogLayouts)$(id).onclick=()=>{catalogLayout=value;try{DeckDiskStorage.preferences.setItem('deckCatalogLayout',value)}catch{}drawCatalog();};
 function updateGamePickerContext(){
  const context=view==='catalog'?'catalog':'library',node=$('catGamePicker'),mount=$(context==='catalog'?'catalogGameMount':'libraryGameMount');
  if(node.parentNode!==mount){
@@ -59,7 +59,7 @@ let catalogPrefsRestored=false,restoreCategory=null;
 function saveCatalogPrefs(){
  if(typeof authorQueryFields==='function'&&authorContext)return;
  try{
-  localStorage.setItem(catalogPrefsKey,JSON.stringify({
+  DeckDiskStorage.preferences.setItem(catalogPrefsKey,JSON.stringify({
    game:catGame,gameName:catGameName,term:$('catQuery').value,sort:$('catSort').value,mode:$('catSearchMode').value,
    category:restoreCategory??$('catCategory').value,tag:catalogTag,advanced:advancedFilters,scope:catGameScope,gameSort:pickerContext==='catalog'?$('catGameSort').value:catalogGameSort
   }));
@@ -67,7 +67,7 @@ function saveCatalogPrefs(){
 }
 function restoreCatalogPrefs(){
  let prefs;
- try{prefs=JSON.parse(localStorage.getItem(catalogPrefsKey)||'{}');}catch{return;}
+ try{prefs=JSON.parse(DeckDiskStorage.preferences.getItem(catalogPrefsKey)||'{}');}catch{return;}
  if(!prefs||typeof prefs!=='object')return;advancedFilters=normalizeAdvanced(prefs.advanced);
  if(typeof prefs.game==='string'&&/^[a-z0-9][a-z0-9_-]{0,80}$/.test(prefs.game)){
   catGame=prefs.game;catGameName=typeof prefs.gameName==='string'?prefs.gameName.slice(0,120):label(catGame);

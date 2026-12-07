@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 
 sealed partial class Deck {
+ static readonly Lazy<Icon?> DeckIcon=new(()=>System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath));
  const int DwmImmersiveDark=20, DwmImmersiveDarkLegacy=19, DwmBorderColor=34, DwmCaptionColor=35, DwmTextColor=36;
  static int ColorRef(int r,int g,int b)=>r|(g<<8)|(b<<16);
 
@@ -37,7 +38,7 @@ sealed partial class Deck {
  }
 
  protected override void OnHandleCreated(EventArgs e){
-  base.OnHandleCreated(e);ApplyDarkCaption(this);
+  base.OnHandleCreated(e);if(DeckIcon.Value is Icon branded)Icon=branded;ApplyDarkCaption(this);
  }
  protected override void OnSystemColorsChanged(EventArgs e){
   base.OnSystemColorsChanged(e);

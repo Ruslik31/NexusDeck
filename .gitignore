@@ -21,3 +21,15 @@ qa-*.json
 qa-*.txt
 qa.json
 preview.png
+catalog-preview.png
+/publish-*/
+/backup-*/
+/installer/out/
+settings.json
+settings.json.tmp
+interface-locale.json
+sync-settings.json
+sync-times.json
+catalog-downloads.json
+catalog-favorites.json
+viewing-history.json
