@@ -1,0 +1,209 @@
+'use strict';
+
+const viewingHistoryKey='nexusDeck.viewingHistory.v1';
+const viewingHistoryLimit=500;
+const viewingStatusLabels=Object.freeze({
+ update:'Есть обновление',downloaded:'Скачан',none:'Не скачан',unknown:'История скачиваний не проверена'
+});
+
+function viewingText(value,max){
+ return typeof value==='string'?value.trim().slice(0,max):'';
+}
+function viewingIso(value){
+ if(typeof value!=='string'||value.length>70)return '';
+ const date=new Date(value);
+ return Number.isFinite(+date)?date.toISOString():'';
+}
+function viewingMark(mark){
+ const kind=mark?.kind;
+ return {kind:typeof kind==='string'&&Object.hasOwn(viewingStatusLabels,kind)?kind:'unknown',downloaded:viewingIso(mark?.downloaded)||null};
+}
+function viewingRecord(source){
+ const m=source?.mod;
+ if(!m)return null;
+ const uid=viewingText(m.uid,91),game=viewingText(m.game,80).toLowerCase(),modId=Number(m.modId);
+ const openedAt=viewingIso(source.openedAt);
+ if(!uid||(!/^\d{1,20}$/.test(uid)&&uid!==game+':'+modId)||!/^[a-z0-9][a-z0-9_-]*$/.test(game)||
+    !Number.isSafeInteger(modId)||modId<=0||modId>2147483647||!openedAt)return null;
+ return {
+  key:game+':'+modId,
+  mod:{
+   uid,game,modId,name:viewingText(m.name,250)||'Мод '+modId,author:viewingText(m.author,150),
+   summary:viewingText(m.summary,500),image:viewingText(m.image,500),version:viewingText(m.version,80),
+   updated:viewingIso(m.updated)||null,downloaded:viewingIso(m.downloaded)||null,
+   changed:typeof m.changed==='boolean'?m.changed:null,
+   endorsements:Number.isSafeInteger(m.endorsements)&&m.endorsements>=0?m.endorsements:0
+  },
+  gameName:viewingText(source.gameName,160),
+  openedAt,
+  mark:viewingMark(source.mark)
+ };
+}
+function readViewingHistory(){
+ try{
+  const value=localStorage.getItem(viewingHistoryKey);
+  if(!value||value.length>2_000_000)return [];
+  const parsed=JSON.parse(value);
+  if(!Array.isArray(parsed))return [];
+  const seen=new Set();
+  return parsed.slice(0,viewingHistoryLimit).map(viewingRecord).filter(Boolean)
+   .sort((a,b)=>b.openedAt.localeCompare(a.openedAt))
+   .filter(row=>!seen.has(row.key)&&!!seen.add(row.key));
+ }catch{return [];}
+}
+let viewingRows=readViewingHistory(),viewingShown=48,viewingHistoryUnsaved=false;
+
+function saveViewingHistory(){
+ try{localStorage.setItem(viewingHistoryKey,JSON.stringify(viewingRows));viewingHistoryUnsaved=false;return true;}
+ catch{viewingHistoryUnsaved=true;return false;}
+}
+function recordViewingHistory(mod,mark,gameName,when=new Date()){
+ const openedAt=when instanceof Date&&Number.isFinite(+when)?when.toISOString():'';
+ const row=viewingRecord({mod,mark,gameName,openedAt});
+ if(!row)return false;
+ const old=viewingRows.find(x=>x.key===row.key);
+ if(old){
+  if(row.mark.kind==='unknown')row.mark=old.mark;
+  if(!row.gameName)row.gameName=old.gameName;
+  for(const field of ['image','author','summary','version','updated','downloaded'])
+   if(!row.mod[field]&&old.mod[field])row.mod[field]=old.mod[field];
+ }
+ viewingRows=[row,...viewingRows.filter(x=>x.key!==row.key)].slice(0,viewingHistoryLimit);
+ saveViewingHistory();
+ refreshViewingHistory();
+ return true;
+}
+function clearViewingHistory(){
+ try{localStorage.removeItem(viewingHistoryKey);}
+ catch{return false;}
+ viewingRows=[];
+ viewingHistoryUnsaved=false;
+ viewingShown=48;
+ return true;
+}
+function viewingHistoryGames(){
+ const found=new Map();
+ for(const row of viewingRows)if(!found.has(row.mod.game))found.set(row.mod.game,row.gameName||label(row.mod.game));
+ return [...found].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
+}
+function viewingLocalDate(openedAt){
+ const dt=new Date(openedAt),pad=n=>String(n).padStart(2,'0');
+ return String(dt.getFullYear()).padStart(4,'0')+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+}
+function viewingMatches(row,criteria,mark=row.mark){
+ if(criteria.game&&row.mod.game!==criteria.game)return false;
+ if(criteria.kind&&mark.kind!==criteria.kind)return false;
+ if(criteria.from||criteria.to){
+  const day=viewingLocalDate(row.openedAt);
+  if(criteria.from&&day<criteria.from||criteria.to&&day>criteria.to)return false;
+ }
+ const term=criteria.search?.toLocaleLowerCase().trim();
+ return !term||[row.mod.name,row.mod.author,row.gameName,row.mod.game].join(' ').toLocaleLowerCase().includes(term);
+}
+function liveViewingMark(row,library){
+ const latest=library.get(row.mod.uid);
+ const stored=row.mark;
+ // The current account/backend data wins. Offline history retains the last known status.
+ if(typeof statusOfMod==='function'&&(latest||(typeof downloadMarks!=='undefined'&&downloadMarks.has(row.mod.uid)))){
+  const mark=viewingMark(statusOfMod({mod:latest||row.mod}));
+  if(mark.kind!=='unknown')return mark;
+ }
+ return stored;
+}
+function updateViewingHistoryMarks(marks){
+ let changed=false;
+ for(const row of viewingRows){
+  if(!marks||!Object.hasOwn(marks,row.mod.uid))continue;
+  const mark=viewingMark(marks[row.mod.uid]);
+  if(mark.kind==='unknown'||mark.kind===row.mark.kind&&mark.downloaded===row.mark.downloaded)continue;
+  row.mark=mark;changed=true;
+ }
+ if(changed)saveViewingHistory();
+ refreshViewingHistory();
+}
+function openViewedMod(row){
+ if(typeof showModFromLibrary!=='function')return;
+ const {uid,game,modId,name,author,image,version}=row.mod;
+ window.chrome?.webview?.postMessage({action:'rememberViewedMod',value:uid,game,modId,name,author,image,version});
+ showModFromLibrary(row.mod);
+}
+function showViewingClearDialog(){
+ if(!viewingRows.length)return;
+ const actions=el('div','row');
+ actions.append(btn('Отмена','secondary',()=>$('dialog').close()),btn('Очистить историю','primary',()=>{
+  if(!clearViewingHistory()){notice('Не удалось очистить историю. Попробуй ещё раз.');return;}
+  $('dialog').close();
+  game='';
+  paint();
+  $('viewHistorySearch').focus();
+  notice('История просмотров очищена.');
+ }));
+ modal([el('h2','','Очистить историю просмотров?'),
+  el('p','','Удалится только список открытых модов на этом ПК. Загрузки, библиотека и избранное останутся.'),actions]);
+ actions.querySelector('button').focus();
+}
+function renderViewingHistory(){
+ const gameSelect=$('viewHistoryGame'),list=$('viewHistoryRows');
+ const focusKey=list.contains(document.activeElement)?document.activeElement?.dataset.viewHistoryKey:null;
+ let focusButton;
+ const gamesHere=viewingHistoryGames();
+ if(game&&!gamesHere.some(([id])=>id===game))game='';
+ const gameSignature=JSON.stringify(gamesHere);
+ if(gameSelect.dataset.options!==gameSignature){
+  gameSelect.replaceChildren(el('option','','Все игры'));
+  gameSelect.options[0].value='';
+  for(const [id,title] of gamesHere){const option=el('option','',title);option.value=id;gameSelect.append(option);}
+  gameSelect.dataset.options=gameSignature;
+ }
+ gameSelect.value=game;
+ const filters={game,kind:$('viewHistoryKind').value,search:$('viewHistorySearch').value,from:$('viewHistoryFrom').value,to:$('viewHistoryTo').value};
+ $('viewHistoryFrom').max=filters.to||'';
+ $('viewHistoryTo').min=filters.from||'';
+ const invalid=!!(filters.from&&filters.to&&filters.from>filters.to);
+ const library=new Map(state.entries.map(m=>[m.uid,m]));
+ const matching=invalid?[]:viewingRows.map(row=>({row,mark:liveViewingMark(row,library)})).filter(({row,mark})=>viewingMatches(row,filters,mark));
+ $('viewHistoryClear').disabled=!viewingRows.length;
+ $('viewHistoryReset').disabled=!Object.values(filters).some(Boolean);
+ $('viewHistoryMore').hidden=matching.length<=viewingShown;
+ $('viewHistoryCount').textContent=invalid?'Начальная дата позже конечной.':matching.length===viewingRows.length?'Записей: '+matching.length:'Найдено: '+matching.length+' из '+viewingRows.length;
+ $('viewHistoryStorage').hidden=!viewingHistoryUnsaved;
+ list.replaceChildren();
+ if(!matching.length){
+  const empty=el('div','empty');
+  empty.append(el('p','',viewingRows.length?'По этим фильтрам ничего не нашлось.':'Здесь появятся моды, чьи страницы ты открывал в Nexus Deck.'));
+  if(!viewingRows.length)empty.append(btn('Открыть каталог','secondary',()=>selectView('catalog',true)));
+  list.append(empty);return;
+ }
+ for(const {row,mark} of matching.slice(0,viewingShown)){
+  const item=el('article','view-history-row');
+  const cover=artwork({...row.mod,image:''});cover.setAttribute('aria-hidden','true');
+  const body=el('div','view-history-mod');
+  const name=btn(row.mod.name,'name',()=>openViewedMod(row));name.title=row.mod.name;name.dataset.viewHistoryKey=row.key;
+  if(name.dataset.viewHistoryKey===focusKey)focusButton=name;
+  body.append(name,el('div','view-history-context',[row.gameName||label(row.mod.game),row.mod.author].filter(Boolean).join(' · ')));
+  const dt=new Date(row.openedAt);
+  const time=el('time','',dt.toLocaleString('ru-RU',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+  time.dateTime=row.openedAt;
+  const opened=el('div','view-history-opened');opened.append(el('small','','Последний просмотр'),time);
+  const status=el('span','tag status-'+mark.kind,viewingStatusLabels[mark.kind]);
+  item.append(cover,body,opened,status);
+  list.append(item);
+ }
+ focusButton?.focus({preventScroll:true});
+}
+function refreshViewingHistory(){
+ if(typeof view!=='undefined'&&view==='history')renderViewingHistory();
+}
+function wireViewingHistory(){
+ $('viewHistoryGame').onchange=()=>{
+  game=$('viewHistoryGame').value;viewingShown=48;paint();
+ };
+ for(const id of ['viewHistorySearch','viewHistoryKind','viewHistoryFrom','viewHistoryTo'])
+  $(id).oninput=()=>{viewingShown=48;renderViewingHistory();};
+ $('viewHistoryReset').onclick=()=>{
+  for(const id of ['viewHistorySearch','viewHistoryKind','viewHistoryFrom','viewHistoryTo'])$(id).value='';
+  game='';viewingShown=48;paint();
+ };
+ $('viewHistoryMore').onclick=()=>{viewingShown+=48;renderViewingHistory();};
+ $('viewHistoryClear').onclick=showViewingClearDialog;
+}

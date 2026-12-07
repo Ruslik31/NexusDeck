@@ -43,7 +43,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -78,6 +78,8 @@ sealed partial class Deck : Form {
     case "syncPrefs": if(!qa)SetSyncPreference(value,S(p,"tab"));break;
     case "deckZoom": if(int.TryParse(value,out var zoom)&&zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)main.ZoomFactor=zoom/100d;break;
     case "setSection": SetSectionTitle(value);break;
+    case "rememberViewedMod": RememberViewedMod(p);break;
+    case "translateBlocks": await TranslateBlocks(p);break;
     case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
     case "catalogGames": await CatalogGames(p);break;
@@ -190,13 +192,25 @@ sealed partial class Deck : Form {
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-nla-media.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
    finally{Close();}
   };
+  if(args.Contains("--qa-deck-translation"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{await VerifyDeckTranslation();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-deck-translation.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-view-history"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{await VerifyViewingHistory();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-view-history.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
   c.Navigate(AppUrl+"index.html");
  }
  static string S(JsonElement e,string k)=>e.ValueKind==JsonValueKind.Object&&e.TryGetProperty(k,out var v)&&v.ValueKind is JsonValueKind.String or JsonValueKind.Number?v.ToString():"";
  static bool ValidGame(string v)=>Regex.IsMatch(v,@"^[a-z0-9][a-z0-9_-]{0,80}$");
  void Send(object data)=>main.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(data,json));
  void Notice(string message)=>Send(new {type="notice",message});
- void State()=>Send(new {type="state",entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal,syncHistoryAuto,syncModsAuto,historySyncState,lastChecked=lastCheckedAt,lastImported=lastImportedAt});
+ void State()=>Send(new {type="state",appLanguage=AppLanguage,entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal,syncHistoryAuto,syncModsAuto,historySyncState,lastChecked=lastCheckedAt,lastImported=lastImportedAt});
  static void Open(string uri)=>Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});
  async Task<JsonElement> Request(string url,string secret,object? query=null,CancellationToken cancel=default){
   using var req=new HttpRequestMessage(query==null?HttpMethod.Get:HttpMethod.Post,url);

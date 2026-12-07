@@ -131,6 +131,7 @@ function renderNativeSection(state,data){
   }
   root.append(box);
  }
+ if(tab==='posts'&&root.querySelector('.nd-body'))DeckTranslation.mount(root,state.mod.uid+':posts:'+page);
  if(!count&&!groups.length)root.append(el('div','nd-empty','В этом разделе пока ничего нет.'));
  if(!item&&data.pages>1&&['posts','bugs','forum','articles'].includes(tab)){
   const pager=el('div','nd-pager'),prev=btn('← Назад','secondary',()=>requestNativeSection(state,page-1)),next=btn('Дальше →','secondary nd-next',()=>requestNativeSection(state,page+1));

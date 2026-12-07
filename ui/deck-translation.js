@@ -1,0 +1,268 @@
+'use strict';
+
+const DeckTranslation=(()=>{
+ const languages=Object.freeze({
+  ru:'Русский',en:'Английский',de:'Немецкий',fr:'Французский',es:'Испанский',it:'Итальянский',
+  pt:'Португальский',pl:'Польский',uk:'Украинский',tr:'Турецкий',ja:'Японский',ko:'Корейский',
+  'zh-CN':'Китайский (упрощённый)','zh-TW':'Китайский (традиционный)',ar:'Арабский',vi:'Вьетнамский',id:'Индонезийский'
+ });
+ const own=(code)=>Object.prototype.hasOwnProperty.call(languages,code);
+ const normalize=code=>{
+  const raw=String(code||'').trim().replace('_','-');
+  if(own(raw))return raw;
+  const lower=raw.toLowerCase(), base=lower.split('-')[0];
+  return lower==='zh-tw'||lower==='zh-hant'||lower==='zh-hk'?'zh-TW':base==='zh'?'zh-CN':own(base)?base:'';
+ };
+ const preference='nexusDeck.translation.target',autoPreference='nexusDeck.translation.auto';
+ let appLanguage='',serial=0,autoSerial=0,active=null;
+ const pending=new Map(),mounts=new WeakMap(),transfers=new Map(),originalScopes=new Set(),mirrors=new Set();
+ const fallback=()=>normalize(appLanguage)||normalize(document.documentElement.lang)||normalize(navigator.language)||'ru';
+ function getTarget(){try{return normalize(localStorage.getItem(preference))||fallback();}catch{return fallback();}}
+ function setTarget(value){try{localStorage.setItem(preference,value);}catch{}}
+ let automatic=false;try{automatic=localStorage.getItem(autoPreference)==='true';}catch{}
+ const consent='При включении текст открытого описания и текущей страницы обсуждений автоматически отправляется в Google Translate.';
+ function setAutomatic(value){
+  automatic=!!value;
+  try{localStorage.setItem(autoPreference,String(automatic));}catch{}
+  for(const input of mirrors){if(!input.isConnected){mirrors.delete(input);continue;}input.checked=automatic;}
+  if(automatic&&active)queueAuto(active);
+ }
+ const blocked='script,style,pre,code,kbd,samp,video,audio,iframe,img,textarea,input,select,option,button:not(.nd-entry-button),.nd-translation,.nd-author,.nd-editor,.edit-link,.nd-comment-head,.nd-section-bar,.nd-pager,.nd-group-title,.nd-entry small,.nd-stat,.nd-log-event small,time,.mod-status,.mod-file,.nd-emoticon';
+ const paragraph='p,li,th,td,summary,blockquote,h1,h2,h3,h4,h5,h6,dt,dd,.nd-entry-button,.nd-entry strong,.nd-log-event b';
+ const textAreas='.cat-text,.mod-summary,.nd-body,.nd-entry-button,.nd-entry strong,.nd-log-event b';
+ const esc=value=>value.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ // Leave URLs (including signed asset URLs), email addresses and Windows/Unix paths in place locally.
+ const privateToken=/(?:\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"']+|\b[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}\b|\b[A-Z]:\\[^\s<>"']+|(?:^|[\s(])\/(?:[^\s<>"'/]+\/)+[^\s<>"']*|\b[\p{L}\d_+.-]+\.(?:dll|exe|ini|json|yaml|toml|xml|esp|esl|esm|bsa|ba2|pak|zip|7z|rar|png|jpe?g|gif|webp|mp4|webm)\b)/giu;
+ const MAX_NODES=3500, MAX_CHARS=92000, MAX_BLOCK=880, MAX_BLOCKS=230;
+ const MAX_BATCH=22, MAX_BATCH_CHARS=9500;
+ function parts(value){
+  const result=[];let cursor=0;
+  function natural(bit){
+   const left=bit.match(/^\s*/)?.[0]||'',tail=bit.slice(left.length),right=tail.match(/\s*$/)?.[0]||'';
+   const core=tail.slice(0,tail.length-right.length);
+   if(left)result.push({value:left});
+   if(core){
+    if(!/\p{L}/u.test(core))result.push({value:core});
+    else{
+     // Chunk only unusually long segments, preferably on a space.
+     let rest=core;
+     while(rest.length>400){
+      const cut=rest.lastIndexOf(' ',399);const pos=cut>150?cut:400;
+      result.push({value:rest.slice(0,pos),translate:true});rest=rest.slice(pos);
+      const gap=rest.match(/^\s+/)?.[0];if(gap){result.push({value:gap});rest=rest.slice(gap.length);}
+     }
+     if(rest)result.push({value:rest,translate:true});
+    }
+   }
+   if(right)result.push({value:right});
+  }
+  for(const match of value.matchAll(privateToken)){
+   natural(value.slice(cursor,match.index));result.push({value:match[0]});cursor=match.index+match[0].length;
+  }
+  natural(value.slice(cursor));
+  return result;
+ }
+ function collect(container){
+  const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT),blocks=[],items=[];
+  let node,last=null,block=null,total=0,truncated=false,count=0;
+  const add=(part,key)=>{
+   const escaped=esc(part.value),wrap=escaped.length+23;
+   if(last!==key||!block||block.size+wrap>MAX_BLOCK||block.parts.length>=20){
+    if(blocks.length>=MAX_BLOCKS){truncated=true;return;}
+    block={parts:[],id:blocks.length,size:0};blocks.push(block);last=key;
+   }
+   if(total+wrap>MAX_CHARS){truncated=true;return;}
+   block.parts.push(part);block.size+=wrap;total+=wrap;part.queued=true;
+  };
+  while((node=walker.nextNode())){
+   if(++count>MAX_NODES||truncated){truncated=true;break;}
+   const owner=node.parentElement,text=node.data;
+   if(!owner||owner.closest(blocked)||!owner.closest(textAreas)||!/\p{L}/u.test(text))continue;
+   if(owner.closest('a.nd-description-video,a.nd-description-image-link'))continue;
+   const segments=parts(text);
+   if(!segments.some(p=>p.translate))continue;
+   const key=owner.closest(paragraph)||owner;
+   for(const segment of segments)if(segment.translate)add(segment,key);
+   items.push({node,text,segments});
+  }
+  for(const b of blocks)b.html=b.parts.map((p,i)=>'<a i="'+i+'">'+esc(p.value)+'</a>').join(' ');
+  return {blocks:blocks.filter(b=>b.parts.length),items,truncated};
+ }
+ function readResult(markup,count){
+  if(typeof markup!=='string'||markup.length>24000||count<1)return null;
+  const tmp=document.createElement('template');tmp.innerHTML=markup;
+  const outer=tmp.content,wrapper=outer.firstElementChild;
+  const root=wrapper?.localName==='pre'&&!wrapper.attributes.length&&
+   Array.from(outer.childNodes).every(n=>n===wrapper||n.nodeType===3&&!n.data.trim())?wrapper:outer;
+  const values=Array(count);let elements=0,previous=-1,prefix='';
+  if(count===1&&!root.children.length&&Array.from(root.childNodes).every(n=>n.nodeType===3)&&root.textContent.trim())
+   return [root.textContent.trim().slice(0,8000)];
+  for(const node of root.childNodes){
+   if(node.nodeType===3){
+    const trailing=node.data.trim();
+    if(!trailing)continue;
+    // Google occasionally emits closing punctuation outside an indexed span.
+    // Accept only Unicode punctuation, never stray prose, tags, or controls.
+    if(!/^[\p{P}\p{Zs}]{1,24}$/u.test(trailing))return null;
+    if(previous<0)prefix+=trailing;else values[previous]+=trailing;
+    continue;
+   }
+   if(node.nodeType!==1||node.localName!=='a'||node.attributes.length!==1||node.children.length)return null;
+   const label=node.getAttribute('i');if(!/^\d{1,2}$/.test(label||''))return null;
+   const idx=Number(label);if(idx>=count||values[idx]!==undefined||!node.textContent.trim())return null;
+   values[idx]=prefix+node.textContent.trim().slice(0,8000);prefix='';previous=idx;elements++;
+  }
+  return elements===count?values:null;
+ }
+ function translate(blocks,language){
+  const id='translation-'+(++serial);
+  return new Promise((resolve,reject)=>{
+   const bridge=window.chrome?.webview;
+   if(!bridge){reject(Error('transport'));return;}
+   const timer=setTimeout(()=>{pending.delete(id);reject(Error('timeout'));},26000);
+   pending.set(id,{resolve,reject,timer,language,expected:blocks.length});
+   try{bridge.postMessage({action:'translateBlocks',value:id,language,blocks});}
+   catch(e){clearTimeout(timer);pending.delete(id);reject(e);}
+  });
+ }
+ window.chrome?.webview?.addEventListener('message',e=>{
+  const data=e.data,request=data?.type==='translatedBlocks'&&pending.get(data.id);
+  if(!request||request.language!==data.language)return;
+  clearTimeout(request.timer);pending.delete(data.id);
+  if(data.error||!Array.isArray(data.blocks)||data.blocks.length!==request.expected)
+   request.reject(Error(typeof data.error==='string'?data.error:'provider'));
+  else request.resolve(data.blocks);
+ });
+ const elt=(tag,className,text)=>{
+  const el=document.createElement(tag);if(className)el.className=className;
+  if(text!==undefined)el.textContent=text;return el;
+ };
+ function mainButton(label,className){const b=elt('button',className,label);b.type='button';return b;}
+ function autoControl(){
+  const box=elt('div','nd-translation-auto'),label=elt('label','nd-translation-check'),
+   input=elt('input',''),caption=elt('small','nd-translation-disclosure',consent);
+  input.type='checkbox';input.checked=automatic;caption.id='nd-auto-explanation-'+(++autoSerial);input.setAttribute('aria-describedby',caption.id);
+  label.append(input,document.createTextNode(' Автоперевод'));box.append(label,caption);
+  for(const old of mirrors)if(!old.isConnected)mirrors.delete(old);
+  mirrors.add(input);input.addEventListener('change',()=>setAutomatic(input.checked));
+  return box;
+ }
+ function visible(state){
+  return current(state)&&!state.container.closest('[hidden],dialog:not([open])')&&
+   !!state.bar.getClientRects().length&&document.visibilityState!=='hidden';
+ }
+ function queueAuto(state){
+  clearTimeout(state.autoTimer);
+  if(!automatic||originalScopes.has(state.scope))return;
+  // Mount callers replace content synchronously; wait for its layout before checking visibility.
+  state.autoTimer=setTimeout(()=>{
+   if(automatic&&active===state&&visible(state)&&!originalScopes.has(state.scope)&&!state.showing)
+    void perform(state,true);
+  },140);
+ }
+ document.addEventListener('visibilitychange',()=>{if(active&&document.visibilityState==='visible')queueAuto(active);});
+ function reuse(blocks,language,isAuto){
+  const key=language+'\n'+JSON.stringify(blocks);
+  const old=transfers.get(key),now=Date.now();
+  if(old&&(!old.until||old.until>now&&(isAuto||!old.failed)))return old.promise;
+  if(transfers.size>=90){
+   const disposable=Array.from(transfers).find(([,v])=>v.until);
+   if(disposable)transfers.delete(disposable[0]);
+  }
+  const slot={until:0,failed:false};
+  slot.promise=translate(blocks,language).then(value=>{slot.until=Date.now()+5*60*1000;return value;},
+   error=>{slot.failed=true;slot.until=Date.now()+24*1000;throw error;});
+  transfers.set(key,slot);
+  return slot.promise;
+ }
+ function mount(container,scope,{targetLanguage}={}){
+  const previous=mounts.get(container);
+  if(previous?.scope===scope&&previous.bar.parentElement===container){active=previous;queueAuto(previous);return previous.bar;}
+  if(previous){
+   previous.cancelled=true;clearTimeout(previous.autoTimer);
+   if(previous.showing)restore(previous);
+   previous.bar.remove();
+  }
+  const bar=elt('div','nd-translation'),controls=elt('div','nd-translation-controls'),icon=elt('span','nd-translation-icon','文');icon.setAttribute('aria-hidden','true');
+  const label=elt('label','nd-translation-language','Перевод на');
+  const picker=elt('select','nd-translation-picker');
+  for(const [code,name] of Object.entries(languages)){
+   const option=elt('option','',name);option.value=code;picker.append(option);
+  }
+  picker.value=normalize(targetLanguage)||getTarget();label.append(picker);
+  const primary=mainButton('Перевести','secondary nd-translation-start');
+  const toggle=mainButton('Оригинал','secondary nd-translation-toggle');toggle.hidden=true;
+  const note=elt('span','nd-translation-note',automatic?'Перевод через Google Translate.':'Текст отправляется в Google Translate по кнопке.');note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+  controls.append(icon,label,primary,toggle);bar.append(controls,note,autoControl());container.prepend(bar);
+  const state={bar,scope,container,note,primary,toggle,picker,showing:false,items:null,busy:false,cancelled:false};
+  mounts.set(container,state);active=state;
+  picker.addEventListener('change',()=>{
+   setTarget(picker.value);restore(state);state.items=null;state.toggle.hidden=true;
+   note.textContent=automatic?'Перевод через Google Translate.':'Текст отправляется в Google Translate по кнопке.';queueAuto(state);
+  });
+  toggle.addEventListener('click',()=>{
+   if(!state.items||state.busy)return;
+   if(state.showing){if(originalScopes.size>=100&&!originalScopes.has(state.scope))originalScopes.delete(originalScopes.values().next().value);originalScopes.add(state.scope);restore(state);}else{originalScopes.delete(state.scope);apply(state);}
+  });
+  primary.addEventListener('click',()=>{originalScopes.delete(state.scope);void perform(state,false);});
+  queueAuto(state);
+  return bar;
+ }
+ function current(state){return !state.cancelled&&state.bar.isConnected&&state.bar.parentElement===state.container&&mounts.get(state.container)===state;}
+ function apply(state){
+  if(!state.items||!current(state))return;
+  for(const item of state.items){
+   if(!state.container.contains(item.node)||item.node.data!==item.text)continue;
+   const updated=[];
+   for(const segment of item.segments){
+    if(segment.result&&/^[,.\u3001\u3002]/u.test(segment.result)&&updated.length&&/^\s+$/u.test(updated.at(-1)))
+     updated.pop();
+    updated.push(segment.result??segment.value);
+   }
+   item.applied=updated.join('');
+   item.node.data=item.applied;
+  }
+  state.showing=true;state.toggle.textContent='Оригинал';
+ }
+ function restore(state){
+  for(const item of state.items||[])
+   if(item.applied!==undefined&&item.node.data===item.applied)item.node.data=item.text;
+  state.showing=false;state.toggle.textContent='Показать перевод';
+ }
+ async function perform(state,isAuto){
+  if(state.busy||!current(state)||isAuto&&!automatic)return;
+  restore(state);state.items=null;state.toggle.hidden=true;
+  const selection=collect(state.container);
+  if(!selection.blocks.length){state.note.textContent='На этой вкладке нет текста для перевода.';return;}
+  const language=state.picker.value;if(!own(language))return;
+  state.busy=true;state.primary.disabled=state.picker.disabled=true;
+  state.note.textContent='Перевожу через Google Translate…';
+  let failed=0,pieces=0,requestFailed=false;
+  try{
+   for(let i=0;i<selection.blocks.length;){
+    if(!current(state)||isAuto&&(!automatic||!visible(state)))return;
+    const batch=[];let size=0;
+    while(i<selection.blocks.length&&batch.length<MAX_BATCH&&size+selection.blocks[i].html.length<=MAX_BATCH_CHARS){
+     const block=selection.blocks[i++];size+=block.html.length;batch.push(block);
+    }
+    if(!batch.length)break;
+    let answers;
+    try{answers=await reuse(batch.map(x=>x.html),language,isAuto);}catch{requestFailed=true;break;}
+    if(!current(state)||isAuto&&(!automatic||!visible(state)))return;
+    for(const [j,answer] of answers.entries()){
+     const b=batch[j],read=readResult(answer,b.parts.length);
+     if(!read){failed++;continue;}
+     for(const [k,value] of read.entries()){b.parts[k].result=value;pieces++;}
+    }
+   }
+   if(!pieces){
+    state.note.textContent=requestFailed?'Google Translate не ответил. Можно попробовать ещё раз.':'Не удалось получить перевод для этой вкладки.';
+    return;
+   }
+   state.items=selection.items;apply(state);
+   state.toggle.hidden=false;
+   state.note.textContent=failed||requestFailed||selection.truncated?'Google Translate · часть текста осталась в оригинале.':'Переведено Google Translate.';
+  }finally{state.busy=false;state.primary.disabled=state.picker.disabled=false;if(isAuto&&!automatic&&current(state))state.note.textContent='Автоперевод выключен.';}
+ }
+ return {mount,settings:autoControl,setAppLanguage(lang){appLanguage=normalize(lang);}};
+})();

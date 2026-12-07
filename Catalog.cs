@@ -9,7 +9,7 @@ sealed partial class Deck {
  Dictionary<string,Entry> catalogFavorites=new();
  CancellationTokenSource? catalogSearch, catalogGames, catalogDetails;
  Entry? FindMod(string uid)=>library.FirstOrDefault(x=>x.uid==uid)
-  ?? catalogCards.GetValueOrDefault(uid)?.mod ?? catalogFavorites.GetValueOrDefault(uid) ?? trackedModCache.GetValueOrDefault(uid) ?? Demo().FirstOrDefault(x=>x.uid==uid);
+  ?? catalogCards.GetValueOrDefault(uid)?.mod ?? catalogFavorites.GetValueOrDefault(uid) ?? trackedModCache.GetValueOrDefault(uid) ?? recentViewingCards.GetValueOrDefault(uid) ?? Demo().FirstOrDefault(x=>x.uid==uid);
  IEnumerable<Entry> PinnedCatalog()=>catalogFavorites.Values.Where(x=>stars.GetValueOrDefault(x.uid)&&!library.Any(m=>m.uid==x.uid));
 
  void ToggleStar(string uid,bool qa){

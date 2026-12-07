@@ -420,6 +420,7 @@ function updateModCover(d){
 }
 function showModFromLibrary(m,tab='desc'){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null},tab);}
 function showCatalogDetails(c,tab='desc'){
+ if(c.mod.modId>0&&typeof recordViewingHistory==='function')recordViewingHistory(c.mod,statusOfMod(c),c.gameName);
  fileView=null;
  const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
  const heading=el('div','mod-sheet-heading');
@@ -480,10 +481,13 @@ function renderModPane(){
  const {pane,c,tab,detail,files}=d,m=c.mod;clearInlineNexus();pane.replaceChildren();
  const website=(labelText,which)=>btn(labelText,'secondary',()=>send('open',m.uid,which));
  if(tab==='desc'){
-  if(m.summary)pane.append(el('p','mod-summary',m.summary));
+  const content=el('div','translate-mod-content');
+  if(m.summary)content.append(el('p','mod-summary',m.summary));
   const chips=catalogTagChips(detail?.tags||c.tags);if(chips.children.length)pane.append(chips);
-  if(detail?.description)pane.append(el('h3','','Полное описание'),descriptionBlock(detail.description));
+  if(detail?.description)content.append(el('h3','','Полное описание'),descriptionBlock(detail.description));
   else pane.append(el('p','',detail?'Полное описание недоступно.':'Загружаю описание…'));
+  pane.append(content);
+  if(content.childElementCount&&detail)DeckTranslation.mount(content,m.uid+':desc');
  }else if(tab==='req'){
   if(!detail){pane.append(el('p','','Загружаю требования…'));return;}
   if(detail.error){pane.append(el('p','','Не удалось загрузить требования.'),website('Открыть на Nexus ↗','description'));return;}
@@ -614,11 +618,13 @@ window.chrome?.webview?.addEventListener('message',e=>{
  }
  if(d.type==='catalogMarks'){
   for(const [id,mark] of Object.entries(d.rows||{}))downloadMarks.set(id,mark);
+  if(typeof updateViewingHistoryMarks==='function')updateViewingHistoryMarks(d.rows);
   if(!catBusy)for(const card of $('catCards').children){const uid=card.dataset.uid;if(!uid||!Object.hasOwn(d.rows||{},uid))continue;card.querySelector('.mod-status')?.replaceWith(catalogBadge({mod:{uid}}));}
   if(view==='tracked')for(const card of $('cards').children){const uid=card.dataset.uid;if(!uid||!Object.hasOwn(d.rows||{},uid))continue;card.querySelector('.mod-status')?.replaceWith(catalogBadge({mod:{uid}}));}
   if(sheet&&d.rows?.[sheet.c.mod.uid])sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
  }
  if(d.type==='refreshVisible')refreshVisibleLists(!!d.afterDownload);
+ if(d.type==='state')DeckTranslation.setAppLanguage(d.appLanguage);
  if(d.type==='state'&&view==='catalog'){
   for(const card of $('catCards').children){
    const favorite=card.querySelector('.favor,.dense-star');

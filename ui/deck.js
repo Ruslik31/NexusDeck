@@ -3,15 +3,15 @@ const $=id=>document.getElementById(id);
 let state={entries:[],stars:{},demo:true,user:'',connected:false,busy:false},view='library',game='',shown=48,layout='grid',timer;
 try{layout=localStorage.getItem('deckLayout')==='list'?'list':'grid'}catch{}
 const games={skyrimspecialedition:'Skyrim Special Edition',cyberpunk2077:'Cyberpunk 2077',baldursgate3:"Baldur’s Gate 3",stardewvalley:'Stardew Valley',fallout4:'Fallout 4',enshrouded:'Enshrouded'};
-const titles={tracked:'Отслеживаемые',catalog:'Каталог',library:'Библиотека',updates:'Обновления',stars:'Избранное',unknown:'Без статуса'};
-const heading={tracked:'Отслеживаемые моды',catalog:'Каталог Nexus Mods',library:'Загрузки',updates:'Доступны обновления',stars:'Избранное',unknown:'Без статуса'};
+const titles={tracked:'Отслеживаемые',catalog:'Каталог',library:'Библиотека',updates:'Обновления',stars:'Избранное',history:'История просмотров',unknown:'Без статуса'};
+const heading={tracked:'Отслеживаемые моды',catalog:'Каталог Nexus Mods',library:'Загрузки',updates:'Доступны обновления',stars:'Избранное',history:'История просмотров',unknown:'Без статуса'};
 const label=g=>Object.hasOwn(games,g)?games[g]:String(g||'').replace(/[-_]+/g,' ').replace(/(^|\s)\p{L}/gu,x=>x.toLocaleUpperCase());
 const send=(action,value='',tab='')=>window.chrome?.webview?.postMessage({action,value,tab});
 function el(tag,css,txt){const node=document.createElement(tag);if(css)node.className=css;if(txt!==undefined)node.textContent=txt;return node;}
 function btn(txt,css,cb){const b=el('button',css,txt);b.onclick=cb;return b;}
 function formatDate(s){if(!s)return '—';const date=new Date(s);return isNaN(+date)?'—':date.toLocaleDateString('ru-RU',{year:'numeric',month:'short',day:'numeric'});}
 function status(m){return m.changed===true?['Есть обновление','yes']:m.changed===false?['Актуально','no']:['Не проверено',''];}
-function selectView(v,reset=false){view=v;if(reset)game='';shown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
+function selectView(v,reset=false){view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
 function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),'ru'));}
 
@@ -93,11 +93,12 @@ function syncSettings(){
  return box;
 }
 function paint(keepPosition=false){
- const restore=keepPosition?rememberListPosition(view==='catalog'?$('catCards'):$('cards')):()=>{};
+ const restore=keepPosition&&view!=='history'?rememberListPosition(view==='catalog'?$('catCards'):$('cards')):()=>{};
  if(typeof syncCatalogVisibility==='function')syncCatalogVisibility();
- const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=names(view==='catalog'?rows:libraryBaseRows());
+ const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=view==='history'?viewingHistoryGames().map(([id])=>id):names(view==='catalog'?rows:libraryBaseRows());
  if(view!==lastSection){lastSection=view;document.title='Nexus Deck · '+titles[view];send('setSection',view);}
- for(const n of document.querySelectorAll('.hero,.metrics'))n.hidden=['catalog','tracked'].includes(view);
+ $('viewHistory').hidden=view!=='history';$('cards').closest('section').hidden=['catalog','history'].includes(view);$('exports').hidden=['catalog','history'].includes(view);
+ for(const n of document.querySelectorAll('.hero,.metrics'))n.hidden=['catalog','tracked','history'].includes(view);
  $('railTracked').textContent=trackedLibraryState==='ready'?String(trackedLibrary.length):'';
  $('mode').textContent=state.demo?'ДЕМО · ПРИМЕРЫ':state.connected?'NEXUS MODS · '+state.user:'ЛОКАЛЬНАЯ БИБЛИОТЕКА';
  $('account').textContent=state.connected?state.user+'  ▾':'Подключить Nexus';
@@ -112,9 +113,10 @@ function paint(keepPosition=false){
   const b=btn('','metric '+cls,()=>selectView(dest,true));const body=el('div');body.append(el('strong','',num),el('small','',txt));b.append(el('span','',icon),body);metrics.append(b);
  }
  if(!keepPosition&&view!=='catalog'&&game&&!xgames.includes(game)&&!(view==='tracked'&&trackedLibraryState==='loading'))game='';
- if(typeof updateGamePickerContext==='function')updateGamePickerContext();
+ if(view!=='history'&&typeof updateGamePickerContext==='function')updateGamePickerContext();
  renderTrackedNotice();
- if(view!=='catalog')draw();
+ if(view==='history'){document.body.classList.remove('library-list');renderViewingHistory();}
+ else if(view!=='catalog')draw();
  restore();
 }
 titles.current='Актуальные';heading.current='Без обновлений';
@@ -155,7 +157,7 @@ function settings(){ fileView=null;
  const a=el('div','row'),b=el('div','row');
  a.append(btn('Открыть доступ API ↗','secondary',()=>send('keypage')),btn('Подключить ключ','primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
  b.append(btn('Показать демо','secondary',()=>{$('dialog').close();send('demo');}),btn('Моя библиотека','secondary',()=>{$('dialog').close();send('showlibrary');}),btn('Отключить и очистить','secondary',()=>{$('dialog').close();send('disconnect');}));
- modal([el('div','caption','НАСТРОЙКИ'),el('h2','',state.connected?'Аккаунт: '+state.user:'Подключение Nexus Mods'),el('p','','В истории ты входишь на самом сайте Nexus Mods. Для точных статусов обновлений подключи личный API-ключ того же аккаунта. Windows зашифрует ключ для текущего пользователя.'),key,a,el('p','','Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.'),b,el('h3','','Синхронизация'),syncSettings(),el('h3','','Внешний вид'),deckLayoutSettings(),el('p','','Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0.')]);
+ modal([el('div','caption','НАСТРОЙКИ'),el('h2','',state.connected?'Аккаунт: '+state.user:'Подключение Nexus Mods'),el('p','','В истории ты входишь на самом сайте Nexus Mods. Для точных статусов обновлений подключи личный API-ключ того же аккаунта. Windows зашифрует ключ для текущего пользователя.'),key,a,el('p','','Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.'),b,el('h3','','Синхронизация'),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','','Перевод'),DeckTranslation.settings()]:[]),el('h3','','Внешний вид'),deckLayoutSettings(),el('p','','Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0.')]);
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
 $('account').onclick=$('settings').onclick=settings;
@@ -304,7 +306,7 @@ function requestSidebarArtwork(domains){
 }
 function drawSidebarGames(xgames){
  const rack=$('games');rack.replaceChildren();
- const visible=xgames.slice(0,14);requestSidebarArtwork(visible);
+ const visible=xgames.slice(0,14);if(view!=='history')requestSidebarArtwork(visible);
  for(const g of visible){
   const b=btn('','',()=>{
    if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}
@@ -317,7 +319,7 @@ function drawSidebarGames(xgames){
 window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data.type!=='sidebarArtwork')return;
  for(const row of e.data.rows||[]){sidebarArtwork.set(row.game,row);if(row.name)games[row.game]=row.name;}
- drawSidebarGames(names(view==='catalog'?state.entries:libraryBaseRows()));
+ drawSidebarGames(view==='history'?viewingHistoryGames().map(([id])=>id):names(view==='catalog'?state.entries:libraryBaseRows()));
 });
 
-paint();send('ready');
+wireViewingHistory();paint();send('ready');
