@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId,ModDownloadMark? mark=null,string[]? tags=null,string picture="",ModAuthor? uploader=null);
+sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId,ModDownloadMark? mark=null,string[]? tags=null,string picture="",ModAuthor? uploader=null,long fileSizeKb=0);
 sealed partial class Deck {
  const string CatalogApi="https://api.nexusmods.com/v2/graphql";
  const int CatalogPageSize=24;
@@ -46,10 +46,9 @@ sealed partial class Deck {
   string id=CatInput(p,"value",24),game=CatInput(p,"game",81),term=CatInput(p,"term",100),category=CatInput(p,"category",120),tag=CatInput(p,"tag",120);
   int page=int.TryParse(S(p,"page"),out var n)?Math.Clamp(n,0,415):0;
   try{
-   var filter=new List<object>{new{adultContent=new[]{new{value=false,op="EQUALS"}}}};
+   var filter=new List<object>();
    if(ValidGame(game))filter.Add(EqualsFilter("gameDomainName",game));
-   if(category.Length>0)filter.Add(EqualsFilter("categoryName",category));
-   if(tag.Length>0)filter.Add(EqualsFilter("tag",tag));
+   ApplyAdvancedCatalogFilters(filter,p,category,tag);
    var author=CatInput(p,"credited",100);
    if(author.Length>0)filter.Add(EqualsFilter("author",author));
    else if(int.TryParse(S(p,"authorId"),out var authorId)&&authorId>0)
@@ -63,7 +62,7 @@ sealed partial class Deck {
     else filter.Add(new{filter=new object[]{names,creators},op="OR"});
    }
    string sort=CatInput(p,"sort",20) switch{"new"=>"createdAt","downloads"=>"downloads","likes"=>"endorsements","name"=>"name","relevance" when term.Length>0=>"relevance",_=>"updatedAt"};
-   const string query="query DeckCatalog($filter:ModsFilter,$sort:[ModsSort!],$offset:Int,$count:Int){mods(filter:$filter,sort:$sort,offset:$offset,count:$count){totalCount nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads category uploader{memberId name avatar modCount} tags{name retired} game{id domainName name}}}}";
+   const string query="query DeckCatalog($filter:ModsFilter,$sort:[ModsSort!],$offset:Int,$count:Int){mods(filter:$filter,sort:$sort,offset:$offset,count:$count){totalCount nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads fileSize category uploader{memberId name avatar modCount} tags{name retired} game{id domainName name}}}}";
    var result=await CatalogQuery(query,new{filter=new{filter,op="AND"},sort=new[]{new Dictionary<string,object>{{sort,new{direction=sort=="name"?"ASC":"DESC"}}}},offset=page*CatalogPageSize,count=CatalogPageSize},"mods",work.Token);
    work.Token.ThrowIfCancellationRequested();
    var rows=new List<CatalogCard>();
@@ -73,7 +72,7 @@ sealed partial class Deck {
     var picture=S(row,"pictureUrl");var cover=S(row,"thumbnailUrl"); if(cover=="")cover=picture;
     var own=library.FirstOrDefault(x=>x.uid==uid);
     var mod=new Entry(uid,S(row,"name"),domain,mid,S(row,"author"),S(row,"summary"),cover,S(row,"version"),S(row,"updatedAt"),own?.downloaded,own?.changed,(int)Math.Min(int.MaxValue,CatNumber(row,"endorsements")));
-    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"),MarkFor(mod),CatalogTags(row),picture,ParseModAuthor(Child(row,"uploader")));
+    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"),MarkFor(mod),CatalogTags(row),picture,ParseModAuthor(Child(row,"uploader")),CatNumber(row,"fileSize"));
     if(catalogCards.Count>=2500&&!catalogCards.ContainsKey(uid))catalogCards.Remove(catalogCards.Keys.First());
     catalogCards[uid]=card;rows.Add(card);
    }
@@ -104,19 +103,15 @@ sealed partial class Deck {
   string game=CatInput(p,"game",81),id=CatInput(p,"value",24);
   if(game.Length>0&&!ValidGame(game))return;
   try{
-   const string q="query DeckCategories($filter:ModsFilter){mods(filter:$filter,facets:{categoryName:[],tag:[]},count:1){facetsData}}";
+   const string q="query DeckCategories($filter:ModsFilter){mods(filter:$filter,facets:{categoryName:[],tag:[],languageName:[]},count:1){facetsData}}";
    var filters=new List<object>{new{adultContent=new[]{new{value=false,op="EQUALS"}}}};
    if(game.Length>0)filters.Add(EqualsFilter("gameDomainName",game));
    var result=await CatalogQuery(q,new{filter=new{filter=filters,op="AND"}},"mods",default);
    var facets=Child(result,"facetsData");
-   var data=Child(facets,"categoryName");
-   var names=data.ValueKind==JsonValueKind.Object?data.EnumerateObject().Select(x=>x.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray():[];
-   var tagData=Child(facets,"tag");
-   var tags=tagData.ValueKind==JsonValueKind.Object?tagData.EnumerateObject()
-    .Where(x=>x.Name.Length is >0 and <=120)
-    .Select(x=>new{label=x.Name,value=x.Name,count=x.Value.ValueKind==JsonValueKind.Number&&x.Value.TryGetInt64(out var count)?count:0})
-    .OrderBy(x=>x.label,StringComparer.OrdinalIgnoreCase).ToArray():[];
-   Send(new{type="catalogCategories",id,rows=names,tags});
+   var categories=ReadCatalogFacets(facets,"categoryName");
+   var tags=ReadCatalogFacets(facets,"tag");
+   var languages=ReadCatalogFacets(facets,"languageName");
+   Send(new{type="catalogCategories",id,rows=categories.Select(x=>x.value).ToArray(),categories,tags,languages});
   }catch{Send(new{type="catalogCategories",id,rows=Array.Empty<string>(),tags=Array.Empty<object>(),error=true});}
  }
  async Task CatalogDetails(JsonElement p){

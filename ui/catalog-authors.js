@@ -47,13 +47,13 @@ function openDeckAuthor(raw,known=null){
  const name=authorName(raw);if(!name)return;
  if(!authorContext){
   authorReturn={view,game,shown,scroll:window.scrollY,restorePrefs:!catalogPrefsRestored,catGame,catGameName,catPage,query:$('catQuery').value,mode:$('catSearchMode').value,
-   sort:$('catSort').value,category:$('catCategory').value,categoryOptions:[...$('catCategory').options].map(o=>[o.textContent,o.value]),tag:catalogTag};
+   sort:$('catSort').value,category:$('catCategory').value,categoryOptions:[...$('catCategory').options].map(o=>[o.textContent,o.value]),tag:catalogTag,advanced:advancedFilters};
  }
  clearTimeout(catTimer);closeGamePicker();
  if($('dialog').open)$('dialog').close();
  const profile=known&&authorName(known.name).toLowerCase()===name.toLowerCase()&&Number(known.memberId)>0?known:null;
  authorContext={name,profile,scope:profile?'published':'credited',loading:!profile,error:false,id:'author-'+(++authorSerial)};
- catStarted=true;catalogPrefsRestored=true;catGame=catGameName='';restoreCategory=null;
+ catStarted=true;catalogPrefsRestored=true;catGame=catGameName='';restoreCategory=null;advancedFilters={};
  $('catQuery').value='';$('catSearchMode').value='title';$('catSort').value='updated';setTagText('');
  if(view!=='catalog')selectView('catalog',false);else authorSearchControls();
  loadCatalogCategories();loadCatalog(0);
@@ -66,7 +66,8 @@ function leaveDeckAuthor(nextView=null){
  authorContext=authorReturn=null;clearTimeout(catTimer);++categoryRequest;++catalogRequest;
  catBusy=false;passiveCatalogId='';closeGamePicker();
  if(!previous){authorSearchControls();loadCatalog(0);return;}
- catGame=previous.catGame;catGameName=previous.catGameName;restoreCategory=null;
+ catGame=previous.catGame;catGameName=previous.catGameName;restoreCategory=null;advancedFilters=previous.advanced||{};
+ advancedFacets=advancedFacetCache.get(catGame)||{};advancedFacetLoading=false;advancedFacetError=false;
  $('catQuery').value=previous.query;$('catSearchMode').value=previous.mode;$('catSort').value=previous.sort;
  const select=$('catCategory');select.replaceChildren(...previous.categoryOptions.map(([name,value])=>new Option(name,value)));
  select.value=previous.category;select.disabled=false;setTagText(previous.tag);
