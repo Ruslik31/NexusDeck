@@ -9,7 +9,19 @@
 <div class="catalog-head"><div class="caption">NEXUS MODS / ONLINE</div><h1 id="catalogTitle">Каталог модов</h1><p>Выбери игру, найди нужный мод и отправь его в очередь Nexus Deck.</p></div>
 <div class="catalog-filters">
 <label>Поиск модов<input id="catQuery" maxlength="100" type="search" placeholder="Например, SkyUI"></label>
-<div class="cat-game"><label>Игра<input id="catGameQuery" maxlength="80" type="search" placeholder="Найти игру"></label><select id="catGame" aria-label="Выбрать игру"><option value="">Все игры</option></select><button id="catGameMore" class="secondary" hidden>Ещё игры</button></div>
+<div class="cat-game" id="catGamePicker">
+<span id="catGameLabel">Игра</span><button type="button" class="cat-game-trigger" id="catGameTrigger" aria-expanded="false" aria-controls="catGamePanel" aria-labelledby="catGameLabel catGameSelected"><span id="catGameSelected">Все игры</span><span aria-hidden="true">⌄</span></button>
+<div id="catGamePanel" class="cat-game-panel" hidden>
+<label for="catGameQuery">Поиск игры<input id="catGameQuery" maxlength="80" type="search" placeholder="Например, Skyrim" autocomplete="off"></label>
+<div class="cat-game-tools"><div class="cat-game-scope" role="group" aria-label="Источник игр">
+<button type="button" id="catGameScopeAll" aria-pressed="true">Все</button><button type="button" id="catGameScopeMine" aria-pressed="false">Из моих загрузок</button>
+</div><select id="catGameSort" aria-label="Сортировка игр"><option value="popular">По числу модов</option><option value="name">А–Я / A–Z</option></select></div>
+<div class="cat-game-scroll" id="catGameScroll" aria-label="Список игр">
+<div id="catGameRows"></div>
+<button type="button" id="catGameMore" class="cat-game-more" hidden>Ещё игры ↓</button>
+</div>
+<div id="catGameHint" class="cat-game-hint" role="status"></div>
+</div></div>
 <label>Категория<select id="catCategory"><option value="">Все категории</option></select></label>
 <label>Сортировка<select id="catSort"><option value="updated">Недавно обновлены</option><option value="new">Новинки</option><option value="downloads">По загрузкам</option><option value="likes">По рекомендациям</option><option value="name">По названию</option><option value="relevance">По релевантности</option></select></label>
 </div>

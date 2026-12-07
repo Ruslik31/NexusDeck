@@ -73,8 +73,9 @@ sealed partial class Deck {
   string id=CatInput(p,"value",24),term=CatInput(p,"term",80);
   int offset=int.TryParse(S(p,"offset"),out var n)?Math.Clamp(n,0,6000):0;
   try{
-   const string q="query DeckGames($filter:GamesSearchFilter,$offset:Int){games(filter:$filter,offset:$offset,count:60,sort:[{mods:{direction:DESC}}]){totalCount nodes{domainName name modCount}}}";
-   var vars=new Dictionary<string,object>{{"offset",offset}};
+   const string q="query DeckGames($filter:GamesSearchFilter,$offset:Int,$sort:[GamesSearchSort!]){games(filter:$filter,offset:$offset,count:60,sort:$sort){totalCount nodes{domainName name modCount}}}";
+   bool alphabetical=CatInput(p,"sort",12)=="name";
+   var vars=new Dictionary<string,object>{{"offset",offset},{"sort",new[]{new Dictionary<string,object>{{alphabetical?"name":"mods",new{direction=alphabetical?"ASC":"DESC"}}}}}};
    if(term.Length>0)vars["filter"]=new{name=new[]{new{value=term,op="WILDCARD"}}};
    var result=await CatalogQuery(q,vars,"games",work.Token);
    work.Token.ThrowIfCancellationRequested();
