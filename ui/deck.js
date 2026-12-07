@@ -64,7 +64,7 @@ function card(m){
  box.append(artwork(m),fav,body);return box;
 }
 function modal(nodes){$('modal').replaceChildren(...nodes);if(!$('dialog').open)$('dialog').showModal();}
-function details(m){ fileView=null;
+function details(m){ if(m.modId&&typeof showModFromLibrary==="function"){showModFromLibrary(m);return;} fileView=null;
  const [txt,css]=status(m), row=el('div','row');row.append(el('span','tag '+css,txt));
  if(m.modId){row.append(btn('Страница Nexus ↗','primary',()=>send('open',m.uid)),btn('Скачать','primary',()=>showFiles(m)),btn('Изменения ↗','secondary',()=>send('open',m.uid,'logs')));}
  modal([el('div','caption',label(m.game)),el('h2','',m.name),el('p','',m.summary||'Описание не загружено.'),el('p','','Скачан: '+formatDate(m.downloaded)+' · Последнее обновление: '+formatDate(m.updated)),el('p','',m.version?'Версия на Nexus: '+m.version+' · Рекомендации: '+m.endorsements:'Версия на Nexus: неизвестна'),row]);

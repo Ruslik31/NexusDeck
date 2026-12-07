@@ -12,6 +12,8 @@ sealed partial class Deck {
  sealed record Nxm(string game,int mod,int file,string token,long expires);
  sealed class Transfer(string id,string name,string version){
   public string Id{get;}=id;
+  public string ModUid{get;init;}="";
+  public int FileId{get;init;}
   public string Name{get;}=name;
   public string Version{get;}=version;
   public string Status{get;set;}="queued";
@@ -120,9 +122,10 @@ sealed partial class Deck {
   if(rawLink.Length>0&&(!TryNxm(rawLink,out link)||link is null||link.game!=mod.game||link.mod!=mod.modId||link.file!=fileId)){
    Send(new{type="nxmRequired",uid,fileId,message="Нужна действующая NXM-ссылка именно на выбранный файл. Проверь игру и версию."});return;
   }
+  if(transfers.Any(t=>t.ModUid==uid&&t.FileId==fileId&&t.Status is "queued" or "link" or "active")){Notice("Этот файл уже в очереди.");return;}
   if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=8){Notice("Очередь уже заполнена. Дождись окончания или отмени одну загрузку.");return;}
   transfers.RemoveAll(x=>x.Status=="authorization"&&x.Name==file.name);
-  var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes};
+  var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId};
   transfers.Insert(0,job);if(transfers.Count>50)transfers.RemoveRange(50,transfers.Count-50);BroadcastDownloads();
   bool entered=false;
   try{
@@ -141,6 +144,7 @@ sealed partial class Deck {
   catch(Exception e){job.Status="error";job.Message=e is HttpRequestException?"Не удалось связаться с Nexus Mods.":e is IOException?"Не удалось сохранить файл полностью. Проверь диск и повтори.":e.Message;}
   finally{
    if(entered)oneTransfer.Release();
+   if(job.Status=="complete")RecordCatalogReceipt(mod,file);
    job.Cancel.Dispose();BroadcastDownloads();
   }
  }

@@ -39,8 +39,8 @@ function cardCatalog(c){
  const body=el('div','body');const title=btn(m.name,'name',()=>showCatalogDetails(c));title.title=m.name;
  body.append(title,el('div','by',[m.author,c.category].filter(Boolean).join(' · ')),el('p','cat-summary',m.summary||'Краткого описания нет.'));
  const meta=el('div','meta');meta.append(el('span','tag', '↓ '+catNum.format(c.downloads)),el('span','', '★ '+catNum.format(m.endorsements)),el('span','',m.version?'v'+m.version:''));body.append(meta);
- const bar=el('div','cat-actions');bar.append(btn('↓ Файлы','primary',()=>showFiles(m)),el('small','',m.downloaded?'Уже скачан':formatDate(m.updated)));
- body.append(bar);box.append(artwork(m),fav,body);return box;
+ const bar=el('div','cat-actions');bar.append(btn('↓ Файлы','primary',()=>showCatalogDetails(c,'files')),el('small','','Обновлён '+formatDate(m.updated)));
+ body.append(catalogBadge(c),bar);box.append(artwork(m),fav,body);return box;
 }
 function drawCatalog(){
  const out=$('catCards');$('catRetry').hidden=!catHasError;
@@ -54,26 +54,136 @@ function drawCatalog(){
  $('catPage').textContent=catBusy?'':(catPage+1)+' / '+pages;
  $('catPrev').disabled=catBusy||catPage===0;$('catNext').disabled=catBusy||catHasError||catPage+1>=pages;
 }
-let catDetailCard=null;
-function showCatalogDetails(c){
- fileView=null;catDetailCard=c;
- drawCatalogDetails(c,null);
+
+let modSheet=null,modFilesSerial=0,modLatestSerial=0;
+const downloadMarks=new Map();
+const modTabs=[['desc','Описание'],['files','Загрузки'],['req','Требования'],['images','Изображения'],['logs','Изменения'],['posts','Обсуждения']];
+function statusOfMod(c){
+ const m=c.mod,mark=downloadMarks.get(m.uid)||c.mark;
+ if(mark&&(mark.kind!=='unknown'||!m.downloaded))return mark;
+ return m.downloaded||m.changed===true?{kind:m.changed===true?'update':'downloaded',downloaded:m.downloaded}:{kind:'unknown'};
+}
+function catalogBadge(c){
+ const mark=statusOfMod(c);
+ const words={update:'Есть обновление',downloaded:'Скачан',none:'Не скачан',unknown:'История не проверена'};
+ const row=el('div','mod-status'),badge=el('span','tag status-'+mark.kind,words[mark.kind]||words.unknown);
+ row.append(badge);
+ if(mark.downloaded){
+  const dt=new Date(mark.downloaded);
+  if(!Number.isNaN(+dt)){
+   const time=el('time','','Скачан '+formatDate(mark.downloaded));time.dateTime=mark.downloaded;time.title=dt.toLocaleString('ru-RU');row.append(time);
+  }
+ }else if(mark.kind==='downloaded'||mark.kind==='update')row.append(el('small','','Дата неизвестна'));
+ return row;
+}
+function showModFromLibrary(m){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null});}
+function showCatalogDetails(c,tab='desc'){
+ fileView=null;
+ const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
+ head.append(el('div','caption',[c.gameName,c.category].filter(Boolean).join(' · ')),el('h2','',c.mod.name),
+  el('div','mod-meta',[c.mod.author,c.mod.version?'v'+c.mod.version:'',c.downloads==null?'':'↓ '+catNum.format(c.downloads)].filter(Boolean).join(' · ')),catalogBadge(c));
+ tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы мода');pane.id='mod-tab-panel';pane.setAttribute('role','tabpanel');pane.tabIndex=0;
+ const status=el('span','mod-quick-note');status.setAttribute('role','status');
+ const quick=btn('↓ Последняя версия','primary mod-quick',()=>downloadLatestFromSheet());
+ quick.title='Скачать последний основной файл в фоне';
+ footer.append(btn('Страница Nexus ↗','secondary',()=>send('open',c.mod.uid)),status,quick);
+ sheet.append(head,tabs,pane,footer);
+ modSheet={c,tab:'',detail:null,files:null,filesPending:false,filesError:false,filesId:'',latestId:'',tabs,pane,quick,status,head};
+ modal([sheet]);switchModTab(tab);
  catSend('catalogDetails',{value:c.mod.uid,tab:String(++detailRequest)});
 }
-function drawCatalogDetails(c,d){
- const m=c.mod;
- const row=el('div','row');row.append(btn('↓ Выбрать файл','primary',()=>{catDetailCard=null;showFiles(m);}),btn('Страница Nexus ↗','secondary',()=>send('open',m.uid)),btn('Изменения ↗','secondary',()=>send('open',m.uid,'logs')));
- const nodes=[el('div','caption',c.gameName+' · '+c.category),el('h2','',m.name),el('p','',m.summary),el('p','',[m.author,m.version?'v'+m.version:'',formatDate(m.updated),'Загрузки: '+catNum.format(c.downloads)].filter(Boolean).join(' · ')),row];
- if(d?.description){
-
-  const details=el('details','cat-description');details.open=true;
-  const body=el('div','cat-text');body.append(NexusDescription.render(d.description,url=>send('openDescriptionLink',url)));
-  details.append(el('summary','','Полное описание'),body);nodes.push(details);
+function switchModTab(tab){
+ const d=modSheet;
+ if(!d)return;
+ d.tab=tab;d.tabs.replaceChildren();
+ for(const [key,labelText] of modTabs){
+  const tabButton=btn(labelText,'mod-tab',()=>switchModTab(key));
+  tabButton.id='mod-tab-'+key;tabButton.dataset.modTab=key;tabButton.setAttribute('role','tab');
+  tabButton.setAttribute('aria-controls',d.pane.id);tabButton.setAttribute('aria-selected',String(key===tab));
+  tabButton.tabIndex=key===tab?0:-1;
+  tabButton.onkeydown=e=>{
+   const index=modTabs.findIndex(x=>x[0]===key),n=modTabs.length;
+   const next=e.key==='ArrowRight'?(index+1)%n:e.key==='ArrowLeft'?(index+n-1)%n:e.key==='Home'?0:e.key==='End'?n-1:-1;
+   if(next>=0){e.preventDefault();switchModTab(modTabs[next][0]);$('mod-tab-'+modTabs[next][0])?.focus();}
+  };
+  d.tabs.append(tabButton);
  }
- if(d?.requirements?.length){const req=el('ul','cat-requirements');for(const r of d.requirements)if(r.name)req.append(el('li','',r.name));if(req.children.length)nodes.push(el('h3','','Зависимости на Nexus'),req);}
- if(!d)nodes.push(el('p','','Загружаю описание и зависимости…'));
- else if(d.error)nodes.push(el('p','','Полное описание временно недоступно. Его можно открыть на Nexus.'));
- modal(nodes);
+ d.pane.setAttribute('aria-labelledby','mod-tab-'+tab);d.pane.scrollTop=0;renderModPane();
+ if((tab==='files'||tab==='logs')&&!d.files&&!d.filesError&&!d.filesPending)requestModFiles();
+}
+function requestModFiles(){
+ const d=modSheet;if(!d||d.filesPending)return;
+ d.filesError=false;d.filesPending=true;d.filesId=String(++modFilesSerial);renderModPane();
+ catSend('catalogFiles',{value:d.c.mod.uid,tab:d.filesId});
+}
+function downloadLatestFromSheet(){
+ const d=modSheet;if(!d||d.quick.disabled)return;
+ d.quick.disabled=true;d.status.textContent='Подбираю основной файл…';d.latestId=String(++modLatestSerial);
+ catSend('downloadLatest',{value:d.c.mod.uid,tab:d.latestId});
+}
+function descriptionBlock(content){
+ const body=el('div','cat-text');body.append(NexusDescription.render(content,url=>send('openDescriptionLink',url)));return body;
+}
+function renderModPane(){
+ const d=modSheet;if(!d)return;
+ const {pane,c,tab,detail,files}=d,m=c.mod;pane.replaceChildren();
+ const website=(labelText,which)=>btn(labelText,'secondary',()=>send('open',m.uid,which));
+ if(tab==='desc'){
+  if(m.summary)pane.append(el('p','mod-summary',m.summary));
+  if(detail?.description)pane.append(el('h3','','Полное описание'),descriptionBlock(detail.description));
+  else pane.append(el('p','',detail?'Полное описание недоступно.':'Загружаю описание…'));
+ }else if(tab==='req'){
+  if(!detail){pane.append(el('p','','Загружаю требования…'));return;}
+  if(detail.error){pane.append(el('p','','Не удалось загрузить требования.'),website('Открыть на Nexus ↗','description'));return;}
+  if(!detail.requirements?.length){pane.append(el('p','','На Nexus не указано обязательных файлов.'));return;}
+  const list=el('ul','mod-requirements');for(const r of detail.requirements)if(r.name){
+   const item=el('li','',r.name);
+   if(r.url){try{const u=new URL(r.url);if(['https:','http:'].includes(u.protocol))item.append(' ',btn('Открыть ↗','secondary',()=>send('openDescriptionLink',u.href)));}catch{}}
+   list.append(item);
+  }pane.append(list);
+ }else if(tab==='files'||tab==='logs'){
+  if(!files){
+   if(d.filesError)pane.append(el('p','','Не удалось получить файлы с Nexus.'),btn('Повторить','secondary',requestModFiles),website('Файлы на Nexus ↗','files'));
+   else pane.append(el('p','','Загружаю список файлов…'));
+   return;
+  }
+  if(tab==='logs'){
+   const withNotes=files.files.filter(f=>f.changes?.length);
+   if(!withNotes.length)pane.append(el('p','','Nexus не передал примечания к файлам. Полный список изменений можно открыть на сайте.'));
+   for(const f of withNotes){
+    const row=el('details','mod-log');row.append(el('summary','',[f.name,f.version?'v'+f.version:'',formatDate(f.date*1000)].filter(Boolean).join(' · ')));
+    const list=el('ul');for(const change of f.changes){const li=el('li');li.append(descriptionBlock(change));list.append(li);}row.append(list);pane.append(row);
+   }
+   pane.append(website('Полный список изменений на Nexus ↗','logs'));
+   return;
+  }
+  if(!files.files.length){pane.append(el('p','','Нет доступных файлов.'),website('Файлы на Nexus ↗','files'));return;}
+  for(const [cat,title] of categories){
+   const rows=files.files.filter(f=>f.category===cat);if(!rows.length)continue;
+   const section=el('details','mod-file-section');section.open=cat!=='OLD_VERSION';section.append(el('summary','',title+' · '+rows.length));
+   for(const f of rows){
+    const row=el('div','mod-file'),info=el('div','mod-file-info');
+    info.append(el('b','',f.name),el('small','',[f.version?'v'+f.version:'',f.date?formatDate(f.date*1000):'',displayBytes(f.bytes)].filter(Boolean).join(' · ')));
+    const action=btn('↓ Скачать','secondary',()=>{send('nativeDownload',m.uid,String(f.id));notice('Файл отправлен на загрузку. Статус можно посмотреть в очереди.');});
+    action.setAttribute('aria-label','Скачать '+f.name);row.append(info,action);section.append(row);
+   }pane.append(section);
+  }
+  const fileActions=el('div','row');fileActions.append(website('Файлы на Nexus ↗','files'),btn('Открыть очередь','secondary',openDownloads));pane.append(fileActions);
+ }else if(tab==='images'){
+  const gallery=el('div','mod-gallery'),seen=new Set();
+  const candidates=[m.image];
+  if(detail?.description)candidates.push(...Array.from(descriptionBlock(detail.description).querySelectorAll('img')).map(x=>x.src));
+  for(const src of candidates){
+   if(!src||seen.has(src))continue;
+   try{const u=new URL(src);if(u.protocol!=='https:'||!/(^|\.)(nexusmods\.com|nexus-cdn\.com)$/.test(u.hostname)&&u.hostname!=='i.imgur.com')continue;}catch{continue;}
+   seen.add(src);const pic=el('img');pic.alt='Изображение мода';pic.loading='lazy';pic.referrerPolicy='no-referrer';pic.src=src;gallery.append(pic);
+  }
+  if(gallery.children.length)pane.append(gallery);
+  else pane.append(el('p','','В описании нет доступных изображений.'));
+  pane.append(website('Вся галерея на Nexus ↗','images'));
+ }else{
+  pane.append(el('p','','Обсуждения, закреплённые сообщения и ответы автора доступны на Nexus Mods.'),website('Открыть обсуждения ↗','posts'));
+ }
 }
 function catalogPage(page){loadCatalog(page);$('catalog').scrollIntoView({block:'start'});}
 $('catQuery').oninput=()=>{clearTimeout(catTimer);++catalogRequest;catBusy=true;drawCatalog();catTimer=setTimeout(()=>loadCatalog(0),380);};
@@ -96,7 +206,7 @@ $('catReset').onclick=()=>{
 $('catRetry').onclick=()=>loadCatalog(catPage);
 $('catPrev').onclick=()=>catalogPage(Math.max(0,catPage-1));
 $('catNext').onclick=()=>catalogPage(catPage+1);
-$('dialog').addEventListener('close',()=>{catDetailCard=null;});
+$('dialog').addEventListener('close',()=>{if(!$('dialog').open)modSheet=null;});
 window.chrome?.webview?.addEventListener('message',e=>{
  const d=e.data;
  if(d.type==='catalogResults'&&d.id===String(catalogRequest)){catRows=d.rows;catTotal=d.total;catPage=d.page;catBusy=catHasError=false;drawCatalog();}
@@ -107,8 +217,30 @@ window.chrome?.webview?.addEventListener('message',e=>{
   setCatalogGames();
  }
  if(d.type==='catalogCategories'&&d.id===String(categoryRequest)){for(const v of d.rows)$('catCategory').append(new Option(v,v));$('catCategory').disabled=!d.rows.length;}
- if(d.type==='catalogDetails'&&d.id===String(detailRequest)&&catDetailCard?.mod.uid===d.uid&&$('dialog').open&&fileView===null)drawCatalogDetails(catDetailCard,d);
- if(d.type==='catalogReset'){catRows=[];catTotal=0;catStarted=false;if(view==='catalog')syncCatalogVisibility();}
+
+ const sheet=modSheet;
+ if(d.type==='catalogDetails'&&d.id===String(detailRequest)&&sheet?.c.mod.uid===d.uid&&$('dialog').querySelector('.mod-sheet')){
+  sheet.detail=d;if(d.mark)sheet.c.mark=d.mark;
+  sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
+  if(['desc','req','images'].includes(sheet.tab))renderModPane();
+ }
+ if(d.type==='catalogFiles'&&sheet?.filesId===d.id&&sheet.c.mod.uid===d.uid){
+  sheet.filesPending=false;sheet.filesError=!!d.error;sheet.files=d.data||null;
+  if($('dialog').querySelector('.mod-sheet')&&['files','logs'].includes(sheet.tab))renderModPane();
+ }
+ if(d.type==='latestDone'&&sheet?.latestId===d.id&&sheet.c.mod.uid===d.uid){
+  sheet.quick.disabled=false;sheet.status.textContent=d.error||(d.version?'Передано в очередь · v'+d.version:'Передано в очередь');
+  if(d.choose)switchModTab('files');if(d.qa)window.qaLatest=d;
+ }
+ if(d.type==='catalogMarks'){
+  for(const [id,mark] of Object.entries(d.rows||{}))downloadMarks.set(id,mark);
+  if(view==='catalog'&&!catBusy)drawCatalog();
+  if(sheet&&d.rows?.[sheet.c.mod.uid])sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
+ }
+ if(d.type==='catalogReset'||d.type==='catalogAuthChanged'){
+  downloadMarks.clear();catRows=[];catTotal=0;catStarted=false;
+  if(view==='catalog')syncCatalogVisibility();
+ }
 });
 
 window.qaCatalog=async()=>{
@@ -130,12 +262,25 @@ window.qaCatalog=async()=>{
   if(catPage!==0)$('catPrev').click();
   await wait(()=>catPage===0&&!catBusy&&!catHasError&&catRows[0]?.mod.name==='SkyUI');
   $('catCards').querySelector('.name')?.click();
-  result.details=await wait(()=>$('dialog').open&&!!$('dialog').querySelector('.cat-description'));
-  result.dependencies=!!$('dialog').querySelector('.cat-requirements li');
-  $('dialog').querySelector('.row .primary')?.click();
-  result.files=await wait(()=>$('dialog').open&&!!$('dialog').querySelector('.file-select'));
-  const list=$('dialog').querySelector('.file-select');
-  result.versionPicker=!!list?.value&&list.options.length>1;
+
+  result.details=await wait(()=>$('dialog').open&&!!$('dialog').querySelector('.cat-text'));
+  result.allTabs=$('dialog').querySelectorAll('[role=tab]').length===6;
+  $('mod-tab-req')?.click();
+  result.dependencies=await wait(()=>!!$('dialog').querySelector('.mod-requirements li'));
+  $('mod-tab-files')?.click();
+  result.files=await wait(()=>!!$('dialog').querySelector('.mod-file'));
+  const fileModel=modSheet?.files?.files||[];
+  result.versionPicker=fileModel.length>1&&!!document.querySelector('.mod-file-section');
+  $('mod-tab-logs')?.click();
+  result.logs=$('mod-tab-logs')?.getAttribute('aria-selected')==='true'&&!!$('dialog').querySelector('.mod-tab-panel .secondary');
+  $('mod-tab-images')?.click();result.gallery=!!$('dialog').querySelector('.mod-gallery img');
+  $('mod-tab-posts')?.click();result.posts=!!$('dialog').querySelector('.mod-tab-panel .secondary');
+  $('dialog').querySelector('.mod-quick')?.click();
+  result.latest=await wait(()=>!!window.qaLatest&&window.qaLatest.fileId===fileModel.find(x=>x.category==='MAIN')?.id);
+  const own=catalogBadge({mod:{uid:'badge-test'},mark:{kind:'update',downloaded:'2026-01-03T00:00:00Z'}});
+  result.badge=!!own.querySelector('.status-update')&&own.querySelector('time')?.dateTime==='2026-01-03T00:00:00Z';
+  result.notDownloaded=!!catalogBadge({mod:{uid:'badge-test2'},mark:{kind:'none'}}).querySelector('.status-none');
+
   if($('dialog').open)$('dialog').close();
   $('catCards').querySelector('.favor')?.click();
   result.favorite=await wait(()=>!!state.stars[catRows[0]?.mod.uid]);

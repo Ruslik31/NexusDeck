@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId);
+sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId,ModDownloadMark? mark=null);
 sealed partial class Deck {
  const string CatalogApi="https://api.nexusmods.com/v2/graphql";
  const int CatalogPageSize=24;
@@ -22,7 +22,7 @@ sealed partial class Deck {
  }
  void ClearCatalog(){
   catalogSearch?.Cancel();catalogGames?.Cancel();catalogDetails?.Cancel();
-  catalogCards.Clear();catalogFavorites.Clear();Send(new{type="catalogReset"});
+  catalogCards.Clear();catalogFavorites.Clear();catalogReceipts.Clear();viewerMarks.Clear();Send(new{type="catalogReset"});
  }
  static JsonElement Child(JsonElement item,string name)=>item.ValueKind==JsonValueKind.Object&&item.TryGetProperty(name,out var found)?found:default;
  static IEnumerable<JsonElement> ArrayOf(JsonElement node)=>node.ValueKind==JsonValueKind.Array?node.EnumerateArray().ToArray():[];
@@ -58,11 +58,12 @@ sealed partial class Deck {
     var cover=S(row,"thumbnailUrl"); if(cover=="")cover=S(row,"pictureUrl");
     var own=library.FirstOrDefault(x=>x.uid==uid);
     var mod=new Entry(uid,S(row,"name"),domain,mid,S(row,"author"),S(row,"summary"),cover,S(row,"version"),S(row,"updatedAt"),own?.downloaded,own?.changed,(int)Math.Min(int.MaxValue,CatNumber(row,"endorsements")));
-    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"));
+    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"),MarkFor(mod));
     if(catalogCards.Count>=2500&&!catalogCards.ContainsKey(uid))catalogCards.Remove(catalogCards.Keys.First());
     catalogCards[uid]=card;rows.Add(card);
    }
    Send(new{type="catalogResults",id,rows,page,total=CatNumber(result,"totalCount")});
+   await ReadViewerMarks(rows.Select(x=>x.mod.uid),work.Token);
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}
   catch{Send(new{type="catalogError",id,message="Не удалось загрузить каталог Nexus Mods. Проверь интернет или попробуй позже."});}
   finally{if(ReferenceEquals(work,catalogSearch))catalogSearch=null;}
@@ -99,13 +100,18 @@ sealed partial class Deck {
  async Task CatalogDetails(JsonElement p){
   catalogDetails?.Cancel();using var work=new CancellationTokenSource();catalogDetails=work;
   string uid=CatInput(p,"value",24),id=CatInput(p,"tab",24);
-  if(!catalogCards.TryGetValue(uid,out var card)){catalogDetails=null;return;}
+  var mod=FindMod(uid);
+  if(mod is null){catalogDetails=null;return;}
   try{
+   var gameId=catalogCards.GetValueOrDefault(uid)?.gameId;
+   if(string.IsNullOrEmpty(gameId))gameId=await ResolveGameId(mod,work.Token);
+   if(string.IsNullOrEmpty(gameId))throw new InvalidOperationException();
    const string q="query DeckDetails($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){description modRequirements{nexusRequirements{nodes{modName modId gameId externalRequirement url}}}}}";
-   var result=await CatalogQuery(q,new{modId=card.mod.modId.ToString(),gameId=card.gameId},"mod",work.Token);
+   var result=await CatalogQuery(q,new{modId=mod.modId.ToString(),gameId},"mod",work.Token);
    work.Token.ThrowIfCancellationRequested();
-   var requirements=ArrayOf(Child(Child(Child(result,"modRequirements"),"nexusRequirements"),"nodes")).Take(100).Select(x=>new{name=S(x,"modName")});
-   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",160000),requirements});
+   var requirements=ArrayOf(Child(Child(Child(result,"modRequirements"),"nexusRequirements"),"nodes")).Take(100).Select(x=>new{name=S(x,"modName"),url=S(x,"url")});
+   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",160000),requirements,mark=MarkFor(mod)});
+   await ReadViewerMarks([uid],work.Token);
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}
   catch{Send(new{type="catalogDetails",id,uid,error=true});}
   finally{if(ReferenceEquals(work,catalogDetails))catalogDetails=null;}
