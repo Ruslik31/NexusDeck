@@ -69,20 +69,20 @@ sealed partial class Deck {
   if(!latestPending.Add(uid))return;
   try{
    var mod=FindMod(uid);
-   if(mod is null){Send(new{type="latestDone",id,uid,error="Не удалось найти мод в каталоге."});return;}
-   if(key.Length==0&&!CatalogQa){Send(new{type="latestDone",id,uid,error="Для фоновой загрузки подключи Nexus в настройках."});return;}
+   if(mod is null){Send(new{type="latestDone",id,uid,error=L("Не удалось найти мод в каталоге.")});return;}
+   if(key.Length==0&&!CatalogQa){Send(new{type="latestDone",id,uid,error=L("Для фоновой загрузки подключи Nexus в настройках.")});return;}
    var picker=await GetFiles(mod);
    var latest=picker.files.FirstOrDefault(f=>f.category=="MAIN");
-   if(latest is null){Send(new{type="latestDone",id,uid,choose=true,error="У мода нет основного файла. Выбери нужный в «Загрузках»."});return;}
+   if(latest is null){Send(new{type="latestDone",id,uid,choose=true,error=L("У мода нет основного файла. Выбери нужный в «Загрузках».")});return;}
    if(transfers.Any(t=>t.ModUid==uid&&t.FileId==latest.id&&t.Status is "queued" or "link" or "active")){
-    Send(new{type="latestDone",id,uid,error="Этот файл уже в очереди."});return;
+    Send(new{type="latestDone",id,uid,error=L("Этот файл уже в очереди.")});return;
    }
    if(CatalogQa){Send(new{type="latestDone",id,uid,qa=true,fileId=latest.id,version=latest.version});return;}
-   if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=8){Send(new{type="latestDone",id,uid,error="Очередь уже заполнена."});return;}
+   if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=8){Send(new{type="latestDone",id,uid,error=L("Очередь уже заполнена.")});return;}
    var work=StartBackground(uid,latest.id,"");
    Send(new{type="latestDone",id,uid,version=latest.version});
    await work;
-  }catch{Send(new{type="latestDone",id,uid,error="Не удалось получить последнюю версию. Попробуй выбрать файл вручную."});}
+  }catch{Send(new{type="latestDone",id,uid,error=L("Не удалось получить последнюю версию. Попробуй выбрать файл вручную.")});}
   finally{latestPending.Remove(uid);}
  }
 }

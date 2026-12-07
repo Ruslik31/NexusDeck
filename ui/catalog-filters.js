@@ -1,7 +1,7 @@
 const advancedKeys=['categories','includeTags','excludeTags','languages'];
-const advancedText=[['title','Название'],['description','Описание'],['author','Автор'],['uploader','Загрузил']];
-const advancedRanges=[['size','Размер основного файла, МБ',2147483],['downloads','Загрузки',2147483647],['endorsements','Одобрения',2147483647]];
-const advancedFlags=[['hideTranslations','Скрыть переводы'],['vortex','Поддержка Vortex'],['updated','Только обновлявшиеся моды']];
+const advancedText=[['title',t("Название")],['description',t("Описание")],['author',t("Автор")],['uploader',t("Загрузил")]];
+const advancedRanges=[['size',t("Размер основного файла, МБ"),2147483],['downloads',t("Загрузки"),2147483647],['endorsements',t("Одобрения"),2147483647]];
+const advancedFlags=[['hideTranslations',t("Скрыть переводы")],['vortex',t("Поддержка Vortex")],['updated',t("Только обновлявшиеся моды")]];
 let advancedFilters={},advancedFacets={},advancedDraft=null,advancedFacetLoading=false,advancedFacetError=false;
 const advancedFacetCache=new Map();
 function normalizeAdvanced(raw={}){
@@ -28,16 +28,16 @@ function filtersForEditor(){
 }
 function drawAdvancedSummary(){
  const out=$('catAdvancedSummary'),current=filtersForEditor(),items=[];
- const labels={categories:'Категория',includeTags:'Тег +',excludeTags:'Тег −',languages:'Язык'};
+ const labels={categories:t("Категория"),includeTags:t("Тег +"),excludeTags:t("Тег −"),languages:t("Язык")};
  for(const k of advancedKeys)for(const v of current[k])items.push([labels[k]+': '+v,k,v]);
  for(const [k,label] of advancedText)if(current[k])items.push([label+': '+current[k],k]);
  for(const [k,label] of advancedFlags)if(current[k])items.push([label,k]);
- if(current.adult)items.push([current.adult==='only'?'Только для взрослых':'Любой возрастной рейтинг','adult']);
+ if(current.adult)items.push([current.adult==='only'?t("Только для взрослых"):t("Любой возрастной рейтинг"),'adult']);
  for(const [k,label] of advancedRanges){
   const min=current[k+'Min'],max=current[k+'Max'];
-  if(min!=null||max!=null)items.push([label+': '+(min==null?'любое':catNum.format(min))+' — '+(max==null?'любое':catNum.format(max)),k,null,true]);
+  if(min!=null||max!=null)items.push([label+': '+(min==null?t("любое"):catNum.format(min))+' — '+(max==null?t("любое"):catNum.format(max)),k,null,true]);
  }
- $('catAdvanced').textContent=items.length?'Фильтры · '+items.length:'Расширенные фильтры';
+ $('catAdvanced').textContent=items.length?t("Фильтры · ")+items.length:t("Расширенные фильтры");
  out.hidden=!items.length;
  out.replaceChildren(...items.map(([label,k,v,range])=>{
   const b=btn(label+' ×','advanced-chip',()=>{
@@ -46,7 +46,7 @@ function drawAdvancedSummary(){
    else if(v!=null)next[k]=next[k].filter(x=>x!==v);
    else delete next[k];
    commitAdvanced(next);
-  });b.type='button';b.setAttribute('aria-label','Убрать: '+label);return b;
+  });b.type='button';b.setAttribute('aria-label',t("Убрать: ")+label);return b;
  }));
 }
 function commitAdvanced(next){
@@ -74,14 +74,14 @@ function makeCatalogFilterChoices(k,title,facet,searchHint){
   const q=search.value.trim().toLocaleLowerCase();
   const values=advancedDraft[k];
   selected.replaceChildren(...values.map(v=>{
-   const b=btn(v+' ×','advanced-chip',()=>{advancedDraft[k]=advancedDraft[k].filter(x=>x!==v);repaint();search.focus();});b.type='button';b.title='Убрать '+v;return b;
+   const b=btn(v+' ×','advanced-chip',()=>{advancedDraft[k]=advancedDraft[k].filter(x=>x!==v);repaint();search.focus();});b.type='button';b.title=t("Убрать ")+v;return b;
   }));
   selected.hidden=!values.length;
   const matches=base.filter(x=>typeof x.value==='string'&&x.value.toLocaleLowerCase().includes(q));
   list.replaceChildren(...matches.map(x=>{
    const row=el('label','filter-option'),ck=el('input');ck.type='checkbox';ck.checked=values.includes(x.value);ck.dataset.value=x.value;
    ck.onchange=()=>{
-    if(ck.checked&&values.length>=100){ck.checked=false;notice('Можно выбрать до 100 значений в одной группе.');return;}
+    if(ck.checked&&values.length>=100){ck.checked=false;notice(t("Можно выбрать до 100 значений в одной группе."));return;}
     advancedDraft[k]=ck.checked?[...values,x.value]:values.filter(v=>v!==x.value);
     const opposite=k==='includeTags'?'excludeTags':k==='excludeTags'?'includeTags':'';
     if(opposite&&ck.checked){advancedDraft[opposite]=advancedDraft[opposite].filter(v=>v!==x.value);const p=$('filterChoice-'+opposite);p?.refreshChoices?.();}
@@ -89,7 +89,7 @@ function makeCatalogFilterChoices(k,title,facet,searchHint){
    };
    row.append(ck,el('span','',x.label),el('small','',catNum.format(x.count)));return row;
   }));
-  if(!matches.length)list.append(el('p','filter-hint',advancedFacetLoading?'Загрузка…':advancedFacetError?'Не удалось загрузить список.':'Нет совпадений.'));
+  if(!matches.length)list.append(el('p','filter-hint',advancedFacetLoading?t("Загрузка…"):advancedFacetError?t("Не удалось загрузить список."):t("Нет совпадений.")));
  }
  section.id='filterChoice-'+k;section.refreshChoices=repaint;
  search.oninput=repaint;section.append(search,selected,list);repaint();return section;
@@ -97,38 +97,38 @@ function makeCatalogFilterChoices(k,title,facet,searchHint){
 function fillCatalogFilterChoices(){
  if(!advancedDraft)return;
  $('catFilterChoices').replaceChildren(
-  makeCatalogFilterChoices('categories','Категории · любая из выбранных','categories','Найти категорию'),
-  makeCatalogFilterChoices('languages','Языки · любой из выбранных','languages','Найти язык'),
-  makeCatalogFilterChoices('includeTags','Включить теги · все выбранные','tags','Найти тег для включения'),
-  makeCatalogFilterChoices('excludeTags','Исключить теги','tags','Найти тег для исключения')
+  makeCatalogFilterChoices('categories',t("Категории · любая из выбранных"),'categories',t("Найти категорию")),
+  makeCatalogFilterChoices('languages',t("Языки · любой из выбранных"),'languages',t("Найти язык")),
+  makeCatalogFilterChoices('includeTags',t("Включить теги · все выбранные"),'tags',t("Найти тег для включения")),
+  makeCatalogFilterChoices('excludeTags',t("Исключить теги"),'tags',t("Найти тег для исключения"))
  );
  $('catFilterRetry').hidden=!advancedFacetError;
 }
 function renderAdvancedInputs(){
- const text=el('section','filter-section');text.append(el('h3','','Поиск по полям'));
+ const text=el('section','filter-section');text.append(el('h3','',t("Поиск по полям")));
  for(const [k,label] of advancedText){
   const input=el('input');input.type='search';input.maxLength=100;input.value=advancedDraft[k]||'';input.name=k;
   input.oninput=()=>advancedDraft[k]=input.value;
   const row=el('label','filter-label',label);row.append(input);text.append(row);
  }
- const limits=el('section','filter-section');limits.append(el('h3','','Числовые диапазоны'));
+ const limits=el('section','filter-section');limits.append(el('h3','',t("Числовые диапазоны")));
  for(const [k,label,max] of advancedRanges){
   const row=el('div','filter-range');row.append(el('span','',label));
-  for(const [suffix,caption] of [['Min','От'],['Max','До']]){
+  for(const [suffix,caption] of [['Min',t("От")],['Max',t("До")]]){
    const box=el('label','',caption),input=el('input');input.type='number';input.inputMode='numeric';input.min=0;input.max=max;input.step=1;input.name=k+suffix;
-   input.value=advancedDraft[k+suffix]??'';input.placeholder='Нет';
+   input.value=advancedDraft[k+suffix]??'';input.placeholder=t("Нет");
    input.oninput=()=>{advancedDraft[k+suffix]=input.value===''?null:input.valueAsNumber;$('catFilterError').hidden=true;};
    box.append(input);row.append(box);
   }
   limits.append(row);
  }
- const attrs=el('section','filter-section');attrs.append(el('h3','','Дополнительно'));
+ const attrs=el('section','filter-section');attrs.append(el('h3','',t("Дополнительно")));
  for(const [k,label] of advancedFlags){
   const row=el('label','filter-option'),ck=el('input');ck.type='checkbox';ck.name=k;ck.checked=!!advancedDraft[k];ck.onchange=()=>advancedDraft[k]=ck.checked;
   row.append(ck,el('span','',label));attrs.append(row);
  }
- const age=el('label','filter-label','Контент для взрослых'),select=el('select');select.name='adult';
- select.append(new Option('Скрыть','hide'),new Option('Любой','any'),new Option('Только для взрослых','only'));
+ const age=el('label','filter-label',t("Контент для взрослых")),select=el('select');select.name='adult';
+ select.append(new Option(t("Скрыть"),'hide'),new Option(t("Любой"),'any'),new Option(t("Только для взрослых"),'only'));
  select.value=advancedDraft.adult||'hide';select.onchange=()=>advancedDraft.adult=select.value;
  age.append(select);attrs.append(age);
  $('catFilterInputs').replaceChildren(text,limits,attrs);
@@ -144,7 +144,7 @@ function applyAdvancedDraft(){
   const min=advancedDraft[k+'Min'],max=advancedDraft[k+'Max'];
   const bad=[...form.querySelectorAll('input[type=number]')].find(x=>x.name.startsWith(k)&&!x.validity.valid);
   if(bad||(min!=null&&max!=null&&min>max)){
-   const error=$('catFilterError');error.textContent=label+': проверь границы диапазона.';error.hidden=false;
+   const error=$('catFilterError');error.textContent=label+t(": проверь границы диапазона.");error.hidden=false;
    (bad||form.querySelector('[name="'+k+'Max"]')).focus();return;
   }
  }

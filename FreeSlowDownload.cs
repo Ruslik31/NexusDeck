@@ -55,14 +55,14 @@ sealed partial class Deck {
     navGen++;domReady=false;allowedClick=false;
     if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out var next)||!CdnAllowed(next)){
      e.Cancel=true;
-     if(!started&&!linkResolved)finished.TrySetException(new InvalidOperationException("Сайт запросил внешний вход. Открой «Импорт истории» и войди в Nexus внутри Deck."));
+     if(!started&&!linkResolved)finished.TrySetException(new InvalidOperationException(L("Сайт запросил внешний вход. Открой «Импорт истории» и войди в Nexus внутри Deck.")));
     }
    };
    web.DOMContentLoaded+=(_,_)=>{domReady=true;};
    web.NavigationCompleted+=(_,e)=>{
     domReady=true;
     allowedClick=e.IsSuccess&&e.HttpStatusCode is >=200 and <400;
-    if(!allowedClick&&!clicked&&!started&&!linkResolved)finished.TrySetException(new InvalidOperationException("Nexus не открыл страницу в Deck. Проверь вход через «Импорт истории»."));
+    if(!allowedClick&&!clicked&&!started&&!linkResolved)finished.TrySetException(new InvalidOperationException(L("Nexus не открыл страницу в Deck. Проверь вход через «Импорт истории».")));
    };
    web.DownloadStarting+=(_,e)=>{
     e.Handled=true;
@@ -70,13 +70,13 @@ sealed partial class Deck {
     started=true;operation=e.DownloadOperation;
     string name=SafeArchiveName(Path.GetFileName(e.ResultFilePath),job.Name+(job.Version.Length>0?" "+job.Version:""));
     e.ResultFilePath=temp;
-    job.Status="active";job.Message=directWebDownload?"Прямая загрузка Nexus":"Обычная загрузка Nexus";
+    job.Status="active";job.Message=directWebDownload?L("Прямая загрузка Nexus"):L("Обычная загрузка Nexus");
     if(operation.TotalBytesToReceive is ulong total&&total<=long.MaxValue)job.Expected=(long)total;
     BroadcastDownloads();
     operation.BytesReceivedChanged+=(_,_)=>{job.Loaded=operation.BytesReceived;if(!IsDisposed)BroadcastDownloads();};
     void Report(){
      if(operation.State==CoreWebView2DownloadState.Completed)finished.TrySetResult(name);
-     if(operation.State==CoreWebView2DownloadState.Interrupted)finished.TrySetException(new InvalidOperationException("Nexus прервал загрузку: "+operation.InterruptReason+"."));
+     if(operation.State==CoreWebView2DownloadState.Interrupted)finished.TrySetException(new InvalidOperationException(L("Nexus прервал загрузку: {0}.",operation.InterruptReason)));
     }
     operation.StateChanged+=(_,_)=>Report();Report();
    };
@@ -85,13 +85,13 @@ sealed partial class Deck {
    web.Navigate($"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files&file_id={fileId}");
    var instantScript=LoadInstantScript();
    var slowScript=LoadSlowScript();
-   job.Message="Получаю прямую ссылку в фоновом режиме…";BroadcastDownloads();
+   job.Message=L("Получаю прямую ссылку в фоновом режиме…");BroadcastDownloads();
    Uri? directUri=null;
    Stopwatch? challengeWatch=null;
    while(directUri is null&&!started&&!finished.Task.IsCompleted){
     await Task.Delay(80,budget.Token);
     if(!domReady||!Uri.TryCreate(web.Source,UriKind.Absolute,out var page))continue;
-    if(page.Host=="users.nexusmods.com")throw new InvalidOperationException("Войди в Nexus через «Импорт истории». Вход в Firefox не переносится в Deck.");
+    if(page.Host=="users.nexusmods.com")throw new InvalidOperationException(L("Войди в Nexus через «Импорт истории». Вход в Firefox не переносится в Deck."));
     if(!IsNexusFilePage(page,mod,fileId))continue;
     if(instantTriedGen!=navGen){
      int currentGen=navGen;
@@ -104,10 +104,10 @@ sealed partial class Deck {
        instant=valEl.Deserialize<InstantResult>(json);
      }catch(OperationCanceledException){throw;}catch{}
      if(currentGen!=navGen)continue;
-     if(instant?.status=="login")throw new InvalidOperationException("Nexus просит войти. Открой «Импорт истории» и повтори.");
+     if(instant?.status=="login")throw new InvalidOperationException(L("Nexus просит войти. Открой «Импорт истории» и повтори."));
      if(instant?.status=="challenge"){
       challengeWatch??=Stopwatch.StartNew();
-      if(challengeWatch.Elapsed>TimeSpan.FromSeconds(8))throw new InvalidOperationException("Nexus запросил проверку браузера. Открой «Импорт истории» и повтори.");
+      if(challengeWatch.Elapsed>TimeSpan.FromSeconds(8))throw new InvalidOperationException(L("Nexus запросил проверку браузера. Открой «Импорт истории» и повтори."));
       await Task.Delay(350,budget.Token);
       continue;
      }
@@ -116,18 +116,18 @@ sealed partial class Deck {
       directUri=candidate;linkResolved=true;break;
      }
      if(instant?.status=="http_error"&&instant.code is 401 or 403)
-      throw new InvalidOperationException($"Nexus отклонил запрос ссылки (HTTP {instant.code}). Открой «Импорт истории» и повтори.");
+      throw new InvalidOperationException(L("Nexus отклонил запрос ссылки (HTTP {0}). Открой «Импорт истории» и повтори.",instant.code));
      if(instant?.status=="http_error"&&instant.code==429)
-      throw new InvalidOperationException("Nexus временно ограничил частоту запросов (HTTP 429). Попробуй позже.");
+      throw new InvalidOperationException(L("Nexus временно ограничил частоту запросов (HTTP 429). Попробуй позже."));
      instantTriedGen=currentGen;
     }
     if(instantTriedGen==navGen&&allowedClick&&!clicked){
      // Fallback to the regular page Slow button if GenerateDownloadUrl did not return a link.
      clicked=true;
      var state=await web.ExecuteScriptAsync(slowScript).WaitAsync(budget.Token);
-     if(state=="\"challenge\""||state=="\"login\"")throw new InvalidOperationException("Nexus просит войти или пройти проверку. Открой «Импорт истории» и повтори.");
+     if(state=="\"challenge\""||state=="\"login\"")throw new InvalidOperationException(L("Nexus просит войти или пройти проверку. Открой «Импорт истории» и повтори."));
      clicked=state is "\"clicked\"" or "\"already\"";
-     if(clicked){job.Message="Выбран Slow Download (запасной режим). Жду штатный таймер Nexus.";BroadcastDownloads();}
+     if(clicked){job.Message=L("Выбран Slow Download (запасной режим). Жду штатный таймер Nexus.");BroadcastDownloads();}
     }
    }
    if(directUri is not null){
@@ -145,16 +145,16 @@ sealed partial class Deck {
      }
     }
     directWebDownload=true;
-    job.Message="Прямая загрузка Nexus";BroadcastDownloads();
+    job.Message=L("Прямая загрузка Nexus");BroadcastDownloads();
     web.Navigate(directUri.AbsoluteUri);
    }
    var filename=await finished.Task.WaitAsync(started?cancel:budget.Token);
-   if(!File.Exists(temp)||new FileInfo(temp).Length<=0)throw new IOException("Скачанный файл пуст.");
+   if(!File.Exists(temp)||new FileInfo(temp).Length<=0)throw new IOException(L("Скачанный файл пуст."));
    string path=Path.Combine(dir,filename);
    for(int suffix=2;File.Exists(path);suffix++)path=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(filename)} ({suffix}){Path.GetExtension(filename)}");
-   File.Move(temp,path);job.Status="complete";job.Message=Path.GetFileName(path);Notice("Скачано: "+job.Message);
+   File.Move(temp,path);job.Status="complete";job.Message=Path.GetFileName(path);Notice(L("Скачано: {0}",job.Message));
   }catch(OperationCanceledException) when(!cancel.IsCancellationRequested){
-   throw new InvalidOperationException("Nexus не начал скачивание. Если нужно, войди через «Импорт истории». Можно использовать NXM-ссылку.");
+   throw new InvalidOperationException(L("Nexus не начал скачивание. Если нужно, войди через «Импорт истории». Можно использовать NXM-ссылку."));
   }finally{
    if(operation?.State==CoreWebView2DownloadState.InProgress)operation.Cancel();
    DisposeHidden();

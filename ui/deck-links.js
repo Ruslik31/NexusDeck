@@ -42,26 +42,26 @@ function dismissDeckLink(cancelFocus=true){
 }
 function offerDeckLink(raw,anchor){
  const url=deckLinkRoutes.valid(raw);
- if(!url){notice('Эту ссылку нельзя открыть.');return;}
+ if(!url){notice(t("Эту ссылку нельзя открыть."));return;}
  dismissDeckLink(false);
  if(!anchor)anchor=document.activeElement;
  const dependency=anchor?.closest?.('dialog.nd-dep-dialog[open]')||document.querySelector('dialog.nd-dep-dialog[open]');
  const tab=deckLinkRoutes.route(url),dialog=dependency||$('dialog'),own=!dialog.open;
  const shade=el('div','deck-link-shade'),panel=el('section','deck-link-panel');
- const id='deck-link-'+(++deckLinkSerial),heading=el('h3','deck-link-title',tab?'Где открыть ссылку?':'Открыть в браузере?');
+ const id='deck-link-'+(++deckLinkSerial),heading=el('h3','deck-link-title',tab?t("Где открыть ссылку?"):t("Открыть в браузере?"));
  heading.id=id+'-title';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby',heading.id);
  const description=el('p','deck-link-address',url.hostname+url.pathname+(url.search||'')+(url.hash||''));description.title=url.href;
- const note=el('p','deck-link-state',tab?'Эту страницу мода можно открыть прямо в Nexus Deck.':'Этот адрес открывается только в браузере.');
+ const note=el('p','deck-link-state',tab?t("Эту страницу мода можно открыть прямо в Nexus Deck."):t("Этот адрес открывается только в браузере."));
  note.setAttribute('role','status');
  const actions=el('div','deck-link-actions');
- const cancel=btn('Отмена','secondary',()=>dismissDeckLink());
- const browser=btn('В браузере ↗',tab?'secondary':'primary',()=>{dismissDeckLink();send('openDescriptionLink',url.href);});
- const internal=tab?btn('В Nexus Deck','primary',()=>{
+ const cancel=btn(t("Отмена"),'secondary',()=>dismissDeckLink());
+ const browser=btn(t("В браузере ↗"),tab?'secondary':'primary',()=>{dismissDeckLink();send('openDescriptionLink',url.href);});
+ const internal=tab?btn(t("В Nexus Deck"),'primary',()=>{
   const choice=deckLinkChoice;if(!choice||choice.id!==id||internal.disabled)return;
-  internal.disabled=true;note.textContent='Загружаю страницу мода…';
+  internal.disabled=true;note.textContent=t("Загружаю страницу мода…");
   choice.timeout=setTimeout(()=>{
    if(deckLinkChoice!==choice)return;
-   note.textContent='Загрузка заняла слишком много времени. Можно повторить или открыть в браузере.';
+   note.textContent=t("Загрузка заняла слишком много времени. Можно повторить или открыть в браузере.");
    internal.disabled=false;
   },19000);
   catSend('resolveDeckLink',{value:id,url:url.href});
@@ -87,7 +87,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(m?.type==='deckLinkOffer'){offerDeckLink(m.url);return;}
  if(m?.type!=='deckLinkResolved'||!c||m.id!==c.id||!c.shade.isConnected)return;
  clearTimeout(c.timeout);
- if(m.error||!m.card?.mod||!m.tab){c.note.textContent=m.error||'Мод не найден.';if(c.internal)c.internal.disabled=false;return;}
+ if(m.error||!m.card?.mod||!m.tab){c.note.textContent=m.error||t("Мод не найден.");if(c.internal)c.internal.disabled=false;return;}
  dismissDeckLink(false);if(c.dependency?.open)c.dependency.close();
  showCatalogDetails(m.card,m.tab);
 });

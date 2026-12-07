@@ -71,7 +71,7 @@ sealed partial class Deck
   if(!Regex.IsMatch(id,@"^deck-link-\d{1,10}$"))return;
   if(!TryDeckModLink(S(message,"url"),out var domain,out var modId,out var tab))
   {
-   Send(new{type="deckLinkResolved",id,error="Этот адрес можно открыть только в браузере."});return;
+   Send(new{type="deckLinkResolved",id,error=L("Этот адрес можно открыть только в браузере.")});return;
   }
   try
   {
@@ -81,7 +81,7 @@ sealed partial class Deck
   }
   catch
   {
-   Send(new{type="deckLinkResolved",id,error="Не удалось загрузить этот мод в Nexus Deck. Можно открыть его в браузере."});
+   Send(new{type="deckLinkResolved",id,error=L("Не удалось загрузить этот мод в Nexus Deck. Можно открыть его в браузере.")});
   }
  }
  async Task VerifyDeckLinks()

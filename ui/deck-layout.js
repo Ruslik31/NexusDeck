@@ -19,9 +19,9 @@ function updateModWindow(){
  dialog.style.setProperty('--mod-h',layoutPrefs.modHeight/factor+'px');
 }
 const zoomTip=document.createElement('div');zoomTip.id='zoom-tip';zoomTip.className='zoom-tip';zoomTip.setAttribute('popover','manual');
-const zoomValue=document.createElement('output');zoomValue.setAttribute('aria-live','polite');zoomValue.setAttribute('aria-label','Масштаб интерфейса');
-const resetZoom=document.createElement('button');resetZoom.type='button';resetZoom.className='secondary';resetZoom.textContent='Сбросить';resetZoom.title='Сбросить масштаб (Ctrl+0)';
-const tipTitle=document.createElement('small');tipTitle.textContent='Масштаб';
+const zoomValue=document.createElement('output');zoomValue.setAttribute('aria-live','polite');zoomValue.setAttribute('aria-label',t("Масштаб интерфейса"));
+const resetZoom=document.createElement('button');resetZoom.type='button';resetZoom.className='secondary';resetZoom.textContent=t("Сбросить");resetZoom.title=t("Сбросить масштаб (Ctrl+0)");
+const tipTitle=document.createElement('small');tipTitle.textContent=t("Масштаб");
 zoomTip.append(tipTitle,zoomValue,resetZoom);document.body.append(zoomTip);
 let tipTimer;
 function zoomTipShown(){
@@ -64,9 +64,9 @@ window.addEventListener('keydown',e=>{
 document.getElementById('dialog').addEventListener('close',hideZoomTip);
 function resizeHandle(axis){
  const edge=document.createElement('button');edge.type='button';edge.className='mod-resize mod-resize-'+axis;
- edge.setAttribute('aria-label',axis==='e'?'Изменить ширину карточки':axis==='s'?'Изменить высоту карточки':'Изменить ширину и высоту карточки');
+ edge.setAttribute('aria-label',axis==='e'?t("Изменить ширину карточки"):axis==='s'?t("Изменить высоту карточки"):t("Изменить ширину и высоту карточки"));
  if(axis!=='se')edge.tabIndex=-1;
- edge.title=axis==='se'?'Потяни, чтобы изменить размер. Двойной щелчок — исходный размер.':'';
+ edge.title=axis==='se'?t("Потяни, чтобы изменить размер. Двойной щелчок — исходный размер."):'';
  let drag=null;
  const scale=()=>layoutPrefs.scaleModWindow?1:layoutPrefs.zoom/100;
  function change(width,height){
@@ -107,7 +107,7 @@ function deckLayoutSettings(){
  const row=document.createElement('label');row.className='layout-setting';
  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=layoutPrefs.scaleModWindow;
  checkbox.addEventListener('change',()=>{layoutPrefs.scaleModWindow=checkbox.checked;rememberLayout();updateModWindow();});
- const label=document.createElement('span');label.textContent='Менять размер карточки вместе с масштабом';
+ const label=document.createElement('span');label.textContent=t("Менять размер карточки вместе с масштабом");
  row.append(checkbox,label);return row;
 }
 setDeckZoom(layoutPrefs.zoom,false);

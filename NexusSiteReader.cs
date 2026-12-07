@@ -69,12 +69,12 @@ sealed partial class Deck
   if(string.IsNullOrEmpty(gid))throw new InvalidOperationException();
   const string q="query DeckCounters($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){downloads endorsements createdAt updatedAt version}}";
   var result=await CatalogQuery(q,new{modId=mod.modId.ToString(CultureInfo.InvariantCulture),gameId=gid},"mod",cancel);
-  return JsonSerializer.SerializeToElement(new{state="ok",page=1,pages=1,groups=new[]{new{title="Данные мода",rows=new[]{
-   new{title="Загрузки",info=CatNumber(result,"downloads").ToString("N0",CultureInfo.GetCultureInfo("ru-RU")),date=""},
-   new{title="Одобрения",info=CatNumber(result,"endorsements").ToString("N0",CultureInfo.GetCultureInfo("ru-RU")),date=""},
-   new{title="Текущая версия",info=S(result,"version"),date=""},
-   new{title="Опубликован",info="",date=S(result,"createdAt")},
-   new{title="Обновлён",info="",date=S(result,"updatedAt")}
+  return JsonSerializer.SerializeToElement(new{state="ok",page=1,pages=1,groups=new[]{new{title=L("Данные мода"),rows=new[]{
+   new{title=L("Загрузки"),info=CatNumber(result,"downloads").ToString("N0",InterfaceCulture),date=""},
+   new{title=L("Одобрения"),info=CatNumber(result,"endorsements").ToString("N0",InterfaceCulture),date=""},
+   new{title=L("Текущая версия"),info=S(result,"version"),date=""},
+   new{title=L("Опубликован"),info="",date=S(result,"createdAt")},
+   new{title=L("Обновлён"),info="",date=S(result,"updatedAt")}
   }}}});
  }
 

@@ -31,7 +31,7 @@ async function main(){
   try{
     const fixture=path.join(tmp,'fixture.html');
     const data=JSON.stringify(cases).replace(/</g,'\\u003c');
-    fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><pre id="result"></pre><script>'+src+'</script><script>'+
+    fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><pre id="result"></pre><script>const t=source=>source;</script><script>'+src+'</script><script>'+
     'const inputs='+data+'; const checks={}; for(const {id,text} of inputs){'+
     'const root=document.createElement("section");root.append(NexusDescription.render(text,()=>{}));const details=root.querySelector("details");const hr=root.querySelectorAll("hr").length;'+
     'if(id==="mixed"){checks.separators=hr===3; checks.spoiler=!!details&&!details.open&&details.querySelector("summary")?.textContent==="List"&&details.querySelectorAll("li").length===2;checks.literalCode=root.querySelector("code")?.textContent==="[line]";checks.safety=!root.querySelector("script,a")&&!window.injected;}'+

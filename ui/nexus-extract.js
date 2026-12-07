@@ -6,7 +6,7 @@
  const time=n=>{const t=$('time',n);return t?.getAttribute('datetime')||((Number(t?.dataset.date)>0)?new Date(Number(t.dataset.date)*1000).toISOString():text(t));};
  const href=(n,s)=>$(s,n)?.getAttribute('href')||'';
  const row=(n,s)=>text($(s,n));
- const group=(title,rows)=>{result.groups.push({title,rows:rows.slice(0,100)});};
+ const group=(title,rows,local=true)=>{result.groups.push({title,titleKey:local?title:'',rows:rows.slice(0,100)});};
  // Request only the site's own emoticon files from the same public page, never author-provided hosts.
  async function collectEmoticons(data){
   if(data.state!=='ok')return data;
@@ -50,7 +50,7 @@
  const comments=base=>all('li.comment',base).slice(0,50).filter(n=>$('.comment-content-text',n)).map(n=>({
   author:row(n,'.comment-details a')||$('.comment-user img',n)?.alt||'',
   image:$('.comment-user img',n)?.getAttribute('src')||'',date:time(n),
-  body:html($('.comment-content-text',n)),label:n.classList.contains('comment-sticky')?'Закреплено':''
+  body:html($('.comment-content-text',n)),pinned:n.classList.contains('comment-sticky')
  }));
  async function run(){
   if(tab==='articles'&&item){
@@ -99,10 +99,11 @@
     const parts=comments(doc);
     const details=doc.querySelector('#mainissue_'+item)||doc.querySelector('.bug-comment')||doc.body;
     if(!details?.textContent?.trim()&&!parts.length)return status('empty');
-    group(text(trigger)||'Описание бага',parts.length?parts:[{body:html(details,24000)}]);
+    const issueTitle=text(trigger);
+    group(issueTitle||'Описание бага',parts.length?parts:[{body:html(details,24000)}],!issueTitle);
    }else group('Отчёты об ошибках',all('tr.mod-issue-row',root).map(n=>({
     id:Number(n.dataset.issueId),title:row(n,'.issue-title'),label:row(n,'.table-bug-status'),
-    info:[row(n,'.table-bug-version'),row(n,'.table-bug-priority'),row(n,'.table-bug-replies')+' ответов'].filter(Boolean).join(' · '),date:time(n)
+    info:[row(n,'.table-bug-version'),row(n,'.table-bug-priority')].filter(Boolean).join(' · '),replies:row(n,'.table-bug-replies'),date:time(n)
    })));
   }else if(tab==='forum'){
    group('Темы форума',all('a.go-to-topic',root).map(n=>{
@@ -146,7 +147,8 @@
      group(names[i],events(doc));
     }catch{group(names[i],[{error:true}]);}
    }
-   result.info=row(root,'.tabbed-section > p').replace(/^This page was last updated on /i,'Последнее изменение: ');  }else if(tab==='docs'){
+   const logInfo=row(root,'.tabbed-section > p'),lastChanged=logInfo.match(/^This page was last updated on (.+)/i)?.[1];
+   if(lastChanged)result.lastChanged=lastChanged;else result.info=logInfo;  }else if(tab==='docs'){
    group('Документация',all('.mod-document',root).map(n=>({title:row(n,'h3'),body:html($('.mod-doc',n),50000)})));
   }else if(tab==='articles'){
    group('Статьи автора',all('.article-tile',root).map(n=>({id:Number(n.id.replace(/^article-/,'')),title:row(n,'.tile-name a'),author:row(n,'.author'),date:time(n),url:href(n,'.tile-name a'),body:html($('.tile-desc .tile-content',n),2000)})));

@@ -1,26 +1,45 @@
 'use strict';
 
 const DeckTranslation=(()=>{
+ const t=(source,...args)=>typeof DeckLocale==='undefined'?
+  source.replace(/\{(\d+)\}/g,(token,index)=>args[index]??token):DeckLocale.t(source,...args);
  const languages=Object.freeze({
-  ru:'Русский',en:'Английский',de:'Немецкий',fr:'Французский',es:'Испанский',it:'Итальянский',
-  pt:'Португальский',pl:'Польский',uk:'Украинский',tr:'Турецкий',ja:'Японский',ko:'Корейский',
-  'zh-CN':'Китайский (упрощённый)','zh-TW':'Китайский (традиционный)',ar:'Арабский',vi:'Вьетнамский',id:'Индонезийский'
+  ru:'Русский',en:'English',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',
+  pt:'Português',pl:'Polski',uk:'Українська',tr:'Türkçe',cs:'Čeština',nl:'Nederlands',ja:'日本語',ko:'한국어',
+  'zh-CN':'简体中文','zh-TW':'繁體中文',ar:'العربية',vi:'Tiếng Việt',id:'Bahasa Indonesia'
  });
+ function targetName(code){
+  const locale=typeof DeckLocale==='undefined'?document.documentElement.lang:DeckLocale.language;
+  try{return new Intl.DisplayNames(locale||'en',{type:'language'}).of(
+   code==='zh-CN'?'zh-Hans':code==='zh-TW'?'zh-Hant':code)||languages[code];}
+  catch{return languages[code]||code;}
+ }
  const own=(code)=>Object.prototype.hasOwnProperty.call(languages,code);
  const normalize=code=>{
   const raw=String(code||'').trim().replace('_','-');
   if(own(raw))return raw;
-  const lower=raw.toLowerCase(), base=lower.split('-')[0];
-  return lower==='zh-tw'||lower==='zh-hant'||lower==='zh-hk'?'zh-TW':base==='zh'?'zh-CN':own(base)?base:'';
+  const parts=raw.toLowerCase().split('-'),base=parts[0];
+  return base==='zh'?(parts.includes('hant')||parts.some(x=>['tw','hk','mo'].includes(x))?'zh-TW':'zh-CN'):own(base)?base:'';
  };
  const preference='nexusDeck.translation.target',autoPreference='nexusDeck.translation.auto';
  let appLanguage='',serial=0,autoSerial=0,active=null;
  const pending=new Map(),mounts=new WeakMap(),transfers=new Map(),originalScopes=new Set(),mirrors=new Set();
- const fallback=()=>normalize(appLanguage)||normalize(document.documentElement.lang)||normalize(navigator.language)||'ru';
- function getTarget(){try{return normalize(localStorage.getItem(preference))||fallback();}catch{return fallback();}}
- function setTarget(value){try{localStorage.setItem(preference,value);}catch{}}
+ const fallback=()=>{
+  if(typeof DeckLocale!=='undefined')return normalize(DeckLocale.translationDefault())||normalize(DeckLocale.language)||'en';
+  return normalize(appLanguage)||normalize(document.documentElement.lang)||normalize(navigator.language)||'en';
+ };
+ let explicitTarget='';
+ try{explicitTarget=normalize(localStorage.getItem(preference));}catch{}
+ const getTarget=()=>explicitTarget||fallback();
+ function setTarget(value){
+  explicitTarget=normalize(value);
+  try{
+   if(explicitTarget)localStorage.setItem(preference,explicitTarget);
+   else localStorage.removeItem(preference);
+  }catch{}
+ }
  let automatic=false;try{automatic=localStorage.getItem(autoPreference)==='true';}catch{}
- const consent='При включении текст открытого описания и текущей страницы обсуждений автоматически отправляется в Google Translate.';
+ const consent=t('При включении текст открытого описания и текущей страницы обсуждений автоматически отправляется в Google Translate.');
  function setAutomatic(value){
   automatic=!!value;
   try{localStorage.setItem(autoPreference,String(automatic));}catch{}
@@ -145,10 +164,22 @@ const DeckTranslation=(()=>{
   const box=elt('div','nd-translation-auto'),label=elt('label','nd-translation-check'),
    input=elt('input',''),caption=elt('small','nd-translation-disclosure',consent);
   input.type='checkbox';input.checked=automatic;caption.id='nd-auto-explanation-'+(++autoSerial);input.setAttribute('aria-describedby',caption.id);
-  label.append(input,document.createTextNode(' Автоперевод'));box.append(label,caption);
+  label.append(input,document.createTextNode(' '+t('Автоперевод')));box.append(label,caption);
   for(const old of mirrors)if(!old.isConnected)mirrors.delete(old);
   mirrors.add(input);input.addEventListener('change',()=>setAutomatic(input.checked));
   return box;
+ }
+ function targetOptions(select){
+  for(const code of Object.keys(languages)){
+   const option=elt('option','',targetName(code));option.value=code;select.append(option);
+  }
+ }
+ function translationSettings(){
+  const section=elt('div','translation-settings'), label=elt('label','nd-translation-language',t('Язык перевода'));
+  const select=elt('select','nd-translation-picker'), follow=elt('option','',t('Автоматически ({0})',targetName(fallback())));
+  follow.value='';select.id='translation-target';select.append(follow);targetOptions(select);select.value=explicitTarget;
+  select.addEventListener('change',()=>setTarget(select.value));
+  label.append(select);section.append(label,autoControl());return section;
  }
  function visible(state){
   return current(state)&&!state.container.closest('[hidden],dialog:not([open])')&&
@@ -187,21 +218,19 @@ const DeckTranslation=(()=>{
    previous.bar.remove();
   }
   const bar=elt('div','nd-translation'),controls=elt('div','nd-translation-controls'),icon=elt('span','nd-translation-icon','文');icon.setAttribute('aria-hidden','true');
-  const label=elt('label','nd-translation-language','Перевод на');
+  const label=elt('label','nd-translation-language',t('Перевод на'));
   const picker=elt('select','nd-translation-picker');
-  for(const [code,name] of Object.entries(languages)){
-   const option=elt('option','',name);option.value=code;picker.append(option);
-  }
+  targetOptions(picker);
   picker.value=normalize(targetLanguage)||getTarget();label.append(picker);
-  const primary=mainButton('Перевести','secondary nd-translation-start');
-  const toggle=mainButton('Оригинал','secondary nd-translation-toggle');toggle.hidden=true;
-  const note=elt('span','nd-translation-note',automatic?'Перевод через Google Translate.':'Текст отправляется в Google Translate по кнопке.');note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+  const primary=mainButton(t('Перевести'),'secondary nd-translation-start');
+  const toggle=mainButton(t('Оригинал'),'secondary nd-translation-toggle');toggle.hidden=true;
+  const note=elt('span','nd-translation-note',automatic?t('Перевод через Google Translate.'):t('Текст отправляется в Google Translate по кнопке.'));note.setAttribute('role','status');note.setAttribute('aria-live','polite');
   controls.append(icon,label,primary,toggle);bar.append(controls,note,autoControl());container.prepend(bar);
   const state={bar,scope,container,note,primary,toggle,picker,showing:false,items:null,busy:false,cancelled:false};
   mounts.set(container,state);active=state;
   picker.addEventListener('change',()=>{
    setTarget(picker.value);restore(state);state.items=null;state.toggle.hidden=true;
-   note.textContent=automatic?'Перевод через Google Translate.':'Текст отправляется в Google Translate по кнопке.';queueAuto(state);
+   note.textContent=automatic?t('Перевод через Google Translate.'):t('Текст отправляется в Google Translate по кнопке.');queueAuto(state);
   });
   toggle.addEventListener('click',()=>{
    if(!state.items||state.busy)return;
@@ -225,21 +254,21 @@ const DeckTranslation=(()=>{
    item.applied=updated.join('');
    item.node.data=item.applied;
   }
-  state.showing=true;state.toggle.textContent='Оригинал';
+  state.showing=true;state.toggle.textContent=t('Оригинал');
  }
  function restore(state){
   for(const item of state.items||[])
    if(item.applied!==undefined&&item.node.data===item.applied)item.node.data=item.text;
-  state.showing=false;state.toggle.textContent='Показать перевод';
+  state.showing=false;state.toggle.textContent=t('Показать перевод');
  }
  async function perform(state,isAuto){
   if(state.busy||!current(state)||isAuto&&!automatic)return;
   restore(state);state.items=null;state.toggle.hidden=true;
   const selection=collect(state.container);
-  if(!selection.blocks.length){state.note.textContent='На этой вкладке нет текста для перевода.';return;}
+  if(!selection.blocks.length){state.note.textContent=t('На этой вкладке нет текста для перевода.');return;}
   const language=state.picker.value;if(!own(language))return;
   state.busy=true;state.primary.disabled=state.picker.disabled=true;
-  state.note.textContent='Перевожу через Google Translate…';
+  state.note.textContent=t('Перевожу через Google Translate…');
   let pieces=0,requestError='';
   const missing=[];
   const running=()=>current(state)&&(!isAuto||automatic&&visible(state));
@@ -263,7 +292,7 @@ const DeckTranslation=(()=>{
      }
      for(const [k,value] of read.entries()){b.parts[k].result=value;pieces++;}
     }
-    state.note.textContent='Перевожу через Google Translate · '+i+' / '+work.length;
+    state.note.textContent=t('Перевожу через Google Translate · {0} / {1}',i,work.length);
    }
   }
   try{
@@ -272,13 +301,13 @@ const DeckTranslation=(()=>{
    // If Google drops or merges inline indexes, translate only the missed text segments.
    // Their surrounding DOM (links, emphasis and media) is never replaced.
    if(missing.length&&!requestError){
-    state.note.textContent='Доперевожу пропущенные фрагменты…';
+    state.note.textContent=t('Доперевожу пропущенные фрагменты…');
     await process(missing.map(p=>({parts:[p],html:esc(p.value)})),true);
    }
    if(!running())return;
    if(!pieces){
     state.note.textContent=requestError&&!/^(provider|transport|timeout)$/.test(requestError)?requestError:
-     requestError?'Google Translate не ответил. Можно попробовать ещё раз.':'Не удалось получить перевод для этой вкладки.';
+     requestError?t('Google Translate не ответил. Можно попробовать ещё раз.'):t('Не удалось получить перевод для этой вкладки.');
     return;
    }
    state.items=selection.items;apply(state);
@@ -286,9 +315,9 @@ const DeckTranslation=(()=>{
    const left=selection.items.reduce((n,x)=>n+x.segments.filter(p=>p.translate&&p.result===undefined).length,0);
    state.note.textContent=requestError||left||selection.truncated?
     (requestError&&!/^(provider|transport|timeout)$/.test(requestError)?requestError+' ':'Google Translate · ')+
-      (left?'Осталось фрагментов без перевода: '+left+'.':'Часть текста осталась в оригинале.'):
-      'Переведено Google Translate.';
-  }finally{state.busy=false;state.primary.disabled=state.picker.disabled=false;if(isAuto&&!automatic&&current(state))state.note.textContent='Автоперевод выключен.';}
+      (left?t('Осталось фрагментов без перевода: {0}.',left):t('Часть текста осталась в оригинале.')):
+      t('Переведено Google Translate.');
+  }finally{state.busy=false;state.primary.disabled=state.picker.disabled=false;if(isAuto&&!automatic&&current(state))state.note.textContent=t('Автоперевод выключен.');}
  }
- return {mount,settings:autoControl,setAppLanguage(lang){appLanguage=normalize(lang);}};
+ return {mount,settings:translationSettings,targetLanguage:getTarget,normalizeTarget:normalize,setAppLanguage(lang){appLanguage=normalize(lang);}};
 })();

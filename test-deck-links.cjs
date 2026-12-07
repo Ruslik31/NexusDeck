@@ -19,6 +19,7 @@ try{
  function setup(){
   window.testBridge=new EventTarget();
   window.log=[];
+  window.t=source=>source;
   Object.defineProperty(window,'chrome',{value:{webview:window.testBridge},configurable:true});
   window.$=id=>document.getElementById(id);
   window.el=(tag,cls,label)=>{const n=document.createElement(tag);n.className=cls||'';if(label)n.textContent=label;return n;};

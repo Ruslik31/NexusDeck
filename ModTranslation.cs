@@ -19,22 +19,22 @@ sealed partial class Deck {
   void Error(string error)=>Send(new{type="translatedBlocks",id,language,error});
   var source=Child(message,"blocks");
   if(!translateLanguage.IsMatch(language)||source.ValueKind!=JsonValueKind.Array||source.GetArrayLength() is 0 or >24){
-   Error("Некорректный запрос перевода.");return;
+   Error(L("Некорректный запрос перевода."));return;
   }
   var input=new List<string>();
   int total=0;
   foreach(var item in source.EnumerateArray()){
    var text=item.ValueKind==JsonValueKind.String?item.GetString():null;
    if(text is null||text.Length is 0 or >1000||(total+=text.Length)>10000||!visibleTextBlocks.IsMatch(text)){
-    Error("Не удалось подготовить текст к переводу.");return;
+    Error(L("Не удалось подготовить текст к переводу."));return;
    }
    input.Add(text);
   }
-  if(translationRequests>=3){Error("Очередь перевода занята. Попробуй чуть позже.");return;}
+  if(translationRequests>=3){Error(L("Очередь перевода занята. Попробуй чуть позже."));return;}
   translationRequests++;bool acquired=false;
   try{
    acquired=await translationSlot.WaitAsync(TimeSpan.FromSeconds(9));
-   if(!acquired){Error("Очередь перевода занята. Попробуй чуть позже.");return;}
+   if(!acquired){Error(L("Очередь перевода занята. Попробуй чуть позже."));return;}
    var missing=input.Distinct(StringComparer.Ordinal).Where(s=>!translationMemory.ContainsKey((language,s))).ToArray();
    if(missing.Length>0){
     var fetched=await RequestTranslation(language,missing);
@@ -46,9 +46,9 @@ sealed partial class Deck {
    }
    Send(new{type="translatedBlocks",id,language,blocks=input.Select(s=>translationMemory[(language,s)]).ToArray()});
   }catch(HttpRequestException e) when(e.StatusCode==HttpStatusCode.TooManyRequests){
-   Error("Google временно ограничил запросы. Попробуй позже; оригинал сохранён.");
+   Error(L("Google временно ограничил запросы. Попробуй позже; оригинал сохранён."));
   }catch(Exception e) when(e is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException){
-   Error("Google не вернул перевод. Оригинал сохранён.");
+   Error(L("Google не вернул перевод. Оригинал сохранён."));
   }finally{if(acquired)translationSlot.Release();translationRequests--;}
  }
  // TWP-like grouping, independent adapter for Google's website translation endpoint.

@@ -33,7 +33,7 @@ sealed partial class Deck {
  async Task<JsonElement> CatalogQuery(string query,object variables,string field,CancellationToken cancel){
   var res=await Request(CatalogApi,"",new{query,variables},cancel);
   var data=Child(Child(res,"data"),field);
-  if(data.ValueKind!=JsonValueKind.Object)throw new InvalidOperationException("Nexus Mods не вернул данные каталога. Попробуй ещё раз.");
+  if(data.ValueKind!=JsonValueKind.Object)throw new InvalidOperationException(L("Nexus Mods не вернул данные каталога. Попробуй ещё раз."));
   return data;
  }
  static string[] CatalogTags(JsonElement item)=>ArrayOf(Child(item,"tags"))
@@ -79,7 +79,7 @@ sealed partial class Deck {
    Send(new{type="catalogResults",id,rows,page,total=CatNumber(result,"totalCount")});
    await ReadViewerMarks(rows.Select(x=>x.mod.uid),work.Token);
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}
-  catch{Send(new{type="catalogError",id,message="Не удалось загрузить каталог Nexus Mods. Проверь интернет или попробуй позже."});}
+  catch{Send(new{type="catalogError",id,message=L("Не удалось загрузить каталог Nexus Mods. Проверь интернет или попробуй позже.")});}
   finally{if(ReferenceEquals(work,catalogSearch))catalogSearch=null;}
  }
  async Task CatalogGames(JsonElement p){

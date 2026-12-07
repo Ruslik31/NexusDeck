@@ -62,10 +62,10 @@ sealed partial class Deck {
    var count=await from.ReadAsync(buffer.AsMemory(),cancel);
    if(count==0)break;
    await to.WriteAsync(buffer.AsMemory(0,count),cancel);total+=count;
-   if(expected.HasValue&&total>expected.Value)throw new IOException("Размер ответа больше заявленного.");
+   if(expected.HasValue&&total>expected.Value)throw new IOException(L("Размер ответа больше заявленного."));
    if(clock.ElapsedMilliseconds>=350){report(total);clock.Restart();}
   }
-  if(total==0||expected.HasValue&&total!=expected.Value)throw new IOException("Файл скачался не полностью.");
+  if(total==0||expected.HasValue&&total!=expected.Value)throw new IOException(L("Файл скачался не полностью."));
   report(total);return total;
  }
  async Task<(Uri Uri,string? name)> GetOfficialLink(Entry mod,int fileId,Nxm? link,CancellationToken cancel){
@@ -75,11 +75,11 @@ sealed partial class Deck {
   if(data.ValueKind==JsonValueKind.Array)
    foreach(var mirror in data.EnumerateArray())
     if(Uri.TryCreate(S(mirror,"URI"),UriKind.Absolute,out var uri)&&CdnAllowed(uri))return (uri, null);
-  throw new InvalidOperationException("Nexus не выдал ссылку на файл.");
+  throw new InvalidOperationException(L("Nexus не выдал ссылку на файл."));
  }
  async Task<HttpResponseMessage> OpenCdn(Uri url,CancellationToken cancel){
   for(int i=0;i<6;i++){
-   if(!CdnAllowed(url))throw new InvalidOperationException("Nexus перенаправил загрузку на неподдерживаемый адрес.");
+   if(!CdnAllowed(url))throw new InvalidOperationException(L("Nexus перенаправил загрузку на неподдерживаемый адрес."));
    using var request=new HttpRequestMessage(HttpMethod.Get,url);
    request.Headers.UserAgent.ParseAdd("NexusDeck/1.0.5");
    var response=await cdn.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,cancel);
@@ -87,11 +87,11 @@ sealed partial class Deck {
     var next=response.Headers.Location;response.Dispose();
     if(next is null)break;url=next.IsAbsoluteUri?next:new Uri(url,next);continue;
    }
-   if(!response.IsSuccessStatusCode){var code=(int)response.StatusCode;response.Dispose();throw new InvalidOperationException($"Nexus CDN не отдал файл (HTTP {code}).");}
-   if(response.Content.Headers.ContentType?.MediaType is "text/html" or "application/json"){response.Dispose();throw new InvalidOperationException("Сервер вернул страницу вместо архива.");}
+   if(!response.IsSuccessStatusCode){var code=(int)response.StatusCode;response.Dispose();throw new InvalidOperationException(L("Nexus CDN не отдал файл (HTTP {0}).",code));}
+   if(response.Content.Headers.ContentType?.MediaType is "text/html" or "application/json"){response.Dispose();throw new InvalidOperationException(L("Сервер вернул страницу вместо архива."));}
    return response;
   }
-  throw new InvalidOperationException("Не удалось открыть сервер скачивания Nexus.");
+  throw new InvalidOperationException(L("Не удалось открыть сервер скачивания Nexus."));
  }
  async Task DownloadFromCdnResponse(HttpResponseMessage response,Uri uri,NexusFile file,Transfer job,CancellationToken cancel){
   string? part=null;
@@ -108,24 +108,24 @@ sealed partial class Deck {
    string complete=Path.Combine(dir,name);
    for(int suffix=2;File.Exists(complete);suffix++)complete=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(name)} ({suffix}){Path.GetExtension(name)}");
    File.Move(part,complete);part=null;job.Status="complete";job.Message=Path.GetFileName(complete);
-   Notice("Скачано: "+job.Message);
+   Notice(L("Скачано: {0}",job.Message));
   }finally{
    if(part!=null)try{File.Delete(part);}catch{}
   }
  }
  async Task StartBackground(string uid,int fileId,string rawLink,int queueLimit=8){
   if(nativeTesting){Send(new{type="nativeQa",uid,fileId,linkRequired=rawLink==""});return;}
-  if(key.Length==0){Notice("Для скачивания подключи API-ключ в настройках.");return;}
+  if(key.Length==0){Notice(L("Для скачивания подключи API-ключ в настройках."));return;}
   var mod=FindMod(uid);
   if(mod is null||mod.modId<=0||!ValidGame(mod.game)||!fileCache.TryGetValue(uid,out var known)||known.data.files.FirstOrDefault(x=>x.id==fileId) is not NexusFile file){
-   Notice("Сначала выбери конкретный файл в карточке мода.");return;
+   Notice(L("Сначала выбери конкретный файл в карточке мода."));return;
   }
   Nxm? link=null;
   if(rawLink.Length>0&&(!TryNxm(rawLink,out link)||link is null||link.game!=mod.game||link.mod!=mod.modId||link.file!=fileId)){
-   Send(new{type="nxmRequired",uid,fileId,message="Нужна действующая NXM-ссылка именно на выбранный файл. Проверь игру и версию."});return;
+   Send(new{type="nxmRequired",uid,fileId,message=L("Нужна действующая NXM-ссылка именно на выбранный файл. Проверь игру и версию.")});return;
   }
-  if(transfers.Any(t=>t.ModUid==uid&&t.FileId==fileId&&t.Status is "queued" or "link" or "active")){Notice("Этот файл уже в очереди.");return;}
-  if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=queueLimit){Notice("Очередь уже заполнена. Дождись окончания или отмени одну загрузку.");return;}
+  if(transfers.Any(t=>t.ModUid==uid&&t.FileId==fileId&&t.Status is "queued" or "link" or "active")){Notice(L("Этот файл уже в очереди."));return;}
+  if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=queueLimit){Notice(L("Очередь уже заполнена. Дождись окончания или отмени одну загрузку."));return;}
   transfers.RemoveAll(x=>x.Status=="authorization"&&x.Name==file.name);
   var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId};
   transfers.Insert(0,job);
@@ -144,8 +144,8 @@ sealed partial class Deck {
    var source=await GetOfficialLink(mod,fileId,link,cancel);
    using var response=await OpenCdn(source.Uri,cancel);
    await DownloadFromCdnResponse(response,source.Uri,file,job,cancel);
-  }catch(OperationCanceledException){job.Status="cancelled";job.Message="Загрузка остановлена.";}
-  catch(Exception e){job.Status="error";job.Message=e is HttpRequestException?"Не удалось связаться с Nexus Mods.":e is IOException?"Не удалось сохранить файл полностью. Проверь диск и повтори.":e.Message;}
+  }catch(OperationCanceledException){job.Status="cancelled";job.Message=L("Загрузка остановлена.");}
+  catch(Exception e){job.Status="error";job.Message=e is HttpRequestException?L("Не удалось связаться с Nexus Mods."):e is IOException?L("Не удалось сохранить файл полностью. Проверь диск и повтори."):e.Message;}
   finally{
    if(entered)oneTransfer.Release();
    job.CompletedAt=DateTimeOffset.UtcNow;

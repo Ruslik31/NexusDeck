@@ -54,12 +54,15 @@ sealed partial class Deck {
   DwmSetWindowAttribute(Handle,DwmBorderColor,in systemDefault,sizeof(int));
  }
 
+ string nativeSection="library";
+ void RefreshNativeSectionTitle()=>SetSectionTitle(nativeSection);
+
  void SetSectionTitle(string section){
   string? label=section switch{
-   "library"=>"Библиотека","updates"=>"Обновления","stars"=>"Избранное",
-   "tracked"=>"Отслеживаемые","unknown"=>"Без данных","current"=>"Без обновлений",
-   "catalog"=>"Каталог","history"=>"История просмотров",_=>null
+   "library"=>L("Библиотека"),"updates"=>L("Обновления"),"stars"=>L("Избранное"),
+   "tracked"=>L("Отслеживаемые"),"unknown"=>L("Без данных"),"current"=>L("Без обновлений"),
+   "catalog"=>L("Каталог"),"history"=>L("История просмотров"),_=>null
   };
-  if(label!=null)Text="Nexus Deck · "+label;
+  if(label is not null){nativeSection=section;Text="Nexus Deck · "+label;}
  }
 }

@@ -82,7 +82,7 @@ sealed partial class Deck {
     }
     continue;
    }
-   var name=string.IsNullOrWhiteSpace(row.name)?"Мод "+row.uid:row.name[..Math.Min(row.name.Length,180)];
+   var name=string.IsNullOrWhiteSpace(row.name)?L("Мод {0}",row.uid):row.name[..Math.Min(row.name.Length,180)];
    var hasUpdate=DateTimeOffset.TryParse(row.updated,out var reportedUpdated);
    positions[row.uid!]=library.Count;
    library.Add(new Entry(row.uid!,name,row.game,Math.Max(0,row.modId),downloaded:hasDownload?row.downloaded:null,updated:hasUpdate?row.updated:null,changed:hasDownload&&hasUpdate?reportedUpdated>downloaded:null));added++;changed++;
