@@ -126,7 +126,7 @@ function settings(){ fileView=null;
  const a=el('div','row'),b=el('div','row');
  a.append(btn('Открыть доступ API ↗','secondary',()=>send('keypage')),btn('Подключить ключ','primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
  b.append(btn('Показать демо','secondary',()=>{$('dialog').close();send('demo');}),btn('Моя библиотека','secondary',()=>{$('dialog').close();send('showlibrary');}),btn('Отключить и очистить','secondary',()=>{$('dialog').close();send('disconnect');}));
- modal([el('div','caption','НАСТРОЙКИ'),el('h2','',state.connected?'Аккаунт: '+state.user:'Подключение Nexus Mods'),el('p','','В истории ты входишь на самом сайте Nexus Mods. Для точных статусов обновлений подключи личный API-ключ того же аккаунта. Windows зашифрует ключ для текущего пользователя.'),key,a,el('p','','Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.'),b]);
+ modal([el('div','caption','НАСТРОЙКИ'),el('h2','',state.connected?'Аккаунт: '+state.user:'Подключение Nexus Mods'),el('p','','В истории ты входишь на самом сайте Nexus Mods. Для точных статусов обновлений подключи личный API-ключ того же аккаунта. Windows зашифрует ключ для текущего пользователя.'),key,a,el('p','','Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.'),b,el('h3','','Внешний вид'),deckLayoutSettings(),el('p','','Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0.')]);
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
 $('account').onclick=$('settings').onclick=settings;

@@ -397,7 +397,7 @@ function showCatalogDetails(c,tab='desc'){
  const quick=btn('↓ Последняя версия','primary mod-quick',()=>downloadLatestFromSheet());
  quick.title='Скачать последний основной файл в фоне';
  footer.append(btn('Страница Nexus ↗','secondary',()=>send('open',c.mod.uid,nexusReaderTabs[modSheet?.tab]?.[0]||(modSheet?.tab==='images'?'images':modSheet?.tab==='files'?'files':''))),status,quick);
- sheet.append(head,tabs,pane,footer);
+ sheet.append(head,tabs,pane,footer,...modResizeHandles());
  modSheet={c,tab:'',detail:null,files:null,filesPending:false,filesError:false,filesId:'',latestId:'',tabs,pane,quick,status,head};
  modal([sheet]);switchModTab(tab);
  catSend('catalogDetails',{value:c.mod.uid,tab:String(++detailRequest)});

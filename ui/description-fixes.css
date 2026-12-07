@@ -1,0 +1,14 @@
+.cat-text hr {
+ border:0;
+ border-block-start:1px solid #49545d;
+ margin:1em 0;
+}
+.cat-text details > summary {
+ color:#f2d8ca;
+ cursor:pointer;
+ font-weight:650;
+ padding:.15em 0;
+}
+.cat-text details[open] > summary{margin-block-end:.5em}
+.cat-text img,.cat-text video,.cat-text figure{max-inline-size:100%}
+.cat-text pre{max-inline-size:100%;overflow:auto}

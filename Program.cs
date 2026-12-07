@@ -43,7 +43,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>()); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -64,7 +64,7 @@ sealed partial class Deck : Form {
   }
   var env=await CoreWebView2Environment.CreateAsync(null,FileAt(qa?"qa-ui-"+Environment.ProcessId:"ui"));
   await main.EnsureCoreWebView2Async(env);
-  var c=main.CoreWebView2;c.Settings.AreDevToolsEnabled=qa;c.Settings.AreDefaultContextMenusEnabled=false;c.Settings.AreHostObjectsAllowed=false;
+  var c=main.CoreWebView2;c.Settings.AreDevToolsEnabled=qa;c.Settings.AreDefaultContextMenusEnabled=false;c.Settings.AreHostObjectsAllowed=false;c.Settings.IsZoomControlEnabled=false;
   c.SetVirtualHostNameToFolderMapping("nexusdeck.local",Path.Combine(AppContext.BaseDirectory,"ui"),CoreWebView2HostResourceAccessKind.Deny);
   c.NavigationStarting+=(_,e)=>{if(!e.Uri.StartsWith(AppUrl,StringComparison.Ordinal)) e.Cancel=true;};
   c.NewWindowRequested+=(_,e)=>e.Handled=true;
@@ -75,6 +75,7 @@ sealed partial class Deck : Form {
    try{
     switch(action){
     case "ready": State();break;
+    case "deckZoom": if(int.TryParse(value,out var zoom)&&zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)main.ZoomFactor=zoom/100d;break;
     case "setSection": SetSectionTitle(value);break;
     case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
@@ -162,6 +163,12 @@ sealed partial class Deck : Form {
    if(!e.IsSuccess)return;
    try{await VerifyNativeSections();}
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-native-sections.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-layout"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{await VerifyLayout();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-layout.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
    finally{Close();}
   };
   c.Navigate(AppUrl+"index.html");

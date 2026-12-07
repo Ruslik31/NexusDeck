@@ -1,0 +1,91 @@
+using System.Text.Json;
+
+sealed partial class Deck
+{
+ async Task VerifyLayout()
+ {
+  var core=main.CoreWebView2;
+  var checks=new Dictionary<string,bool>();
+  async Task<JsonElement> Js(string js)=>JsonSerializer.Deserialize<JsonElement>(await core.ExecuteScriptAsync(js));
+  async Task<bool> Is(string js)=>(await Js(js)).ValueKind==JsonValueKind.True;
+  async Task Wait(double factor)
+  {
+   for(int i=0;i<30&&Math.Abs(main.ZoomFactor-factor)>.005;i++)await Task.Delay(50);
+   await Task.Delay(120);
+  }
+  await Js("""
+   (()=>{setDeckZoom(100,false);showModFromLibrary({uid:'skyrimspecialedition:189092',modId:189092,
+    game:'skyrimspecialedition',name:'Helmet Overlays Enhanced Edition',summary:'Демонстрация изменения размеров',
+    author:'Nexus',version:'1.0'});
+    layoutPrefs.modWidth=720;layoutPrefs.modHeight=460;layoutPrefs.scaleModWindow=false;updateModWindow();})()
+   """);
+  await Wait(1);
+  var b=await Js("document.getElementById('dialog').getBoundingClientRect().toJSON()");
+  await Js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'+',code:'Equal',ctrlKey:true,cancelable:true}));");
+  await Wait(1.1);
+  var z=await Js("document.getElementById('dialog').getBoundingClientRect().toJSON()");
+  checks["keyboardZoom"]=main.ZoomFactor==1.1;
+  checks["fixedWidthPhysical"]=Math.Abs(z.GetProperty("width").GetDouble()*1.1-b.GetProperty("width").GetDouble())<4;
+  checks["fixedHeightPhysical"]=Math.Abs(z.GetProperty("height").GetDouble()*1.1-b.GetProperty("height").GetDouble())<4;
+  checks["visibleTip"]=await Is("document.querySelector('#zoom-tip').matches(':popover-open')&&document.querySelector('#zoom-tip output').value==='110%'");
+  await Js("document.querySelector('#zoom-tip button').click()");
+  await Wait(1);
+  checks["buttonReset"]=main.ZoomFactor==1&&await Is("document.querySelector('#zoom-tip output').value==='100%'");
+  await Js("hideZoomTip();");
+  var edge=await Js("document.querySelector('.mod-resize-se').getBoundingClientRect().toJSON()");
+  async Task Mouse(string type,double x,double y,int down)
+  {
+   await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",JsonSerializer.Serialize(new{type,x,y,button="left",buttons=down,clickCount=1}));
+  }
+  var x=edge.GetProperty("left").GetDouble()+6;var y=edge.GetProperty("top").GetDouble()+6;
+  await Mouse("mousePressed",x,y,1);
+  await Mouse("mouseMoved",x+44,y+33,1);
+  await Mouse("mouseReleased",x+44,y+33,0);
+  checks["pointerResize"]=await Is("layoutPrefs.modWidth>740 && layoutPrefs.modHeight>490");
+  checks["sizeRemembered"]=await Is("JSON.parse(localStorage.getItem('deckViewPreferences')).modWidth===layoutPrefs.modWidth");
+  await Js("document.querySelector('.mod-resize-se').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));");
+  checks["keyboardResize"]=await Is("layoutPrefs.modWidth<809 && layoutPrefs.modWidth>735");
+  await Js("document.getElementById('dialog').close();settings();document.querySelector('.layout-setting input').click();");
+  checks["scaleToggle"]=await Is("layoutPrefs.scaleModWindow===true");
+  await Js("""
+   (()=>{document.getElementById('dialog').close();showModFromLibrary({uid:'skyrimspecialedition:189092',modId:189092,
+    game:'skyrimspecialedition',name:'Helmet Overlays Enhanced Edition',author:'Nexus',version:'1.0'});
+    layoutPrefs.modWidth=720;layoutPrefs.modHeight=460;updateModWindow();
+    window.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,ctrlKey:true,cancelable:true}));})()
+   """);
+  await Wait(1.1);
+  z=await Js("document.getElementById('dialog').getBoundingClientRect().toJSON()");
+  checks["wheelZoom"]=main.ZoomFactor==1.1;
+  checks["scaledWidth"]=Math.Abs(z.GetProperty("width").GetDouble()-720)<4;
+  checks["scaledHeight"]=Math.Abs(z.GetProperty("height").GetDouble()-460)<4;
+  await Js("setDeckZoom(160,false);");
+  Size=new(860,610);
+  await Wait(1.6);
+  checks["fitsAtMaximum"]=await Is("""
+   (()=>{const d=document.getElementById('dialog').getBoundingClientRect();
+   const p=document.querySelector('.mod-tab-panel').getBoundingClientRect();
+   return d.left>=0 && d.right<=innerWidth+1&&d.top>=0&&d.bottom<=innerHeight+1&&p.height>=65;})()
+   """);
+  await Js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'0',code:'Digit0',ctrlKey:true,cancelable:true}));");
+  await Wait(1);
+  checks["keyboardReset"]=main.ZoomFactor==1;
+  await Js("""
+   (()=>{document.getElementById('dialog').close();hideZoomTip();selectView('catalog',true);
+    catRows=Array.from({length:6},(_,i)=>({mod:{uid:String(1000+i),name:'Тестовый мод '+i,game:'skyrimspecialedition',
+    modId:i+1,author:'Nexus',version:'1.0',summary:i%2?'Несколько строк в описании для проверки одинакового расположения кнопок.':'Краткое описание.'},
+    gameName:'Skyrim',tags:i%2?['Gameplay','Новый контент','Проверка оформления тегов']:[],downloads:120}));
+    catHasError=false;catBusy=false;drawCatalog();})()
+   """);
+  Size=new(1220,820);
+  await Js("setDeckZoom(125,false);");
+  await Wait(1.25);
+  checks["cardButtonsAligned"]=await Is("""
+   (()=>{const groups=new Map();
+    for(const c of document.querySelectorAll('#catCards .cat-card')){const row=c.getBoundingClientRect().top;
+     if(!groups.has(row))groups.set(row,[]);groups.get(row).push(c.querySelector('.cat-actions').getBoundingClientRect().bottom);}
+    return Array.from(groups.values()).some(a=>a.length>1)&&Array.from(groups.values()).every(a=>Math.max(...a)-Math.min(...a)<1.1);})()
+   """);
+  checks["pageFitsAt125"]=await Is("document.documentElement.scrollWidth<=window.innerWidth+1");
+  File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-layout.json"),JsonSerializer.Serialize(checks));
+ }
+}

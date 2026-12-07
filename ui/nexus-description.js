@@ -7,7 +7,7 @@ const NexusDescription=(()=>{
   quote:'blockquote',code:'pre',table:'table',tr:'tr',td:'td',th:'th',
   spoiler:'nd-spoiler',list:'ul',ol:'ol',ul:'ul',li:'li',center:'nd-center',
   left:'nd-left',right:'nd-right',size:'nd-size',color:'nd-color',url:'nd-link',
-  img:'nd-image',youtube:'nd-youtube',hr:'hr',br:'br',font:'span'
+  img:'nd-image',youtube:'nd-youtube',line:'hr',hr:'hr',br:'br',font:'span'
  }));
  const safe=new Set('a strong b em i u s del strike span div section p br hr ul ol li dl dt dd h1 h2 h3 h4 h5 h6 blockquote pre code kbd table thead tbody tfoot tr td th img details summary sub sup small mark figure figcaption'.split(' '));
  const banned=new Set('script style iframe frame frameset object embed svg math video audio source track link base meta input select textarea button form template noscript'.split(' '));
