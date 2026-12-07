@@ -65,7 +65,10 @@ function drawCatalogDetails(c,d){
  const row=el('div','row');row.append(btn('↓ Выбрать файл','primary',()=>{catDetailCard=null;showFiles(m);}),btn('Страница Nexus ↗','secondary',()=>send('open',m.uid)),btn('Изменения ↗','secondary',()=>send('open',m.uid,'logs')));
  const nodes=[el('div','caption',c.gameName+' · '+c.category),el('h2','',m.name),el('p','',m.summary),el('p','',[m.author,m.version?'v'+m.version:'',formatDate(m.updated),'Загрузки: '+catNum.format(c.downloads)].filter(Boolean).join(' · ')),row];
  if(d?.description){
-  const details=el('details','cat-description');details.append(el('summary','','Полное описание'),el('div','cat-text',d.description.replace(/\[\/?[a-z][^\]\n]{0,300}\]/gi,'')));nodes.push(details);
+
+  const details=el('details','cat-description');details.open=true;
+  const body=el('div','cat-text');body.append(NexusDescription.render(d.description,url=>send('openDescriptionLink',url)));
+  details.append(el('summary','','Полное описание'),body);nodes.push(details);
  }
  if(d?.requirements?.length){const req=el('ul','cat-requirements');for(const r of d.requirements)if(r.name)req.append(el('li','',r.name));if(req.children.length)nodes.push(el('h3','','Зависимости на Nexus'),req);}
  if(!d)nodes.push(el('p','','Загружаю описание и зависимости…'));
@@ -139,6 +142,21 @@ window.qaCatalog=async()=>{
   selectView('stars',true);
   result.stars=!!Array.from($('cards').querySelectorAll('.name')).find(b=>b.textContent==='SkyUI');
   selectView('catalog',true);
+  $('catQuery').value='3D HUD Quests Markers';$('catCategory').value='';$('catSort').value='relevance';loadCatalog();
+  result.exactMod=await wait(()=>!catBusy&&!catHasError&&catRows.some(x=>x.mod.modId===202257));
+  if(result.exactMod){
+   showCatalogDetails(catRows.find(x=>x.mod.modId===202257));
+   result.formattedDescription=await wait(()=>!!$('modal').querySelector('.cat-text li'));
+   const desc=$('modal').querySelector('.cat-text');
+   result.realBreaks=!!desc?.querySelector('br');result.realLists=(desc?.querySelectorAll('li').length||0)>=15;
+   result.realEmphasis=!!desc?.querySelector('strong')&&!!desc?.querySelector('.nd-size-4');
+   result.realLinks=!!desc?.querySelector('a[href^="https://www.nexusmods.com/"]');
+   result.noRawMarkup=!!desc&&!/<br|\[\/?\*]/i.test(desc.textContent);
+  }
+  const fixture=el('div');
+  fixture.append(NexusDescription.render('<p id="untrusted">[b]bold[/b] [i]italic[/i] [url=file:///nowhere]blocked address[/url]<br><a href="/skyrimspecialedition/mods/202257">relative</a></p>[list=1][*]One[*]Two[/list][spoiler=More]Details[/spoiler]<form><input></form><iframe src="about:blank"></iframe>',()=>{}));
+  result.mixed=!!fixture.querySelector('p>strong')&&!!fixture.querySelector('p>em')&&fixture.querySelectorAll('ol>li').length===2&&!!fixture.querySelector('details>summary');
+  result.allowlist=fixture.querySelectorAll('a').length===1&&!fixture.querySelector('[id],form,input,iframe')&&fixture.querySelector('a').hostname==='www.nexusmods.com';
  }catch(e){result.error=String(e);}
  window.qaCatalogResult=result;
 };

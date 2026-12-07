@@ -70,6 +70,9 @@ sealed partial class Deck : Form {
     case "catalogGames": await CatalogGames(p);break;
     case "catalogCategories": await CatalogCategories(p);break;
     case "catalogDetails": await CatalogDetails(p);break;
+    case "openDescriptionLink":
+     if(value.Length<=2100&&Uri.TryCreate(value,UriKind.Absolute,out var link)&&link.Scheme is "https" or "http"&&link.HostNameType==UriHostNameType.Dns&&link.Host.Contains('.')&&!link.Host.EndsWith(".local",StringComparison.OrdinalIgnoreCase)&&link.UserInfo.Length==0)Open(link.AbsoluteUri);
+     break;
     case "history": await History();break;
     case "keypage": Open(KeysUrl);break;
     case "savekey": await SetKey(value);break;
@@ -131,7 +134,6 @@ sealed partial class Deck : Form {
      var report=await c.ExecuteScriptAsync("window.qaCatalogResult || null");
      if(report!="null"){
       File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog.json"),report);
-      await c.ExecuteScriptAsync("if(document.getElementById('dialog').open)document.getElementById('dialog').close()");
       using(var fs=File.Create(Path.Combine(AppContext.BaseDirectory,"catalog-preview.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
       Close();return;
      }

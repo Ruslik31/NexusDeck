@@ -105,7 +105,7 @@ sealed partial class Deck {
    var result=await CatalogQuery(q,new{modId=card.mod.modId.ToString(),gameId=card.gameId},"mod",work.Token);
    work.Token.ThrowIfCancellationRequested();
    var requirements=ArrayOf(Child(Child(Child(result,"modRequirements"),"nexusRequirements"),"nodes")).Take(100).Select(x=>new{name=S(x,"modName")});
-   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",36000),requirements});
+   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",160000),requirements});
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}
   catch{Send(new{type="catalogDetails",id,uid,error=true});}
   finally{if(ReferenceEquals(work,catalogDetails))catalogDetails=null;}
