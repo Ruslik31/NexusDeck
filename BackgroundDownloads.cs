@@ -16,6 +16,8 @@ sealed partial class Deck {
   public int FileId{get;init;}
   public string Name{get;}=name;
   public string Version{get;}=version;
+  public DateTimeOffset QueuedAt{get;}=DateTimeOffset.UtcNow;
+  public DateTimeOffset? CompletedAt{get;set;}
   public string Status{get;set;}="queued";
   public string Message{get;set;}="";
   public long Expected{get;set;}
@@ -41,7 +43,7 @@ sealed partial class Deck {
   var dir=string.IsNullOrWhiteSpace(raw)?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"):Environment.ExpandEnvironmentVariables(raw);
   return Path.Combine(dir,"NexusDeck Mods");
  }
- void BroadcastDownloads()=>Send(new {type="transfers",rows=transfers.Select(x=>new {x.Id,x.Name,x.Version,x.Status,x.Message,x.Expected,x.Loaded}).ToArray()});
+ void BroadcastDownloads()=>Send(new {type="transfers",rows=transfers.Select(x=>new {x.Id,x.Name,x.Version,x.Status,x.Message,x.Expected,x.Loaded,x.QueuedAt,x.CompletedAt}).ToArray()});
  void CancelTransfer(string id)=>transfers.FirstOrDefault(x=>x.Id==id&&x.Status is ("queued" or "link" or "active"))?.Cancel.Cancel();
  void OpenTransfersFolder(){var path=TargetFolder();Directory.CreateDirectory(path);Open(path);}
  static string SafeArchiveName(string raw,string fallback){
@@ -111,7 +113,7 @@ sealed partial class Deck {
    if(part!=null)try{File.Delete(part);}catch{}
   }
  }
- async Task StartBackground(string uid,int fileId,string rawLink){
+ async Task StartBackground(string uid,int fileId,string rawLink,int queueLimit=8){
   if(nativeTesting){Send(new{type="nativeQa",uid,fileId,linkRequired=rawLink==""});return;}
   if(key.Length==0){Notice("Для скачивания подключи API-ключ в настройках.");return;}
   var mod=FindMod(uid);
@@ -123,10 +125,12 @@ sealed partial class Deck {
    Send(new{type="nxmRequired",uid,fileId,message="Нужна действующая NXM-ссылка именно на выбранный файл. Проверь игру и версию."});return;
   }
   if(transfers.Any(t=>t.ModUid==uid&&t.FileId==fileId&&t.Status is "queued" or "link" or "active")){Notice("Этот файл уже в очереди.");return;}
-  if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=8){Notice("Очередь уже заполнена. Дождись окончания или отмени одну загрузку.");return;}
+  if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=queueLimit){Notice("Очередь уже заполнена. Дождись окончания или отмени одну загрузку.");return;}
   transfers.RemoveAll(x=>x.Status=="authorization"&&x.Name==file.name);
   var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId};
-  transfers.Insert(0,job);if(transfers.Count>50)transfers.RemoveRange(50,transfers.Count-50);BroadcastDownloads();
+  transfers.Insert(0,job);
+  if(transfers.Count>50){int prior=transfers.FindLastIndex(t=>!QueueActive(t));if(prior>=0)transfers.RemoveAt(prior);}
+  BroadcastDownloads();
   bool entered=false;
   try{
    await oneTransfer.WaitAsync(job.Cancel.Token);entered=true;job.Cancel.CancelAfter(TimeSpan.FromHours(12));var cancel=job.Cancel.Token;
@@ -144,6 +148,7 @@ sealed partial class Deck {
   catch(Exception e){job.Status="error";job.Message=e is HttpRequestException?"Не удалось связаться с Nexus Mods.":e is IOException?"Не удалось сохранить файл полностью. Проверь диск и повтори.":e.Message;}
   finally{
    if(entered)oneTransfer.Release();
+   job.CompletedAt=DateTimeOffset.UtcNow;
    if(job.Status=="complete")RecordCatalogReceipt(mod,file);
    job.Cancel.Dispose();BroadcastDownloads();
   }

@@ -9,7 +9,26 @@ const label=g=>Object.hasOwn(games,g)?games[g]:String(g||'').replace(/[-_]+/g,' 
 const send=(action,value='',tab='')=>window.chrome?.webview?.postMessage({action,value,tab});
 function el(tag,css,txt){const node=document.createElement(tag);if(css)node.className=css;if(txt!==undefined)node.textContent=txt;return node;}
 function btn(txt,css,cb){const b=el('button',css,txt);b.onclick=cb;return b;}
-function formatDate(s){if(!s)return '—';const date=new Date(s);return isNaN(+date)?'—':date.toLocaleDateString('ru-RU',{year:'numeric',month:'short',day:'numeric'});}
+const deckDateOptions={year:'numeric',month:'short',day:'numeric'};
+const deckDateOnly=new Intl.DateTimeFormat('ru-RU',{...deckDateOptions,timeZone:'UTC'});
+const deckDateAndTime=new Intl.DateTimeFormat('ru-RU',{...deckDateOptions,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function formatDate(raw,fallback='—'){
+ const value=typeof raw==='string'?raw.trim():raw;
+ let date,precise=false;
+ if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
+  date=new Date(value+'T00:00:00Z');
+  if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==value)return fallback;
+ }else if(typeof value==='number'||typeof value==='string'&&/^-?\d{9,15}$/.test(value)){
+  const epoch=Number(value);
+  if(!Number.isSafeInteger(epoch)||epoch<=0)return fallback;
+  date=new Date(epoch<1e11?epoch*1000:epoch);precise=true;
+ }else if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)){
+  const start=value.slice(0,10),day=new Date(start+'T00:00:00Z');
+  if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==start)return fallback;
+  date=new Date(value.replace(' ','T'));precise=true;
+ }else return fallback;
+ return Number.isFinite(+date)?(precise?deckDateAndTime:deckDateOnly).format(date):fallback;
+}
 function status(m){return m.changed===true?['Есть обновление','yes']:m.changed===false?['Актуально','no']:['Не проверено',''];}
 function selectView(v,reset=false){view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
@@ -144,6 +163,7 @@ function card(m){
  box.dataset.uid=m.uid;const body=el('div','body');const name=btn(m.name,'name',()=>details(m));name.title=m.name;
  body.append(name,el('div','by',m.author?'Автор: '+m.author:'Nexus Mods'));
  const [txt,css]=status(m), meta=el('div','meta');meta.append(el('span','tag '+css,txt),el('span','',m.downloaded?formatDate(m.downloaded):m.version?'v'+m.version:''));body.append(view==='tracked'?catalogBadge({mod:m}):meta);
+ if(m.updated)body.append(el('small','cat-updated','Обновлён '+formatDate(m.updated)));
  box.append(artwork(m),fav,body);return box;
 }
 function modal(nodes){if(typeof clearInlineNexus==='function')clearInlineNexus();$('modal').replaceChildren(...nodes);if(!$('dialog').open)$('dialog').showModal();}
@@ -213,10 +233,11 @@ function renderFilePicker(model){
  browser.value=model.preferFirefox&&model.hasFirefox?'firefox':'default';
  browser.onchange=()=>send('chooseBrowser',browser.value);
  const drawMeta=()=>{const f=model.files.find(f=>String(f.id)===list.value);meta.textContent=f?
-  [f.id===model.defaultId&&f.category==='MAIN'?'Последний основной файл':categories.find(c=>c[0]===f.category)?.[1],f.date?formatDate(f.date*1000):'',displayBytes(f.bytes)].filter(Boolean).join(' · '):'';};
+  [f.id===model.defaultId&&f.category==='MAIN'?'Последний основной файл':categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes)].filter(Boolean).join(' · '):'';};
  list.onchange=drawMeta;drawMeta();
  const download=btn('Скачать в фоне','primary',()=>{
   if (!list.value)return;
+  if(!window.qaFileMode){void DeckDependencies.prompt(model.uid,Number(list.value));return;}
   window.chrome.webview.postMessage({action:(window.qaFileMode&&!window.qaNative)?'download':'nativeDownload',value:model.uid,tab:list.value,browser:browser.value});if(!window.qaFileMode)openDownloads();
  });
  download.id='download-selected';
@@ -264,6 +285,7 @@ function drawDownloads(){
  for(const d of downloads){
   const item=el('div','transfer');const head=el('div','transfer-head');head.append(el('b','',d.name+(d.version?' · '+d.version:'')),el('span','tag',labels[d.status]||d.status));item.append(head);
   if(d.status==='active'){const bar=el('progress');if(d.expected){bar.max=d.expected;bar.value=d.loaded;}item.append(bar,el('small','',displayBytes(d.loaded)+(d.expected?' из '+displayBytes(d.expected):'')));}
+  if(d.queuedAt)item.append(el('small','',d.completedAt?'Завершено '+formatDate(d.completedAt):'Добавлено '+formatDate(d.queuedAt)));
   if(d.message)item.append(el('p','transfer-info',d.message));
   if(['queued','link','active'].includes(d.status))item.append(btn('Отменить','secondary',()=>send('cancelDownload',d.id)));
   node.append(item);

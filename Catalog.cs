@@ -117,10 +117,10 @@ sealed partial class Deck {
    var gameId=catalogCards.GetValueOrDefault(uid)?.gameId;
    if(string.IsNullOrEmpty(gameId))gameId=await ResolveGameId(mod,work.Token);
    if(string.IsNullOrEmpty(gameId))throw new InvalidOperationException();
-   const string q="query DeckDetails($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){description pictureUrl tags{name retired} modRequirements{nexusRequirements{nodes{modName modId gameId externalRequirement url}}}}}";
+   var q="query DeckDetails($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){description pictureUrl tags{name retired} "+RequirementFields+"}}";
    var result=await CatalogQuery(q,new{modId=mod.modId.ToString(),gameId},"mod",work.Token);
    work.Token.ThrowIfCancellationRequested();
-   var requirements=ArrayOf(Child(Child(Child(result,"modRequirements"),"nexusRequirements"),"nodes")).Take(100).Select(x=>new{name=S(x,"modName"),url=S(x,"url")});
+   var requirements=ParseRequirements(Child(result,"modRequirements"),mod.game,gameId);
    Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",160000),requirements,tags=CatalogTags(result),picture=S(result,"pictureUrl"),mark=MarkFor(mod)});
    await ReadViewerMarks([uid],work.Token);
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}

@@ -43,7 +43,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -87,6 +87,9 @@ sealed partial class Deck : Form {
     case "trackedMods": await SendTrackedMods(value,S(p,"tab")=="refresh");break;
     case "catalogCategories": await CatalogCategories(p);break;
     case "catalogDetails": await CatalogDetails(p);break;
+    case "dependencyPlan": await DependencyPlan(p);break;
+    case "dependencyFetch": await DependencyFetch(p);break;
+    case "resolveDeckLink": await ResolveDeckLink(p);break;
     case "loadNexusSection": await LoadNexusSection(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
     case "downloadLatest": await DownloadLatestCatalog(value,S(p,"tab"));break;
@@ -100,7 +103,10 @@ sealed partial class Deck : Form {
     case "demo": demo=true;State();break;
     case "showlibrary":demo=false;State();break;
     case "star":ToggleStar(value,qa);break;
-    case "open":var m=FindMod(value);if(m!=null&&m.modId>0&&ValidGame(m.game))Open($"https://www.nexusmods.com/{m.game}/mods/{m.modId}"+(S(p,"tab")=="files"?"?tab=files":NexusReaderRoutes.IsTab(S(p,"tab"))?"?tab="+S(p,"tab"):""));break;
+    case "open":var m=FindMod(value);if(m!=null&&m.modId>0&&ValidGame(m.game)){
+     var tab=S(p,"tab");var url=$"https://www.nexusmods.com/{m.game}/mods/{m.modId}"+(tab is "files" or "requirements"||NexusReaderRoutes.IsTab(tab)?"?tab="+tab:"");
+     Send(new{type="deckLinkOffer",url});
+    }break;
     case "files":
      var fileMod=FindMod(value);
      if(fileMod!=null){
@@ -208,6 +214,12 @@ sealed partial class Deck : Form {
    if(!e.IsSuccess)return;
    try{await VerifyLongTranslation();}
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-translation-long.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{if(args.Contains("--qa-deck-links"))await VerifyDeckLinks();else await VerifyDependencies();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,args.Contains("--qa-deck-links")?"qa-deck-links.json":"qa-dependencies.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
    finally{Close();}
   };
   c.Navigate(AppUrl+"index.html");

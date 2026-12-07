@@ -1,0 +1,8 @@
+.deck-link-shade{position:absolute;inset:0;display:grid;place-items:center;z-index:21;padding:12px;background:#101316cb;overflow:auto}
+dialog:not(:has(.mod-sheet)) > #modal > .deck-link-shade{position:relative;margin:-18px;padding:24px;min-height:180px}
+.deck-link-panel{width:min(100%,520px);padding:17px;border-radius:12px;border:1px solid #49515a;background:#202529;color:#f0edea;box-shadow:0 12px 35px #0e1013;min-width:0}
+.deck-link-title{margin:0 0 8px;font-size:17px}
+.deck-link-address{font-family:Consolas,monospace;font-size:12px;color:#b9c3ca;margin:0 0 12px;overflow-wrap:anywhere;max-height:70px;overflow:auto}
+.deck-link-state{font-size:13px;margin:0 0 11px;color:#c5cace}
+.deck-link-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+dialog.nd-dep-dialog>.deck-link-shade{position:fixed}

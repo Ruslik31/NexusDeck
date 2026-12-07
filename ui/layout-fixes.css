@@ -78,3 +78,5 @@ dialog .layout-setting input{width:auto;accent-color:var(--hot);margin:0}
 .toolbar .search:focus-within{border-color:var(--hot)}
 .toolbar .search input:focus-visible{outline:none}
 .sync-settings{display:grid;gap:6px;margin-block:8px 16px}.sync-toggle{display:flex;align-items:center;gap:8px}.sync-toggle input{width:auto;margin:0;accent-color:var(--hot)}.sync-hint{margin-left:24px;color:var(--muted);font-size:.82rem}
+
+.cat-updated{display:block;color:var(--muted);font-size:.77rem;margin:.5rem 0 .25rem}

@@ -181,8 +181,7 @@ function renderViewingHistory(){
   const name=btn(row.mod.name,'name',()=>openViewedMod(row));name.title=row.mod.name;name.dataset.viewHistoryKey=row.key;
   if(name.dataset.viewHistoryKey===focusKey)focusButton=name;
   body.append(name,el('div','view-history-context',[row.gameName||label(row.mod.game),row.mod.author].filter(Boolean).join(' · ')));
-  const dt=new Date(row.openedAt);
-  const time=el('time','',dt.toLocaleString('ru-RU',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+  const time=el('time','',formatDate(row.openedAt));
   time.dateTime=row.openedAt;
   const opened=el('div','view-history-opened');opened.append(el('small','','Последний просмотр'),time);
   const status=el('span','tag status-'+mark.kind,viewingStatusLabels[mark.kind]);

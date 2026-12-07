@@ -139,5 +139,5 @@ function renderNativeSection(state,data){
   pager.append(prev,el('span','nd-page',page+' / '+data.pages),next);root.append(pager);
  }
 }
-function sectionDate(raw){if(!raw)return '';const d=new Date(raw);if(Number.isNaN(+d))return raw;return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});}
+function sectionDate(raw){return raw?formatDate(raw,raw):'';}
 function bugLabel(raw){return {'New issue':'Новый','Not a bug':'Не баг','Fixed':'Исправлен','Being looked at':'На проверке','Known issue':'Известен','Duplicate':'Дубликат'}[raw]||raw;}
