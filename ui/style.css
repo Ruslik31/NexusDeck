@@ -127,3 +127,11 @@ body.library-list .hero p{margin:8px 0 11px}body.library-list .hero-art{display:
 .catalog-tag-chip:hover{color:var(--hot);border-color:#ae704a}
 .mod-tab-panel>.secondary{margin-left:7px}
 @media(max-width:1050px){.catalog-filters{grid-template-columns:1fr 1fr 1fr}}
+.mod-tab-panel.has-inline-nexus{display:flex;flex-direction:column;overflow:hidden;padding:0 12px 10px;gap:6px}
+.inline-nexus-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:4px 4px 0}
+.inline-nexus-status{color:var(--muted);font-size:12px}
+.inline-nexus-toolbar .secondary{padding:4px 9px;min-height:28px}
+.inline-nexus-slot{flex:1;min-height:0;background:#161618;border-radius:4px}
+.has-inline-nexus>.mod-gallery{display:flex;max-height:70px;overflow-x:auto;flex-shrink:0;padding:4px 0;gap:5px}
+.has-inline-nexus>.mod-gallery .media-tile{width:90px;min-width:90px;height:53px;min-height:0;aspect-ratio:auto}
+.has-inline-nexus>.mod-gallery img{height:100%;object-fit:cover}

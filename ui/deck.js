@@ -115,7 +115,7 @@ function card(m){
  const [txt,css]=status(m), meta=el('div','meta');meta.append(el('span','tag '+css,txt),el('span','',m.version?'v'+m.version:m.downloaded?formatDate(m.downloaded):''));body.append(meta);
  box.append(artwork(m),fav,body);return box;
 }
-function modal(nodes){$('modal').replaceChildren(...nodes);if(!$('dialog').open)$('dialog').showModal();}
+function modal(nodes){if(typeof clearInlineNexus==='function')clearInlineNexus();$('modal').replaceChildren(...nodes);if(!$('dialog').open)$('dialog').showModal();}
 function details(m){ if(m.modId&&typeof showModFromLibrary==="function"){showModFromLibrary(m);return;} fileView=null;
  const [txt,css]=status(m), row=el('div','row');row.append(el('span','tag '+css,txt));
  if(m.modId){row.append(btn('Страница Nexus ↗','primary',()=>send('open',m.uid)),btn('Скачать','primary',()=>showFiles(m)),btn('Изменения ↗','secondary',()=>send('open',m.uid,'logs')));}

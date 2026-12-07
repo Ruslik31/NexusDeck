@@ -332,7 +332,38 @@ function acceptCatalogQuick(d){
  if(d.choose&&view==='catalog'&&!$('dialog').open)showCatalogDetails(job.c,'files');
 }
 const nexusReaderTabs={activity:['logs','Журнал активности'],posts:['posts','Обсуждения'],bugs:['bugs','Баги'],videos:['videos','Видео'],docs:['docs','Документация'],articles:['articles','Статьи'],forum:['forum','Форум'],stats:['stats','Статистика']};
-function readNexusTab(mod,tab){send('openNexusReader',mod.uid,tab);}
+let inlineSerial=0,inlineSite=null,lastInlineLayout='';
+function clearInlineNexus(){
+ if(!inlineSite)return;
+ inlineSite.observer.disconnect();inlineSite=null;lastInlineLayout='';
+ send('hideNexusReader');
+}
+function placeInlineNexus(){
+ const state=inlineSite;if(!state)return;
+ if(!$('dialog').open||!state.slot.isConnected){clearInlineNexus();return;}
+ if(galleryViewer)return;
+ const r=state.slot.getBoundingClientRect();
+ const data={action:'inlineNexusReader',uid:state.uid,tab:state.tab,value:state.id,
+  x:r.left,y:r.top,w:r.width,h:r.height,viewport:window.innerWidth};
+ const packed=JSON.stringify(data);
+ if(packed!==lastInlineLayout){lastInlineLayout=packed;window.chrome?.webview?.postMessage(data);}
+}
+function mountInlineNexus(pane,mod,tab,items=[]){
+ const tools=el('div','inline-nexus-toolbar'),status=el('span','inline-nexus-status','Загружаю раздел Nexus…');
+ status.setAttribute('role','status');
+ const slot=el('div','inline-nexus-slot');slot.setAttribute('aria-label','Раздел Nexus Mods');
+ tools.append(status,btn('Обновить','secondary',()=>{if(inlineSite?.slot!==slot)return;
+  inlineSite.id=String(++inlineSerial);slot.dataset.loaded='false';status.textContent='Загружаю раздел Nexus…';
+  placeInlineNexus();}));
+ pane.classList.add('has-inline-nexus');
+ pane.append(...items,tools,slot);
+ const observer=new ResizeObserver(placeInlineNexus);
+ inlineSite={id:String(++inlineSerial),uid:mod.uid,tab,slot,status,observer};
+ observer.observe(slot);observer.observe($('dialog'));
+ placeInlineNexus();
+}
+window.addEventListener('resize',placeInlineNexus);
+document.addEventListener('scroll',placeInlineNexus,true);
 function imageSource(raw){
  try{const u=new URL(raw);return u.protocol==='https:'&&(/(^|\.)(nexusmods\.com|nexus-cdn\.com)$/.test(u.hostname)||u.hostname==='i.imgur.com')&&!u.username&&!u.password?u.href:'';}catch{return '';}
 }
@@ -340,6 +371,7 @@ let galleryViewer=null;
 function closeGalleryViewer(){
  const g=galleryViewer;if(!g)return;
  galleryViewer=null;g.node.remove();
+ if(inlineSite?.slot.isConnected){lastInlineLayout='';placeInlineNexus();}
  if(g.anchor?.isConnected)g.anchor.focus({preventScroll:true});
 }
 function showGalleryViewer(images,index,anchor){
@@ -363,7 +395,7 @@ function showGalleryViewer(images,index,anchor){
  });
  node.addEventListener('pointerdown',e=>{if(e.target===node)closeGalleryViewer();});
  actions.append(prev,caption,next,full,exitButton);stage.append(photo);node.append(actions,stage);
- $('dialog').append(node);galleryViewer={node,anchor};show();exitButton.focus();
+ $('dialog').append(node);galleryViewer={node,anchor};send('suspendNexusReader');show();exitButton.focus();
 }
 let modSheet=null,modFilesSerial=0,modLatestSerial=0;
 const downloadMarks=new Map();
@@ -396,7 +428,7 @@ function showCatalogDetails(c,tab='desc'){
  const status=el('span','mod-quick-note');status.setAttribute('role','status');
  const quick=btn('↓ Последняя версия','primary mod-quick',()=>downloadLatestFromSheet());
  quick.title='Скачать последний основной файл в фоне';
- footer.append(btn('Страница Nexus ↗','secondary',()=>send('open',c.mod.uid)),status,quick);
+ footer.append(btn('Страница Nexus ↗','secondary',()=>send('open',c.mod.uid,nexusReaderTabs[modSheet?.tab]?.[0]||(modSheet?.tab==='images'?'images':modSheet?.tab==='files'?'files':''))),status,quick);
  sheet.append(head,tabs,pane,footer);
  modSheet={c,tab:'',detail:null,files:null,filesPending:false,filesError:false,filesId:'',latestId:'',tabs,pane,quick,status,head};
  modal([sheet]);switchModTab(tab);
@@ -407,7 +439,7 @@ function switchModTab(tab){
  if(!d)return;
  d.tab=tab;d.tabs.replaceChildren();
  for(const [key,labelText] of modTabs){
-  const tabButton=btn(labelText,'mod-tab',event=>{switchModTab(key);if(event.isTrusted&&nexusReaderTabs[key])readNexusTab(d.c.mod,nexusReaderTabs[key][0]);});
+  const tabButton=btn(labelText,'mod-tab',()=>{if(d.tab!==key)switchModTab(key);});
   tabButton.id='mod-tab-'+key;tabButton.dataset.modTab=key;tabButton.setAttribute('role','tab');
   tabButton.setAttribute('aria-controls',d.pane.id);tabButton.setAttribute('aria-selected',String(key===tab));
   tabButton.tabIndex=key===tab?0:-1;
@@ -436,7 +468,7 @@ function descriptionBlock(content){
 }
 function renderModPane(){
  const d=modSheet;if(!d)return;
- const {pane,c,tab,detail,files}=d,m=c.mod;pane.replaceChildren();
+ const {pane,c,tab,detail,files}=d,m=c.mod;clearInlineNexus();pane.classList.remove("has-inline-nexus");pane.replaceChildren();
  const website=(labelText,which)=>btn(labelText,'secondary',()=>send('open',m.uid,which));
  if(tab==='desc'){
   if(m.summary)pane.append(el('p','mod-summary',m.summary));
@@ -489,13 +521,9 @@ function renderModPane(){
    open.setAttribute('aria-label','Открыть изображение '+(index+1));
    const pic=el('img');pic.alt='';pic.loading='lazy';pic.referrerPolicy='no-referrer';pic.src=src;open.append(pic);gallery.append(open);
   }
-  pane.append(btn('Открыть галерею Nexus в Deck','primary',()=>readNexusTab(m,'images')));
-  if(gallery.children.length)pane.append(gallery);
-  else pane.append(el('p','','Локальных превью нет. Полную галерею можно открыть выше.'));
+  mountInlineNexus(pane,m,'images',gallery.children.length?[gallery]:[]);
  }else if(nexusReaderTabs[tab]){
-  const [remote,title]=nexusReaderTabs[tab];
-  pane.append(el('h3','',title),el('p','','Оригинальный раздел Nexus открывается в окне Deck. Для публикации открой страницу в браузере.'),
-   btn('Открыть в Nexus Deck','primary',()=>readNexusTab(m,remote)),website('На сайте ↗',remote));
+  mountInlineNexus(pane,m,nexusReaderTabs[tab][0]);
  }
 }
 function catalogPageCount(){return Math.max(1,Math.min(416,Math.ceil(catTotal/24)));}
@@ -545,6 +573,10 @@ $('catRetry').onclick=()=>loadCatalog(catPage);
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){modSheet=null;closeGalleryViewer();}});
 window.chrome?.webview?.addEventListener('message',e=>{
  const d=e.data;
+ if(d.type==='inlineReaderStatus'&&d.id===inlineSite?.id){
+  inlineSite.status.textContent=d.message||'Просмотр';
+  inlineSite.slot.dataset.loaded=String(d.loaded);
+ }
  if(d.type==='catalogResults'&&d.id===String(catalogRequest)){catRows=d.rows;catTotal=d.total;catPage=d.page;catBusy=catHasError=false;drawCatalog();}
  if(d.type==='catalogError'&&d.id===String(catalogRequest)){catBusy=false;catHasError=true;drawCatalog();}
  if(d.type==='catalogGames')handleGameResults(d);
@@ -561,7 +593,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(d.type==='catalogDetails'&&d.id===String(detailRequest)&&sheet?.c.mod.uid===d.uid&&$('dialog').querySelector('.mod-sheet')){
   sheet.detail=d;if(d.mark)sheet.c.mark=d.mark;
   sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
-  if(['desc','req','images'].includes(sheet.tab))renderModPane();
+  if(['desc','req'].includes(sheet.tab)||sheet.tab==='images'&&!galleryViewer)renderModPane();
  }
  if(d.type==='catalogFiles'&&sheet?.filesId===d.id&&sheet.c.mod.uid===d.uid){
   sheet.filesPending=false;sheet.filesError=!!d.error;sheet.files=d.data||null;
@@ -688,10 +720,10 @@ window.qaCatalog=async()=>{
   $('mod-tab-images')?.click();result.gallery=!!$('dialog').querySelector('.mod-gallery img');
   $('dialog').querySelector('.media-tile')?.click();
   result.galleryExpands=!!$('dialog').querySelector('.media-viewer img');closeGalleryViewer();
-  $('mod-tab-activity')?.click();result.activityViewer=!!$('dialog').querySelector('.mod-tab-panel .primary');
-  $('mod-tab-bugs')?.click();result.bugsViewer=!!$('dialog').querySelector('.mod-tab-panel .primary');
-  $('mod-tab-videos')?.click();result.videoViewer=!!$('dialog').querySelector('.mod-tab-panel .primary');
-  $('mod-tab-posts')?.click();result.posts=!!$('dialog').querySelector('.mod-tab-panel .secondary');
+  $('mod-tab-activity')?.click();result.activityViewer=!!$('dialog').querySelector('.inline-nexus-slot');
+  $('mod-tab-bugs')?.click();result.bugsViewer=!!$('dialog').querySelector('.inline-nexus-slot');
+  $('mod-tab-videos')?.click();result.videoViewer=!!$('dialog').querySelector('.inline-nexus-slot');
+  $('mod-tab-posts')?.click();result.posts=!!$('dialog').querySelector('.inline-nexus-slot');
   $('dialog').querySelector('.mod-quick')?.click();
   result.latest=await wait(()=>!!window.qaLatest&&window.qaLatest.fileId===fileModel.find(x=>x.category==='MAIN')?.id);
   $('catCards').querySelector('.catalog-quick')?.click();

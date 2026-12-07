@@ -2,34 +2,96 @@ using System.Globalization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+using System.Text.Json;
+
 sealed partial class Deck
 {
  NexusSiteReader? siteReader;
+ string? inlineReaderId;
 
- void OpenNexusReader(string uid,string tab)
+ void LayoutNexusReader(JsonElement p)
  {
+  var uid=S(p,"uid");var tab=S(p,"tab");var id=S(p,"value");
   var mod=FindMod(uid);
-  if(mod is null || mod.modId<=0 || !ValidGame(mod.game) || !NexusReaderRoutes.IsTab(tab))
+  if(mod is null || mod.modId<=0 || !ValidGame(mod.game) || !NexusReaderRoutes.IsTab(tab) ||
+     !int.TryParse(id,out int serial) || serial<=0)
   {
-   Notice("Не удалось открыть раздел Nexus Mods: не найден мод или раздел.");
+   HideNexusReader();
    return;
   }
-  if(siteReader is null || siteReader.IsDisposed)
+  var scale=p.TryGetProperty("viewport",out var width)&&width.TryGetDouble(out var cssWidth)&&cssWidth>=300&&cssWidth<10000?main.ClientSize.Width/cssWidth:main.DeviceDpi/96.0;
+  int Pixel(string k)=>p.TryGetProperty(k,out var value)&&value.TryGetDouble(out var v)&&double.IsFinite(v)&&Math.Abs(v)<10000
+   ? (int)Math.Round(v*scale):0;
+  var bounds=Rectangle.Intersect(main.ClientRectangle,new(Pixel("x"),Pixel("y"),Pixel("w"),Pixel("h")));
+  if(bounds.Width<30 || bounds.Height<30){HideNexusReader(false);return;}
+  if(siteReader is null)
   {
-   siteReader=new NexusSiteReader(FileAt("nexus-reader"),Open);
-   siteReader.HandleCreated+=(_,_)=>ApplyDarkCaption(siteReader);
-   siteReader.SelectMod(mod,tab);
-   siteReader.Show(this);
+   siteReader=new NexusSiteReader(FileAt("nexus-reader"),ReaderStatus);
+   Controls.Add(siteReader);
+   siteReader.BringToFront();
   }
-  else
+  var changed=inlineReaderId!=id;
+  inlineReaderId=id;
+  var origin=PointToClient(main.PointToScreen(bounds.Location));
+  var position=new Rectangle(origin,bounds.Size);
+  if(siteReader.Bounds!=position)siteReader.Bounds=position;
+  siteReader.Visible=true;
+  if(changed)
   {
+
    siteReader.SelectMod(mod,tab);
-   if(siteReader.WindowState==FormWindowState.Minimized)siteReader.WindowState=FormWindowState.Normal;
-   siteReader.Activate();
   }
  }
-}
+ async Task VerifyInlineReader()
+ {
+  var core=main.CoreWebView2;
+  var checks=new Dictionary<string,bool>();
 
+  foreach(var sample in new[]{new Entry("greakmemoriesofazur:1","Greak Co-op Local and Parsec","greakmemoriesofazur",1),
+   new Entry("skyrimspecialedition:17004","Immersive College of Winterhold","skyrimspecialedition",17004)})
+  {
+   library.Add(sample);
+   await core.ExecuteScriptAsync("showModFromLibrary("+JsonSerializer.Serialize(sample,json)+")");
+   var tabs=sample.modId==1?new[]{("activity","Author's activity","Mod page activity")}:
+    new[]{("posts","Comments",""),("bugs","Bug reports",""),("images","Author images","User images"),("videos","Author videos","User videos")};
+   foreach(var (tab,first,second) in tabs)
+   {
+    await core.ExecuteScriptAsync("document.getElementById('mod-tab-"+tab+"').click()");
+    bool found=false;string info="";
+    for(int i=0;i<42&&!found;i++)
+    {
+     await Task.Delay(350);
+     if(siteReader?.Visible!=true)continue;
+     var snapshot=await siteReader.QaBody();
+     info=snapshot;
+     found=snapshot.Contains(first,StringComparison.OrdinalIgnoreCase)&&snapshot.Contains(second,StringComparison.OrdinalIgnoreCase);
+    }
+    checks[tab+"Content"]=found;
+    checks[tab+"SameWindow"]=siteReader?.Parent==this&&Application.OpenForms.Count==1;
+    checks[tab+"Bounds"]=siteReader?.Bounds.Width>=400&&siteReader.Bounds.Height>=150&&ClientRectangle.Contains(siteReader.Bounds);
+    checks[tab+"SiteHeaderHidden"]=info.Replace("\\","").Contains("\"embedded\":true",StringComparison.Ordinal);
+   }
+   await core.ExecuteScriptAsync("document.getElementById('dialog').close()");
+   await Task.Delay(150);
+   checks["closed"+sample.modId]=siteReader?.Visible==false;
+  }
+  File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-inline.json"),JsonSerializer.Serialize(new{checks}));
+ }
+ void ReaderStatus(string message,bool loaded)
+ {
+  if(inlineReaderId is not string id)return;
+
+  Send(new{type="inlineReaderStatus",id,message,loaded});
+ }
+
+ void HideNexusReader(bool clear=true)
+ {
+  if(siteReader is not null)siteReader.Visible=false;
+  if(!clear)return;
+  inlineReaderId=null;
+  siteReader?.Deactivate();
+ }
+}
 static class NexusReaderRoutes
 {
  public static readonly (string Key,string Label)[] Tabs=
@@ -101,79 +163,54 @@ static class NexusReaderRoutes
  public static bool IsLogin(Uri uri)=>Secure(uri)&&uri.IdnHost is "users.nexusmods.com" or "account.nexusmods.com";
 }
 
-sealed class NexusSiteReader : Form
+sealed class NexusSiteReader : Panel
 {
  readonly WebView2 web=new(){Dock=DockStyle.Fill};
- readonly Label status=new(){AutoSize=true,Margin=new(12,8,2,6)};
- readonly FlowLayoutPanel strip=new(){Dock=DockStyle.Fill,AutoSize=true,Padding=new(8,4,8,4),WrapContents=true};
- readonly Dictionary<string,Button> tabs=new(StringComparer.Ordinal);
- readonly Action<string> openExternal;
+ readonly Action<string,bool> report;
+
  readonly string folder;
  readonly System.Windows.Forms.Timer statusTimer=new(){Interval=2200};
- Entry? current;
- string selected="description";
  Uri? section;
- Uri? fallback;
  bool ready;
+ bool initializing;
  bool permanentError;
  bool closed;
  ulong navigationId;
  int checks;
  bool checking;
+ bool loaded;
 
- public NexusSiteReader(string cacheFolder,Action<string> open)
+ public NexusSiteReader(string cacheFolder,Action<string,bool> status)
  {
-  folder=cacheFolder;openExternal=open;
-  StartPosition=FormStartPosition.CenterParent;Size=new(1130,825);MinimumSize=new(690,490);
-  ShowInTaskbar=false;BackColor=Color.FromArgb(22,22,24);ForeColor=Color.FromArgb(235,235,237);
-  web.DefaultBackgroundColor=BackColor;web.AllowExternalDrop=false;
-  var layout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Margin=new(0)};
-  layout.RowStyles.Add(new(SizeType.AutoSize));
-  layout.RowStyles.Add(new(SizeType.AutoSize));
-  layout.RowStyles.Add(new(SizeType.Percent,100));
-  var top=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,Padding=new(8,6,8,2),WrapContents=true};
-  top.Controls.Add(MakeButton("← Назад",()=>{if(ready&&web.CanGoBack)web.GoBack();}));
-  top.Controls.Add(MakeButton("Обновить",()=>{if(ready)SelectTab(selected);else if(!permanentError)Message("Подключаем просмотр Nexus Mods…");}));
-  top.Controls.Add(MakeButton("На Nexus ↗",()=>{if((fallback??section) is Uri uri)openExternal(uri.AbsoluteUri);}));
-  top.Controls.Add(status);
-  foreach(var (key,label) in NexusReaderRoutes.Tabs)
-  {
-   var button=MakeButton(label,()=>SelectTab(key));tabs.Add(key,button);strip.Controls.Add(button);
-  }
-  layout.Controls.Add(top,0,0);layout.Controls.Add(strip,0,1);layout.Controls.Add(web,0,2);Controls.Add(layout);
+  folder=cacheFolder;report=status;
+  Visible=false;BackColor=Color.FromArgb(22,22,24);
+  web.DefaultBackgroundColor=BackColor;web.AllowExternalDrop=false;web.Visible=false;
+  Controls.Add(web);
   statusTimer.Tick+=async (_,_)=>await DetectPageIssue();
-  Shown+=async (_,_)=>await InitializeView();
-  FormClosed+=(_,_)=>{closed=true;statusTimer.Stop();statusTimer.Dispose();};
- }
-
- Button MakeButton(string label,Action action)
- {
-  var b=new Button{Text=label,AutoSize=true,FlatStyle=FlatStyle.Flat,AutoSizeMode=AutoSizeMode.GrowAndShrink,
-   UseVisualStyleBackColor=false,BackColor=Color.FromArgb(41,42,46),ForeColor=ForeColor,Padding=new(7,3,7,3)};
-  b.FlatAppearance.BorderColor=Color.FromArgb(75,77,82);b.Click+=(_,_)=>action();return b;
- }
-
- void MarkTab()
- {
-  foreach(var item in tabs)item.Value.BackColor=item.Key==selected?Color.FromArgb(54,73,91):Color.FromArgb(41,42,46);
+  Disposed+=(_,_)=>{closed=true;statusTimer.Stop();statusTimer.Dispose();};
  }
 
  public void SelectMod(Entry mod,string tab)
  {
-  current=mod;Text="Nexus Deck · "+mod.name;
-  SelectTab(tab);
- }
-
- void SelectTab(string tab)
- {
-  if(current is null)return;
-  selected=tab;section=NexusReaderRoutes.Section(current.game,current.modId,tab);fallback=null;MarkTab();
+  section=NexusReaderRoutes.Section(mod.game,mod.modId,tab);
+  loaded=false;web.Visible=false;navigationId=0;statusTimer.Stop();
   if(ready)web.CoreWebView2.Navigate(section.AbsoluteUri);
-  else if(!permanentError)Message("Подключаем просмотр Nexus Mods…");
+  else if(!permanentError)
+  {
+   Message("Подключаем просмотр Nexus Mods…");
+   if(!initializing){initializing=true;_ = InitializeView();}
+  }
+  else Message("Не удалось запустить просмотр Nexus.");
  }
 
- void Message(string value)=>status.Text=value;
+ public void Deactivate()
+ {
+  section=null;loaded=false;navigationId=0;statusTimer.Stop();
+  web.Visible=false;
+  if(ready)web.CoreWebView2.Stop();
+ }
 
+ void Message(string value)=>report(value,loaded);
  async Task InitializeView()
  {
   try
@@ -221,12 +258,7 @@ sealed class NexusSiteReader : Form
       "Эта ссылка доступна только на сайте Nexus Mods.");
      return;
     }
-    navigationId=e.NavigationId;fallback=null;statusTimer.Stop();
-    if(u.AbsolutePath.TrimEnd('/')==section.AbsolutePath&&(NexusReaderRoutes.TabOf(u)??"description") is string tab&&NexusReaderRoutes.IsTab(tab))
-    {
-     selected=tab;section=NexusReaderRoutes.Section(current!.game,current.modId,tab);MarkTab();
-    }
-    fallback=u;
+    navigationId=e.NavigationId;statusTimer.Stop();
     Message("Загружаем раздел Nexus Mods…");
    };
    core.NewWindowRequested+=(_,e)=>
@@ -236,16 +268,39 @@ sealed class NexusSiteReader : Form
      core.Navigate(u.AbsoluteUri);
     else Message("Эта ссылка доступна только на сайте Nexus Mods.");
    };
-   core.NavigationCompleted+=(_,e)=>
+   core.NavigationCompleted+=async (_,e)=>
    {
-    if(e.NavigationId!=navigationId)return;
+    if(section is null||e.NavigationId!=navigationId)return;
     if(!e.IsSuccess||e.HttpStatusCode>=400)
     {
+     loaded=false;web.Visible=false;
      Message(e.HttpStatusCode is 401 or 403?"Nexus не открыл этот раздел для гостя. Попробуй на сайте.":
       e.HttpStatusCode==404?"Раздел не найден или отключён автором.":"Не удалось загрузить раздел. Обнови или открой на Nexus.");
      return;
     }
-    Message("Гостевой просмотр · для публикации открой на Nexus");
+    if(Uri.TryCreate(core.Source,UriKind.Absolute,out var page)&&page.IdnHost is "nexusmods.com" or "www.nexusmods.com")
+    {
+     try
+     {
+      await core.ExecuteScriptAsync("""
+       (() => {
+        const panel=document.querySelector('.tabcontent-mod-page');
+        if(!panel||document.getElementById('nd-embedded-layout'))return;
+        const style=document.createElement('style');style.id='nd-embedded-layout';
+        style.textContent=
+          'header#head,header#mobile-head,footer#rj-footer,#featured,'+
+          '#section.modpage .info-details,#section.modpage .tabs > ul,'+
+          '#section.modpage .tabs > .tabnav{display:none!important}'+
+          '.tabcontent-mod-page{margin-top:0!important}'+
+          '.tabcontent-mod-page > .container{max-width:100%;box-sizing:border-box}';
+        document.head.append(style);
+        panel.scrollIntoView({block:'start'});
+       })()
+       """);
+     }catch(Exception){}
+    }
+    if(closed||section is null||e.NavigationId!=navigationId)return;
+    loaded=true;web.Visible=true;Message("");
     checks=0;statusTimer.Start();_ = DetectPageIssue();
    };
    ready=true;
@@ -259,6 +314,17 @@ sealed class NexusSiteReader : Form
 
  }
 
+ internal async Task<string> QaBody()
+ {
+  if(!loaded||web.CoreWebView2 is null)return "";
+  try{return await web.CoreWebView2.ExecuteScriptAsync("""
+    (()=>JSON.stringify({
+      embedded: !!document.querySelector('#nd-embedded-layout')&&
+        [...document.querySelectorAll('header#head,header#mobile-head')].every(e=>getComputedStyle(e).display==='none'),
+      content:document.body?.innerText?.slice(0,28000)
+    }))()
+    """);}catch{return "";}
+ }
  async Task DetectPageIssue()
  {
   if(checking || closed)return;

@@ -43,7 +43,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-inline")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>()); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -83,7 +83,9 @@ sealed partial class Deck : Form {
     case "trackedMods": await SendTrackedMods(value,S(p,"tab")=="refresh");break;
     case "catalogCategories": await CatalogCategories(p);break;
     case "catalogDetails": await CatalogDetails(p);break;
-    case "openNexusReader": OpenNexusReader(value,S(p,"tab"));break;
+    case "inlineNexusReader": LayoutNexusReader(p);break;
+    case "suspendNexusReader": HideNexusReader(false);break;
+    case "hideNexusReader": HideNexusReader();break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
     case "downloadLatest": await DownloadLatestCatalog(value,S(p,"tab"));break;
     case "openDescriptionLink":
@@ -156,6 +158,13 @@ sealed partial class Deck : Form {
     }
     File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog.json"),"{\"timeout\":true}");
    }finally{Close();}
+  };
+  if(args.Contains("--qa-inline"))c.NavigationCompleted+=async (_,e)=>
+  {
+   if(!e.IsSuccess)return;
+   try{await VerifyInlineReader();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-inline.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
   };
   c.Navigate(AppUrl+"index.html");
  }
