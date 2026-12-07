@@ -17,14 +17,14 @@ const NexusDescription=(()=>{
   // Do not transform BBCode inside existing HTML attributes, comments or code.
   const sourceHasBlocks=/<(?:br\b|p\b|div\b|ul\b|ol\b|pre\b)/i.test(source);
   const stack=[];let literal=0;
-  return source.replace(/<!--[\s\S]*?-->|<\/?[a-z][a-z0-9-]*(?:\s+(?:"[^"]*"|'[^']*'|[^"'><])*)?\s*\/?>|\[(\/?)([a-z][a-z0-9]*|\*)(?:=([^\]\r\n]{0,2048}))?\]|\r?\n/gi,(all,closing,key,arg)=>{
+  return source.replace(/<!--[\s\S]*?-->|<\/?[a-z][a-z0-9-]*(?:\s+(?:"[^"]*"|'[^']*'|[^"'><])*)?\s*\/?>|\[(\/?)([a-z][a-z0-9]*|\*)(?:=([^\]\r\n]{0,2048})|[ \t]+(width[ \t]*=[ \t]*["']?\d{1,5}["']?))?\]|\r?\n/gi,(all,closing,key,arg,widthSpec)=>{
    if(all[0]==='<'){if(/^<(?:pre|code|script|style)(?:\s|>)/i.test(all))literal++;
     if(/^<\/(?:pre|code|script|style)\s*>$/i.test(all)&&literal)literal--;
     return all;
    }
    if(literal||stack.at(-1)?.key==='code'&&key?.toLowerCase()!=='code')return all;
    if(!key)return sourceHasBlocks?'':'<br>';
-   key=key.toLowerCase();arg=(arg||'').trim().replace(/^(["'])(.*)\1$/,'$2');
+   key=key.toLowerCase();if(widthSpec&&key!=='img')return all;arg=(widthSpec||arg||'').trim().replace(/^(["'])(.*)\1$/,'$2');
    if(key==='*'){
     if(closing)return stack.at(-1)?.key==='*'?(stack.pop(),'</li>'):'';
     if(stack.at(-1)?.key==='*')stack.pop();
@@ -78,36 +78,45 @@ const NexusDescription=(()=>{
    if(!url){if(build)build(parent);else if(title)parent.append(document.createTextNode(title));return;}
    const a=document.createElement('a');a.href=url.href;a.rel='noopener noreferrer';
    const video=videoTarget(url);
-   const previewImage=!!openImage&&(imageTarget(url)||imageAlt&&imageAllowed(url)&&!url.port);
+   const previewImage=!!openImage&&imageTarget(url);
    if(video&&openVideo)a.classList.add('nd-description-video');
    if(previewImage)a.classList.add('nd-description-image-link');
+   else if(imageAlt&&!video){a.classList.add('nd-description-banner');a.title='Открыть ссылку: '+url.hostname;}
    a.addEventListener('click',e=>{
     e.preventDefault();
     if(video&&openVideo)openVideo(video,a,title||a.textContent.trim()||'Видео');
     else if(previewImage)openImage(url.href,a,imageAlt||title||a.textContent.trim()||'Изображение');
     else openExternal(url.href);
    });
-   if(build)build(a);else a.textContent=title||url.hostname;
+   if(build){build(a);if(!a.textContent.trim()&&!a.querySelector('img'))a.textContent=imageAlt&&imageAlt!=='Изображение мода'?imageAlt:url.hostname+' ↗';}
+   else a.textContent=title||url.hostname;
    parent.append(a);
   }
-  function imageInto(parent,raw,alt){
-   const url=webUrl(raw);if(!url||images>=60)return;
+  function imageInto(parent,raw,alt,width){
+   const url=webUrl(raw);if(!url)return;
+   const emoji=(url.origin==='https://www.nexusmods.com'||url.origin==='https://nexusmods.com')&&url.pathname.match(/^\/assets\/images\/emoticons\/(?:dark|light)\/([a-z0-9_-]+)\.gif$/i);
+   if(emoji){
+    const code=emoji[1].toLowerCase(),faces={happy:'😊',smile:'🙂',biggrin:'😁',grin:'😀',wink:'😉',laugh:'😄',lol:'😂',tongue:'😛',sad:'☹️',cry:'😢',angry:'😠',blush:'😳',cool:'😎',surprised:'😮',confused:'😕',wub:'❤️',rolleyes:'🙄',unsure:'😕',mellow:'😐',huh:'🤨',ohmy:'😮',blink:'😯'};
+    const emoticon=document.createElement('span');emoticon.className='nd-emoticon';emoticon.textContent=Object.hasOwn(faces,code)?faces[code]:(alt||':'+code+':');parent.append(emoticon);return;
+   }
+   if(images>=60)return;
    if(!imageAllowed(url)){if(!parent.closest?.('a'))link(parent,url.href,alt||'Открыть изображение ↗');return;}
    images++;
    const image=document.createElement('img');image.loading='lazy';image.referrerPolicy='no-referrer';
-   image.alt=alt||'Изображение мода';image.src=url.href;
+   image.alt=alt||'Изображение мода';
+   if(Number.isInteger(width)&&width>0)image.width=Math.min(width,1600);
+   image.src=url.href;
    const existing=parent.closest?.('a');
    if(openImage&&!existing){
     const button=document.createElement('button');button.type='button';button.className='nd-description-image';
     button.setAttribute('aria-label','Открыть: '+image.alt);
     button.addEventListener('click',()=>openImage(url.href,button,image.alt));
-    button.append(image);parent.append(button);return;
-   }
-   if(openImage&&existing&&!existing.matches('.nd-description-video,.nd-description-image-link')){
-    existing.classList.add('nd-description-image-preview-link');
-    image.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openImage(url.href,existing,image.alt);});
-   }
-   parent.append(image);
+    button.append(image);parent.append(button);
+   }else parent.append(image);
+   image.addEventListener('error',()=>{
+    const fallback=document.createElement('span');fallback.className='nd-image-unavailable';fallback.textContent='Изображение не загрузилось';
+    image.insertAdjacentElement('afterend',fallback);image.hidden=true;
+   },{once:true});
   }
   function textInto(data,parent){
    if(!openImage&&!openVideo||parent.closest?.('a,pre,code')){parent.append(document.createTextNode(data));return;}
@@ -135,14 +144,14 @@ const NexusDescription=(()=>{
     const media=node.querySelector('img,nd-image');
     const onlyImage=!!media&&!node.textContent.replace(media.localName==='nd-image'?media.textContent:'','').trim();
     const raw=name==='a'?node.getAttribute('href'):param||node.textContent;
-    const url=webUrl(raw);
     const mediaAlt=media?.getAttribute('alt')||'Изображение мода';
-    if(onlyImage&&openImage&&!videoTarget(url)&&!imageTarget(url)&&url&&imageAllowed(webUrl(media.localName==='nd-image'?media.textContent:media.getAttribute('src')))){
-     contents(parent);link(parent,raw,'Ссылка к изображению ↗');return;
-    }
     link(parent,raw,'',contents,onlyImage?mediaAlt:'');return;
    }
-   if(name==='img'||name==='nd-image'){imageInto(parent,name==='img'?node.getAttribute('src'):node.textContent,node.getAttribute('alt')||'');return;}
+   if(name==='img'||name==='nd-image'){
+    const original=node.getAttribute('src'),lazy=node.getAttribute('data-src');
+    const width=Number(param.match(/^(?:width\s*=\s*)?["']?(\d{1,5})["']?$/i)?.[1]||node.getAttribute('width'));
+    imageInto(parent,name==='img'?(imageAllowed(webUrl(lazy))?lazy:original):node.textContent,node.getAttribute('alt')||'',width);return;
+   }
    if(name==='nd-youtube'){
     const id=(param||node.textContent).trim();
     if(/^[A-Za-z0-9_-]{11}$/.test(id))link(parent,'https://www.youtube.com/watch?v='+id,'▶ Смотреть видео');
