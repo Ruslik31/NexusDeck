@@ -60,6 +60,19 @@ sealed partial class Deck
       const good=field?.value===DeckLocale.language&&field.parentElement.firstChild.textContent===current&&nav?.textContent===t('Каталог');
       $('dialog').close();return good;})()
      """);
+    checks["apiKeyHelp:"+locale]=await Is("""
+     (()=>{document.getElementById('settings').click();const help=document.getElementById('nexus-api-key-help');
+      const field=help?.nextElementSibling,buttons=field?.nextElementSibling;
+      const instruction="Открой страницу доступа к API по кнопке ниже. В своём аккаунте Nexus Mods создай или скопируй Personal API Key, вставь его сюда и нажми «Подключить ключ».";
+      const purpose="Ключ нужен для проверки обновлений, отслеживаемых модов и загрузок. Для импорта истории войди на сайте Nexus Mods в тот же аккаунт. Ключ хранится на этом ПК в зашифрованном виде.";
+      const pack=window.__nexusDeckLocale.catalogs?.[DeckLocale.language];
+      const exact=source=>DeckLocale.language==='ru'?source:pack?.[source];
+      const good=help?.textContent===exact(instruction)&&field?.type==='password'&&
+       field?.getAttribute('aria-describedby')===help?.id&&buttons?.nextElementSibling?.textContent===exact(purpose)&&
+       buttons?.querySelector('button.secondary')?.textContent===t('Открыть доступ API ↗')&&
+       buttons?.querySelector('button.primary')?.textContent===t('Подключить ключ');
+      $('dialog').close();return good;})()
+     """);
     SetSectionTitle("catalog");
     checks["nativeTitle:"+locale]=Text.EndsWith(L("Каталог"),StringComparison.Ordinal);
     checks["formatting:"+locale]=await Is("typeof catNum.format(1200)==='string'&&formatDate('2026-03-10T12:30:00Z').length>0");
