@@ -29,7 +29,7 @@ function viewingRecord(source){
   key:game+':'+modId,
   mod:{
    uid,game,modId,name:viewingText(m.name,250)||'Мод '+modId,author:viewingText(m.author,150),
-   summary:viewingText(m.summary,500),image:viewingText(m.image,500),version:viewingText(m.version,80),
+   summary:viewingText(m.summary,500),image:viewingText(m.image,1024),version:viewingText(m.version,80),
    updated:viewingIso(m.updated)||null,downloaded:viewingIso(m.downloaded)||null,
    changed:typeof m.changed==='boolean'?m.changed:null,
    endorsements:Number.isSafeInteger(m.endorsements)&&m.endorsements>=0?m.endorsements:0
@@ -77,6 +77,7 @@ function clearViewingHistory(){
  try{localStorage.removeItem(viewingHistoryKey);}
  catch{return false;}
  viewingRows=[];
+ historyCoverAttempted.clear();historyCoverFailures.clear();historyCoverQueue.clear();
  viewingHistoryUnsaved=false;
  viewingShown=48;
  return true;
@@ -142,6 +143,51 @@ function showViewingClearDialog(){
   el('p','','Удалится только список открытых модов на этом ПК. Загрузки, библиотека и избранное останутся.'),actions]);
  actions.querySelector('button').focus();
 }
+const historyCoverFailures=new Set(),historyCoverAttempted=new Set(),historyCoverQueue=new Map();
+let historyCoverTimer;
+function historyCoverUrl(raw){
+ const url=imageSource(raw);
+ return url&&url.length<=1024&&!new URL(url).port&&!historyCoverFailures.has(url)?url:'';
+}
+function viewingArtwork(row,live){
+ const art=artwork({...row.mod,image:''});
+ art.setAttribute('aria-hidden','true');
+ const url=historyCoverUrl(live?.image)||historyCoverUrl(row.mod.image);
+ if(url){
+  const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+  img.onload=()=>art.classList.add('has-view-cover');
+  img.onerror=()=>{historyCoverFailures.add(url);img.remove();art.classList.remove('has-view-cover');if(img.isConnected||art.isConnected)refreshViewingHistory();};
+  img.src=url;art.append(img);
+ }
+ return art;
+}
+function scheduleViewingCovers(visible,library){
+ historyCoverQueue.clear();
+ for(const {row} of visible)if(!historyCoverUrl(row.mod.image)&&!historyCoverUrl(library.get(row.mod.uid)?.image)&&!historyCoverAttempted.has(row.key))
+  historyCoverQueue.set(row.key,row.mod);
+ if(!historyCoverQueue.size)return;
+ clearTimeout(historyCoverTimer);
+ historyCoverTimer=setTimeout(()=>{
+  if(view!=='history')return;
+  const rows=[...historyCoverQueue].filter(([key])=>!historyCoverAttempted.has(key)).slice(0,48);
+  if(!rows.length)return;
+  for(const [key] of rows)historyCoverAttempted.add(key);
+  window.chrome?.webview?.postMessage({action:'loadViewedCovers',rows:rows.map(([, {game,modId}])=>({game,modId}))});
+ },100);
+}
+function saveViewedCovers(covers){
+ let changed=false;
+ const map=new Map(covers.map(x=>[x.key,historyCoverUrl(x.image)||historyCoverUrl(x.alternate)]));
+ for(const row of viewingRows){
+  const cover=map.get(row.key);
+  if(cover&&!historyCoverUrl(row.mod.image)){row.mod.image=cover;changed=true;}
+ }
+ if(changed){saveViewingHistory();refreshViewingHistory();}
+}
+window.chrome?.webview?.addEventListener('message',e=>{
+ if(e.data?.type==='viewedCovers'&&Array.isArray(e.data.rows))saveViewedCovers(e.data.rows);
+});
+
 function renderViewingHistory(){
  const gameSelect=$('viewHistoryGame'),list=$('viewHistoryRows');
  const focusKey=list.contains(document.activeElement)?document.activeElement?.dataset.viewHistoryKey:null;
@@ -169,14 +215,16 @@ function renderViewingHistory(){
  $('viewHistoryStorage').hidden=!viewingHistoryUnsaved;
  list.replaceChildren();
  if(!matching.length){
+  historyCoverQueue.clear();
   const empty=el('div','empty');
   empty.append(el('p','',viewingRows.length?'По этим фильтрам ничего не нашлось.':'Здесь появятся моды, чьи страницы ты открывал в Nexus Deck.'));
   if(!viewingRows.length)empty.append(btn('Открыть каталог','secondary',()=>selectView('catalog',true)));
   list.append(empty);return;
  }
- for(const {row,mark} of matching.slice(0,viewingShown)){
+ const visible=matching.slice(0,viewingShown);
+ for(const {row,mark} of visible){
   const item=el('article','view-history-row');
-  const cover=artwork({...row.mod,image:''});cover.setAttribute('aria-hidden','true');
+  const cover=viewingArtwork(row,library.get(row.mod.uid));
   const body=el('div','view-history-mod');
   const name=btn(row.mod.name,'name',()=>openViewedMod(row));name.title=row.mod.name;name.dataset.viewHistoryKey=row.key;
   if(name.dataset.viewHistoryKey===focusKey)focusButton=name;
@@ -189,6 +237,7 @@ function renderViewingHistory(){
   list.append(item);
  }
  focusButton?.focus({preventScroll:true});
+ scheduleViewingCovers(visible,library);
 }
 function refreshViewingHistory(){
  if(typeof view!=='undefined'&&view==='history')renderViewingHistory();

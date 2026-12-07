@@ -68,6 +68,31 @@ sealed partial class Deck
     return checks;
    })()
    """);
-  File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "qa-view-history.json"), report);
+  var checks=JsonSerializer.Deserialize<Dictionary<string,bool>>(report)??new();
+  await core.ExecuteScriptAsync("""
+   (()=>{selectView('history',true);clearViewingHistory();
+    for(const [modId,name] of [[117908,'NPCs Learn to Aim'],[189092,'Helmet Overlays Enhanced Edition']])
+     recordViewingHistory({uid:'skyrimspecialedition:'+modId,game:'skyrimspecialedition',modId,name},{kind:'none'},'Skyrim Special Edition');
+   })()
+   """);
+  async Task<bool> Is(string js)=>(await core.ExecuteScriptAsync(js))=="true";
+  for(int tries=0;tries<90;tries++){
+   if(await Is("document.querySelectorAll('.view-history-row .has-view-cover img').length===2"))break;
+   await Task.Delay(150);
+  }
+  checks["oldRowsLoadRealCovers"]=await Is("""
+   [...document.querySelectorAll('.view-history-row .art')].length===2&&
+   [...document.querySelectorAll('.view-history-row .art')].every(x=>x.querySelector('img')?.naturalWidth>0&&getComputedStyle(x.querySelector('strong')).display==='none')
+   """);
+  checks["recoveredCoversPersist"]=await Is("readViewingHistory().filter(x=>x.mod.image.startsWith('https://')).length===2");
+  await core.ExecuteScriptAsync("""
+   (()=>{const first=viewingRows[0],stored=first.mod.image;
+    recordViewingHistory({...first.mod,image:''},first.mark,first.gameName);
+    return stored===viewingRows[0].mod.image;
+   })()
+   """);
+  checks["retainsCoverOnReopen"]=await Is("viewingRows[0].mod.image.startsWith('https://')");
+  File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "qa-view-history.json"), JsonSerializer.Serialize(checks));
+
  }
 }

@@ -426,7 +426,7 @@ function updateModCover(d){
 }
 function showModFromLibrary(m,tab='desc'){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null},tab);}
 function showCatalogDetails(c,tab='desc'){
- if(c.mod.modId>0&&typeof recordViewingHistory==='function')recordViewingHistory(c.mod,statusOfMod(c),c.gameName);
+ if(c.mod.modId>0&&typeof recordViewingHistory==='function')recordViewingHistory({...c.mod,image:c.mod.image||c.picture||''},statusOfMod(c),c.gameName);
  fileView=null;
  const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
  const heading=el('div','mod-sheet-heading');
@@ -608,7 +608,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
 
  const sheet=modSheet;
  if(d.type==='catalogDetails'&&d.id===String(detailRequest)&&sheet?.c.mod.uid===d.uid&&$('dialog').querySelector('.mod-sheet')){
-  sheet.detail=d;if(d.mark)sheet.c.mark=d.mark;updateModCover(sheet);renderModAuthors(sheet.authorMeta,sheet.c,d.uploader);
+  sheet.detail=d;if(d.picture)saveViewedCovers([{key:sheet.c.mod.game+':'+sheet.c.mod.modId,image:d.picture}]);if(d.mark)sheet.c.mark=d.mark;updateModCover(sheet);renderModAuthors(sheet.authorMeta,sheet.c,d.uploader);
   sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
   if(['desc','req'].includes(sheet.tab)||sheet.tab==='images'&&!galleryViewer)renderModPane();
  }

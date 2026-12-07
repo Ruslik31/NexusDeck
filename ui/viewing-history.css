@@ -12,7 +12,9 @@
 .view-history-row{display:grid;grid-template-columns:48px minmax(160px,1fr) minmax(132px,auto) minmax(0,220px);align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
 .view-history-row .art{width:48px;height:44px;min-height:0;aspect-ratio:auto;border-radius:7px;isolation:isolate}
 .view-history-row .art strong{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);font-size:15px;letter-spacing:0;color:#fffd;z-index:1}
-.view-history-row .art .game-tag{display:none}
+.view-history-row .art .game-tag,.view-history-row .art.has-view-cover strong{display:none}
+.view-history-row .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.view-history-row .art.has-view-cover img{opacity:1}
 .view-history-row .view-history-mod{min-width:0}
 .view-history-row .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
 .view-history-row .tag{justify-self:end;max-width:100%;white-space:normal;text-align:center}

@@ -79,6 +79,7 @@ sealed partial class Deck : Form {
     case "deckZoom": if(int.TryParse(value,out var zoom)&&zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)main.ZoomFactor=zoom/100d;break;
     case "setSection": SetSectionTitle(value);break;
     case "rememberViewedMod": RememberViewedMod(p);break;
+    case "loadViewedCovers": await LoadViewedCovers(p);break;
     case "translateBlocks": await TranslateBlocks(p);break;
     case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
