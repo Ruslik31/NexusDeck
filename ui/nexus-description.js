@@ -51,41 +51,102 @@ const NexusDescription=(()=>{
   }catch{return null;}
  }
  function imageAllowed(url){
-  return url?.protocol==='https:'&&(/(^|\.)(nexusmods\.com|nexus-cdn\.com)$/.test(url.hostname)||url.hostname==='i.imgur.com');
+  return url?.protocol==='https:'&&!url.port&&(/(^|\.)(nexusmods\.com|nexus-cdn\.com)$/.test(url.hostname)||url.hostname==='i.imgur.com');
  }
- function render(source,openExternal){
+ function imageTarget(url){
+  return imageAllowed(url)&&!url.port&&/\.(?:png|jpe?g|gif|webp|avif|bmp)$/i.test(url.pathname);
+ }
+ function videoTarget(url){
+  if(!url||url.protocol!=='https:'||url.port)return null;
+  if(/(^|\.)(nexusmods\.com|nexus-cdn\.com)$/.test(url.hostname)&&/\.(?:mp4|webm)$/i.test(url.pathname))return url.href;
+  let id;
+  if(url.hostname==='youtu.be')id=url.pathname.match(/^\/([\w-]{11})\/?$/)?.[1];
+  else if(['www.youtube.com','m.youtube.com','youtube.com','www.youtube-nocookie.com','youtube-nocookie.com'].includes(url.hostname))
+   id=url.pathname==='/watch'?url.searchParams.get('v'):url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})\/?$/)?.[1];
+  if(/^[\w-]{11}$/.test(id||''))return 'https://www.youtube.com/watch?v='+id;
+  if(['player.vimeo.com','www.vimeo.com','vimeo.com'].includes(url.hostname)){
+   id=url.pathname.match(/^\/(?:video\/)?(\d{1,15})\/?$/)?.[1];
+   if(id)return 'https://vimeo.com/'+id;
+  }
+  return null;
+ }
+ function render(source,openExternal,{openImage,openVideo}={}){
   const tpl=document.createElement('template');tpl.innerHTML=mixedMarkup(String(source||'').slice(0,160000));
   const result=document.createDocumentFragment();let visited=0,images=0;
-  function link(parent,raw,title,build){
+  function link(parent,raw,title,build,imageAlt=''){
    const url=webUrl(raw);
    if(!url){if(build)build(parent);else if(title)parent.append(document.createTextNode(title));return;}
    const a=document.createElement('a');a.href=url.href;a.rel='noopener noreferrer';
-   a.addEventListener('click',e=>{e.preventDefault();openExternal(url.href);});
+   const video=videoTarget(url);
+   const previewImage=!!openImage&&(imageTarget(url)||imageAlt&&imageAllowed(url)&&!url.port);
+   if(video&&openVideo)a.classList.add('nd-description-video');
+   if(previewImage)a.classList.add('nd-description-image-link');
+   a.addEventListener('click',e=>{
+    e.preventDefault();
+    if(video&&openVideo)openVideo(video,a,title||a.textContent.trim()||'Видео');
+    else if(previewImage)openImage(url.href,a,imageAlt||title||a.textContent.trim()||'Изображение');
+    else openExternal(url.href);
+   });
    if(build)build(a);else a.textContent=title||url.hostname;
    parent.append(a);
   }
   function imageInto(parent,raw,alt){
    const url=webUrl(raw);if(!url||images>=60)return;
-   if(!imageAllowed(url)){link(parent,url.href,alt||'Открыть изображение ↗');return;}
+   if(!imageAllowed(url)){if(!parent.closest?.('a'))link(parent,url.href,alt||'Открыть изображение ↗');return;}
    images++;
    const image=document.createElement('img');image.loading='lazy';image.referrerPolicy='no-referrer';
-   image.alt=alt||'Иллюстрация к моду';image.src=url.href;parent.append(image);
+   image.alt=alt||'Изображение мода';image.src=url.href;
+   const existing=parent.closest?.('a');
+   if(openImage&&!existing){
+    const button=document.createElement('button');button.type='button';button.className='nd-description-image';
+    button.setAttribute('aria-label','Открыть: '+image.alt);
+    button.addEventListener('click',()=>openImage(url.href,button,image.alt));
+    button.append(image);parent.append(button);return;
+   }
+   if(openImage&&existing&&!existing.matches('.nd-description-video,.nd-description-image-link')){
+    existing.classList.add('nd-description-image-preview-link');
+    image.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openImage(url.href,existing,image.alt);});
+   }
+   parent.append(image);
   }
-  function copy(node,parent,depth){
+  function textInto(data,parent){
+   if(!openImage&&!openVideo||parent.closest?.('a,pre,code')){parent.append(document.createTextNode(data));return;}
+   const urls=/https:\/\/[^\s<>"']{1,2048}/gi;let cursor=0;
+   for(const hit of data.matchAll(urls)){
+    const index=hit.index,raw=hit[0].replace(/[.,;:!?)}\]]+$/,'');const url=webUrl(raw);
+    if(!((openImage&&imageTarget(url))||(openVideo&&videoTarget(url))))continue;
+    parent.append(document.createTextNode(data.slice(cursor,index)));link(parent,raw,raw);cursor=index+raw.length;
+   }
+   if(cursor<data.length)parent.append(document.createTextNode(data.slice(cursor)));
+  }
+ function copy(node,parent,depth){
    if(++visited>12000||depth>100)return;
-   if(node.nodeType===3){parent.append(document.createTextNode(node.data));return;}
+   if(node.nodeType===3){textInto(node.data,parent);return;}
    if(node.nodeType!==1||node.namespaceURI!=='http://www.w3.org/1999/xhtml')return;
    const name=node.localName,contents=out=>{for(const child of node.childNodes)copy(child,out,depth+1);};
+   if(name==='iframe'||name==='video'){
+    const raw=node.getAttribute('src')||node.querySelector?.('source')?.getAttribute('src');
+    if(openVideo&&videoTarget(webUrl(raw)))link(parent,raw,node.getAttribute('title')||'▶ Смотреть видео');
+    return;
+   }
    if(banned.has(name))return;
    const param=node.getAttribute('data-value')||'';
    if(name==='a'||name==='nd-link'){
+    const media=node.querySelector('img,nd-image');
+    const onlyImage=!!media&&!node.textContent.replace(media.localName==='nd-image'?media.textContent:'','').trim();
     const raw=name==='a'?node.getAttribute('href'):param||node.textContent;
-    link(parent,raw,'',contents);return;
+    const url=webUrl(raw);
+    const mediaAlt=media?.getAttribute('alt')||'Изображение мода';
+    if(onlyImage&&openImage&&!videoTarget(url)&&!imageTarget(url)&&url&&imageAllowed(webUrl(media.localName==='nd-image'?media.textContent:media.getAttribute('src')))){
+     contents(parent);link(parent,raw,'Ссылка к изображению ↗');return;
+    }
+    link(parent,raw,'',contents,onlyImage?mediaAlt:'');return;
    }
    if(name==='img'||name==='nd-image'){imageInto(parent,name==='img'?node.getAttribute('src'):node.textContent,node.getAttribute('alt')||'');return;}
    if(name==='nd-youtube'){
-    const id=node.textContent.trim();
-    if(/^[A-Za-z0-9_-]{11}$/.test(id))link(parent,'https://www.youtube.com/watch?v='+id,'Смотреть на YouTube ↗');
+    const id=(param||node.textContent).trim();
+    if(/^[A-Za-z0-9_-]{11}$/.test(id))link(parent,'https://www.youtube.com/watch?v='+id,'▶ Смотреть видео');
+    else if(videoTarget(webUrl(id)))link(parent,id,'▶ Смотреть видео');
     return;
    }
    const converted={'nd-center':'div','nd-left':'div','nd-right':'div','nd-size':'span','nd-color':'span','nd-spoiler':'details'}[name];

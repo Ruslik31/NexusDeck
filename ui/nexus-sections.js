@@ -18,7 +18,8 @@ function requestNativeSection(state,page=1,item=0,fresh=false){
 function readMedia(raw){
  try{
   const u=new URL(raw);if(u.protocol!=='https:'||u.port||u.username||u.password)return null;
-  let id='',provider='';
+  let id='';
+  if(/\.(nexusmods\.com|nexus-cdn\.com)$/.test(u.hostname)&&/\.(mp4|webm)$/i.test(u.pathname))return {src:u.href,poster:'',direct:true};
   if(['www.youtube.com','youtube.com','m.youtube.com','youtu.be'].includes(u.hostname)){
    id=u.hostname==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v')||u.pathname.match(/^\/(?:embed|shorts)\/([^/]+)$/)?.[1];
    if(!/^[\w-]{11}$/.test(id||''))return null;
@@ -31,13 +32,19 @@ function readMedia(raw){
 }
 function showNexusVideo(media,title,anchor){
  closeGalleryViewer();
- const node=el('div','media-viewer'),top=el('div','media-viewer-actions'),frame=el('iframe','nd-video-player');
+ const node=el('div','media-viewer'),top=el('div','media-viewer-actions'),frame=el(media.direct?'video':'iframe','nd-video-player');
  node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-label','Просмотр видео');
  const close=btn('Закрыть ×','secondary',closeGalleryViewer);
  top.append(el('strong','',title),close);
- frame.title=title;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
- frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
- frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+ frame.title=title;
+ if(media.direct){
+  frame.controls=true;frame.autoplay=true;frame.playsInline=true;
+  frame.addEventListener('error',()=>{if(frame.isConnected)frame.replaceWith(el('p','nd-section-note','Не удалось воспроизвести видео с Nexus.'));});
+ }else{
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+ }
  frame.src=media.src;
  node.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeGalleryViewer();}});
  node.append(top,frame);$('dialog').append(node);galleryViewer={node,anchor};close.focus();

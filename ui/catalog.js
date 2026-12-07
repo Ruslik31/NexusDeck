@@ -400,12 +400,31 @@ function catalogBadge(c){
  }else if(mark.kind==='downloaded'||mark.kind==='update')row.append(el('small','','Дата неизвестна'));
  return row;
 }
+function updateModCover(d){
+ const {head,c,detail}=d,m=c.mod;
+ const choices=[...new Set([detail?.picture,c.picture,m.image].map(imageSource).filter(Boolean))];
+ if(!choices.length)return;
+ const existing=head.querySelector('.mod-cover');
+ const preferred=choices[0];
+ if(existing?.dataset.request===preferred||d.coverRequest===preferred)return;
+ d.coverRequest=preferred;
+ const cover=btn('','mod-cover',()=>showGalleryViewer([photo.currentSrc||photo.src],0,cover));
+ const photo=el('img');photo.alt='';photo.decoding='async';photo.referrerPolicy='no-referrer';
+ cover.dataset.request=preferred;
+ cover.title='Открыть обложку в полном размере';
+ cover.setAttribute('aria-label',cover.title);
+ let index=0;
+ photo.onload=()=>{if(!head.isConnected||d!==modSheet||d.coverRequest!==preferred)return;const previous=head.querySelector('.mod-cover');if(previous!==cover){if(previous)previous.replaceWith(cover);else head.append(cover);}};
+ photo.onerror=()=>{if(++index<choices.length)photo.src=choices[index];};
+ cover.append(photo);photo.src=preferred;
+}
 function showModFromLibrary(m,tab='desc'){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null},tab);}
 function showCatalogDetails(c,tab='desc'){
  fileView=null;
  const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
- head.append(el('div','caption',[c.gameName,c.category].filter(Boolean).join(' · ')),el('h2','',c.mod.name),
-  el('div','mod-meta',[c.mod.author,c.mod.version?'v'+c.mod.version:'',c.downloads==null?'':'↓ '+catNum.format(c.downloads)].filter(Boolean).join(' · ')),catalogBadge(c));
+ const heading=el('div','mod-sheet-heading');
+ heading.append(el('div','caption',[c.gameName,c.category].filter(Boolean).join(' · ')),el('h2','',c.mod.name),
+  el('div','mod-meta',[c.mod.author,c.mod.version?'v'+c.mod.version:'',c.downloads==null?'':'↓ '+catNum.format(c.downloads)].filter(Boolean).join(' · ')),catalogBadge(c));head.append(heading);
  tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы мода');pane.id='mod-tab-panel';pane.setAttribute('role','tabpanel');pane.tabIndex=0;
  const status=el('span','mod-quick-note');status.setAttribute('role','status');
  const quick=btn('↓ Последняя версия','primary mod-quick',()=>downloadLatestFromSheet());
@@ -413,7 +432,7 @@ function showCatalogDetails(c,tab='desc'){
  footer.append(btn('Страница Nexus ↗','secondary',()=>send('open',c.mod.uid,nexusReaderTabs[modSheet?.tab]?.[0]||(modSheet?.tab==='images'?'images':modSheet?.tab==='files'?'files':''))),status,quick);
  sheet.append(head,tabs,pane,footer,...modResizeHandles());
  modSheet={c,tab:'',detail:null,files:null,filesPending:false,filesError:false,filesId:'',latestId:'',tabs,pane,quick,status,head};
- modal([sheet]);switchModTab(tab);
+ modal([sheet]);updateModCover(modSheet);switchModTab(tab);
  catSend('catalogDetails',{value:c.mod.uid,tab:String(++detailRequest)});
 }
 function switchModTab(tab){
@@ -446,7 +465,15 @@ function downloadLatestFromSheet(){
  catSend('downloadLatest',{value:d.c.mod.uid,tab:d.latestId});
 }
 function descriptionBlock(content){
- const body=el('div','cat-text');body.append(NexusDescription.render(content,url=>send('openDescriptionLink',url)));return body;
+ const body=el('div','cat-text');
+ const openImage=(url,anchor)=>{
+  const chosen=imageSource(url);if(!chosen)return;
+  const images=[...new Set([...body.querySelectorAll('img')].map(img=>imageSource(img.src)).filter(Boolean))];
+  if(!images.includes(chosen))images.push(chosen);
+  showGalleryViewer(images,images.indexOf(chosen),anchor);
+ };
+ const openVideo=(url,anchor,title)=>{const media=readMedia(url);if(media)showNexusVideo(media,title||'Видео из описания',anchor);};
+ body.append(NexusDescription.render(content,url=>send('openDescriptionLink',url),{openImage,openVideo}));return body;
 }
 function renderModPane(){
  const d=modSheet;if(!d)return;
@@ -572,7 +599,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
 
  const sheet=modSheet;
  if(d.type==='catalogDetails'&&d.id===String(detailRequest)&&sheet?.c.mod.uid===d.uid&&$('dialog').querySelector('.mod-sheet')){
-  sheet.detail=d;if(d.mark)sheet.c.mark=d.mark;
+  sheet.detail=d;if(d.mark)sheet.c.mark=d.mark;updateModCover(sheet);
   sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
   if(['desc','req'].includes(sheet.tab)||sheet.tab==='images'&&!galleryViewer)renderModPane();
  }
