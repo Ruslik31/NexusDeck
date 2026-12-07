@@ -1,0 +1,113 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId);
+sealed partial class Deck {
+ const string CatalogApi="https://api.nexusmods.com/v2/graphql";
+ const int CatalogPageSize=24;
+ readonly Dictionary<string,CatalogCard> catalogCards=new();
+ Dictionary<string,Entry> catalogFavorites=new();
+ CancellationTokenSource? catalogSearch, catalogGames, catalogDetails;
+ Entry? FindMod(string uid)=>library.FirstOrDefault(x=>x.uid==uid)
+  ?? catalogCards.GetValueOrDefault(uid)?.mod ?? catalogFavorites.GetValueOrDefault(uid) ?? Demo().FirstOrDefault(x=>x.uid==uid);
+ IEnumerable<Entry> PinnedCatalog()=>catalogFavorites.Values.Where(x=>stars.GetValueOrDefault(x.uid)&&!library.Any(m=>m.uid==x.uid));
+
+ void ToggleStar(string uid,bool qa){
+  if(uid.Length is <=0 or >=100)return;
+  stars[uid]=!stars.GetValueOrDefault(uid);
+  if(stars[uid]&&catalogCards.TryGetValue(uid,out var card)&&!library.Any(x=>x.uid==uid))catalogFavorites[uid]=card.mod;
+  else if(!stars[uid])catalogFavorites.Remove(uid);
+  if(!qa){Save("stars.json",stars);Save("catalog-favorites.json",catalogFavorites);}
+  State();
+ }
+ void ClearCatalog(){
+  catalogSearch?.Cancel();catalogGames?.Cancel();catalogDetails?.Cancel();
+  catalogCards.Clear();catalogFavorites.Clear();Send(new{type="catalogReset"});
+ }
+ static JsonElement Child(JsonElement item,string name)=>item.ValueKind==JsonValueKind.Object&&item.TryGetProperty(name,out var found)?found:default;
+ static IEnumerable<JsonElement> ArrayOf(JsonElement node)=>node.ValueKind==JsonValueKind.Array?node.EnumerateArray().ToArray():[];
+ static long CatNumber(JsonElement item,string name)=>long.TryParse(S(item,name),out var n)?Math.Max(0,n):0;
+ static string CatInput(JsonElement item,string name,int max){
+  var s=S(item,name).Trim();return s.Length>max?s[..max]:s;
+ }
+ async Task<JsonElement> CatalogQuery(string query,object variables,string field,CancellationToken cancel){
+  var res=await Request(CatalogApi,"",new{query,variables},cancel);
+  var data=Child(Child(res,"data"),field);
+  if(data.ValueKind!=JsonValueKind.Object)throw new InvalidOperationException("Nexus Mods не вернул данные каталога. Попробуй ещё раз.");
+  return data;
+ }
+ static object EqualsFilter(string name,string value)=>new Dictionary<string,object>{{name,new[]{new{value,op="EQUALS"}}}};
+ async Task CatalogSearch(JsonElement p){
+  catalogSearch?.Cancel();
+  using var work=new CancellationTokenSource();catalogSearch=work;
+  string id=CatInput(p,"value",24),game=CatInput(p,"game",81),term=CatInput(p,"term",100),category=CatInput(p,"category",120);
+  int page=int.TryParse(S(p,"page"),out var n)?Math.Clamp(n,0,415):0;
+  try{
+   var filter=new List<object>{new{adultContent=new[]{new{value=false,op="EQUALS"}}}};
+   if(ValidGame(game))filter.Add(EqualsFilter("gameDomainName",game));
+   if(category.Length>0)filter.Add(EqualsFilter("categoryName",category));
+   if(term.Length>0)filter.Add(new{filter=new object[]{new{nameStemmed=new[]{new{value=term,op="MATCHES"}}},new{author=new[]{new{value=term,op="MATCHES"}}}},op="OR"});
+   string sort=CatInput(p,"sort",20) switch{"new"=>"createdAt","downloads"=>"downloads","likes"=>"endorsements","name"=>"name","relevance" when term.Length>0=>"relevance",_=>"updatedAt"};
+   const string query="query DeckCatalog($filter:ModsFilter,$sort:[ModsSort!],$offset:Int,$count:Int){mods(filter:$filter,sort:$sort,offset:$offset,count:$count){totalCount nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads category game{id domainName name}}}}";
+   var result=await CatalogQuery(query,new{filter=new{filter,op="AND"},sort=new[]{new Dictionary<string,object>{{sort,new{direction=sort=="name"?"ASC":"DESC"}}}},offset=page*CatalogPageSize,count=CatalogPageSize},"mods",work.Token);
+   work.Token.ThrowIfCancellationRequested();
+   var rows=new List<CatalogCard>();
+   foreach(var row in ArrayOf(Child(result,"nodes"))){
+    var g=Child(row,"game");var domain=S(g,"domainName");var uid=S(row,"uid");
+    if(!ValidGame(domain)||!Regex.IsMatch(uid,@"^\d{1,22}$")||!int.TryParse(S(row,"modId"),out var mid)||mid<=0)continue;
+    var cover=S(row,"thumbnailUrl"); if(cover=="")cover=S(row,"pictureUrl");
+    var own=library.FirstOrDefault(x=>x.uid==uid);
+    var mod=new Entry(uid,S(row,"name"),domain,mid,S(row,"author"),S(row,"summary"),cover,S(row,"version"),S(row,"updatedAt"),own?.downloaded,own?.changed,(int)Math.Min(int.MaxValue,CatNumber(row,"endorsements")));
+    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"));
+    if(catalogCards.Count>=2500&&!catalogCards.ContainsKey(uid))catalogCards.Remove(catalogCards.Keys.First());
+    catalogCards[uid]=card;rows.Add(card);
+   }
+   Send(new{type="catalogResults",id,rows,page,total=CatNumber(result,"totalCount")});
+  }catch(OperationCanceledException) when(work.IsCancellationRequested){}
+  catch{Send(new{type="catalogError",id,message="Не удалось загрузить каталог Nexus Mods. Проверь интернет или попробуй позже."});}
+  finally{if(ReferenceEquals(work,catalogSearch))catalogSearch=null;}
+ }
+ async Task CatalogGames(JsonElement p){
+  catalogGames?.Cancel();using var work=new CancellationTokenSource();catalogGames=work;
+  string id=CatInput(p,"value",24),term=CatInput(p,"term",80);
+  int offset=int.TryParse(S(p,"offset"),out var n)?Math.Clamp(n,0,6000):0;
+  try{
+   const string q="query DeckGames($filter:GamesSearchFilter,$offset:Int){games(filter:$filter,offset:$offset,count:60,sort:[{mods:{direction:DESC}}]){totalCount nodes{domainName name modCount}}}";
+   var vars=new Dictionary<string,object>{{"offset",offset}};
+   if(term.Length>0)vars["filter"]=new{name=new[]{new{value=term,op="WILDCARD"}}};
+   var result=await CatalogQuery(q,vars,"games",work.Token);
+   work.Token.ThrowIfCancellationRequested();
+   var rows=ArrayOf(Child(result,"nodes")).Select(x=>new{domain=S(x,"domainName"),name=S(x,"name"),count=CatNumber(x,"modCount")}).Where(x=>ValidGame(x.domain)).ToArray();
+   Send(new{type="catalogGames",id,rows,offset,next=offset+60<CatNumber(result,"totalCount")});
+  }catch(OperationCanceledException) when(work.IsCancellationRequested){}
+  catch{Send(new{type="catalogGames",id,error=true});}
+  finally{if(ReferenceEquals(work,catalogGames))catalogGames=null;}
+ }
+ async Task CatalogCategories(JsonElement p){
+  string game=CatInput(p,"game",81),id=CatInput(p,"value",24);
+  if(game.Length>0&&!ValidGame(game))return;
+  try{
+   const string q="query DeckCategories($filter:ModsFilter){mods(filter:$filter,facets:{categoryName:[]},count:1){facetsData}}";
+   var filters=new List<object>{new{adultContent=new[]{new{value=false,op="EQUALS"}}}};
+   if(game.Length>0)filters.Add(EqualsFilter("gameDomainName",game));
+   var result=await CatalogQuery(q,new{filter=new{filter=filters,op="AND"}},"mods",default);
+   var data=Child(Child(result,"facetsData"),"categoryName");
+   var names=data.ValueKind==JsonValueKind.Object?data.EnumerateObject().Select(x=>x.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray():[];
+   Send(new{type="catalogCategories",id,rows=names});
+  }catch{Send(new{type="catalogCategories",id,rows=Array.Empty<string>(),error=true});}
+ }
+ async Task CatalogDetails(JsonElement p){
+  catalogDetails?.Cancel();using var work=new CancellationTokenSource();catalogDetails=work;
+  string uid=CatInput(p,"value",24),id=CatInput(p,"tab",24);
+  if(!catalogCards.TryGetValue(uid,out var card)){catalogDetails=null;return;}
+  try{
+   const string q="query DeckDetails($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){description modRequirements{nexusRequirements{nodes{modName modId gameId externalRequirement url}}}}}";
+   var result=await CatalogQuery(q,new{modId=card.mod.modId.ToString(),gameId=card.gameId},"mod",work.Token);
+   work.Token.ThrowIfCancellationRequested();
+   var requirements=ArrayOf(Child(Child(Child(result,"modRequirements"),"nexusRequirements"),"nodes")).Take(100).Select(x=>new{name=S(x,"modName")});
+   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",36000),requirements});
+  }catch(OperationCanceledException) when(work.IsCancellationRequested){}
+  catch{Send(new{type="catalogDetails",id,uid,error=true});}
+  finally{if(ReferenceEquals(work,catalogDetails))catalogDetails=null;}
+ }
+}

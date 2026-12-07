@@ -3,19 +3,20 @@ const $=id=>document.getElementById(id);
 let state={entries:[],stars:{},demo:true,user:'',connected:false,busy:false},view='library',game='',shown=48,layout='grid',timer;
 try{layout=localStorage.getItem('deckLayout')==='list'?'list':'grid'}catch{}
 const games={skyrimspecialedition:'Skyrim Special Edition',cyberpunk2077:'Cyberpunk 2077',baldursgate3:"Baldur’s Gate 3",stardewvalley:'Stardew Valley',fallout4:'Fallout 4',enshrouded:'Enshrouded'};
-const titles={library:'Библиотека',updates:'Обновления',stars:'Избранное',unknown:'Без статуса'};
-const heading={library:'Загрузки',updates:'Доступны обновления',stars:'Избранное',unknown:'Без статуса'};
+const titles={catalog:'Каталог',library:'Библиотека',updates:'Обновления',stars:'Избранное',unknown:'Без статуса'};
+const heading={catalog:'Каталог Nexus Mods',library:'Загрузки',updates:'Доступны обновления',stars:'Избранное',unknown:'Без статуса'};
 const label=g=>games[g]||g;
 const send=(action,value='',tab='')=>window.chrome?.webview?.postMessage({action,value,tab});
 function el(tag,css,txt){const node=document.createElement(tag);if(css)node.className=css;if(txt!==undefined)node.textContent=txt;return node;}
 function btn(txt,css,cb){const b=el('button',css,txt);b.onclick=cb;return b;}
 function formatDate(s){if(!s)return '—';const date=new Date(s);return isNaN(+date)?'—':date.toLocaleDateString('ru-RU',{year:'numeric',month:'short',day:'numeric'});}
 function status(m){return m.changed===true?['Есть обновление','yes']:m.changed===false?['Актуально','no']:['Не проверено',''];}
-function selectView(v,reset=false){view=v;if(reset)game='';shown=48;paint();$('cards').closest('section').scrollIntoView({block:'nearest'});}
+function selectView(v,reset=false){view=v;if(reset)game='';shown=48;paint();if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
 function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),'ru'));}
 function paint(){
- const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=names(rows);
+ if(typeof syncCatalogVisibility==='function')syncCatalogVisibility();
+ const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=names(view==='stars'?[...rows,...(state.catalogPins||[])]:rows);
  $('mode').textContent=state.demo?'ДЕМО · ПРИМЕРЫ':state.connected?'NEXUS MODS · '+state.user:'ЛОКАЛЬНАЯ БИБЛИОТЕКА';
  $('account').textContent=state.connected?state.user+'  ▾':'Подключить Nexus';
  $('crumb').textContent=titles[view];$('heading').textContent=heading[view];
@@ -25,8 +26,8 @@ function paint(){
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view));
  const rack=$('games');rack.replaceChildren();
  for(const g of xgames.slice(0,14)){
-  const b=btn('','',()=>{game=game===g?'':g;view='library';shown=48;paint();});b.title=label(g);
-  b.classList.toggle('selected',g===game);b.append(el('span','','◇'),el('span','game-name',label(g)));rack.append(b);
+  const b=btn('','',()=>{if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}game=game===g?'':g;view='library';shown=48;paint();});b.title=label(g);
+  b.classList.toggle('selected',g===(view==='catalog'?catGame:game));b.append(el('span','','◇'),el('span','game-name',label(g)));rack.append(b);
  }
  const metrics=$('metrics');metrics.replaceChildren();
  for(const [icon,num,txt,cls,dest] of [['▦',rows.length,'Модов в библиотеке','','library'],['↻',updates,'С обновлениями','warm','updates'],['✓',rows.filter(m=>m.changed===false).length,'Без обновлений','green','current'],['?',rows.filter(m=>m.changed==null).length,'Без статуса','','unknown']]){
@@ -38,7 +39,7 @@ function paint(){
 titles.current='Актуальные';heading.current='Без обновлений';
 function draw(){
  const search=$('search').value.toLocaleLowerCase().trim(),order=$('order').value;
- let rows=state.entries.filter(m=>(!game||m.game===game)&&(!search||[m.name,m.author,label(m.game)].join(' ').toLocaleLowerCase().includes(search))&&
+ let rows=(view==='stars'?[...state.entries,...(state.catalogPins||[])]:state.entries).filter(m=>(!game||m.game===game)&&(!search||[m.name,m.author,label(m.game)].join(' ').toLocaleLowerCase().includes(search))&&
  (view==='library'||view==='updates'&&m.changed===true||view==='current'&&m.changed===false||view==='unknown'&&m.changed==null||view==='stars'&&state.stars[m.uid]));
  rows.sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'ru'):order==='likes'?b.endorsements-a.endorsements:order==='updated'?(b.updated||'').localeCompare(a.updated||''):(b.downloaded||'').localeCompare(a.downloaded||''));
  const out=$('cards');out.classList.toggle('list',layout==='list');$('gridBtn').classList.toggle('active',layout==='grid');$('listBtn').classList.toggle('active',layout==='list');

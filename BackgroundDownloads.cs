@@ -112,7 +112,7 @@ sealed partial class Deck {
  async Task StartBackground(string uid,int fileId,string rawLink){
   if(nativeTesting){Send(new{type="nativeQa",uid,fileId,linkRequired=rawLink==""});return;}
   if(key.Length==0){Notice("Для скачивания подключи API-ключ в настройках.");return;}
-  var mod=library.Concat(Demo()).FirstOrDefault(m=>m.uid==uid);
+  var mod=FindMod(uid);
   if(mod is null||mod.modId<=0||!ValidGame(mod.game)||!fileCache.TryGetValue(uid,out var known)||known.data.files.FirstOrDefault(x=>x.id==fileId) is not NexusFile file){
    Notice("Сначала выбери конкретный файл в карточке мода.");return;
   }

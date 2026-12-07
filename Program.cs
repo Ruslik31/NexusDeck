@@ -43,10 +43,10 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>()); stars=Read("stars.json",new Dictionary<string,bool>());
-   preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
+   catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
    demo=library.Count==0&&key.Length==0;
   }
   if(args.Contains("--verify-entitlement")){
@@ -66,16 +66,20 @@ sealed partial class Deck : Form {
    try{
     switch(action){
     case "ready": State();break;
+    case "catalogSearch": await CatalogSearch(p);break;
+    case "catalogGames": await CatalogGames(p);break;
+    case "catalogCategories": await CatalogCategories(p);break;
+    case "catalogDetails": await CatalogDetails(p);break;
     case "history": await History();break;
     case "keypage": Open(KeysUrl);break;
     case "savekey": await SetKey(value);break;
     case "refresh": await Refresh();break;
     case "demo": demo=true;State();break;
     case "showlibrary":demo=false;State();break;
-    case "star":if(value.Length is >0 and <100){stars[value]=!stars.GetValueOrDefault(value); if(!qa)Save("stars.json",stars); State();}break;
-    case "open":var m=library.Concat(Demo()).FirstOrDefault(x=>x.uid==value);if(m!=null&&m.modId>0&&ValidGame(m.game))Open($"https://www.nexusmods.com/{m.game}/mods/{m.modId}"+(S(p,"tab")=="files"?"?tab=files":S(p,"tab")=="logs"?"?tab=logs":""));break;
+    case "star":ToggleStar(value,qa);break;
+    case "open":var m=FindMod(value);if(m!=null&&m.modId>0&&ValidGame(m.game))Open($"https://www.nexusmods.com/{m.game}/mods/{m.modId}"+(S(p,"tab")=="files"?"?tab=files":S(p,"tab")=="logs"?"?tab=logs":""));break;
     case "files":
-     var fileMod=library.Concat(Demo()).FirstOrDefault(m=>m.uid==value);
+     var fileMod=FindMod(value);
      if(fileMod!=null){
       try{Send(new{type="files",data=await GetFiles(fileMod)});}
       catch(Exception ex){Send(new{type="filesError",uid=value,message=ex is HttpRequestException?"Nexus не загрузил список файлов.":ex.Message});}
@@ -86,12 +90,12 @@ sealed partial class Deck : Form {
     case "cancelDownload": CancelTransfer(value);break;
     case "downloadsFolder": OpenTransfersFolder();break;
     case "download":
-     var target=library.Concat(Demo()).FirstOrDefault(m=>m.uid==value);
+     var target=FindMod(value);
      if(target!=null&&int.TryParse(S(p,"tab"),out var fileId))StartNexusDownload(target,fileId,!string.Equals(S(p,"browser"),"default",StringComparison.Ordinal));
      break;
     case "chooseBrowser": preferFirefox=value!="default";if(!qa)Save("prefer-firefox.json",preferFirefox);break;
     case "export": Export();break;
-    case "disconnect": if(!busy && !qa && MessageBox.Show("Удалить локальный ключ, историю и сеанс Nexus Mods?","Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";library=[];stars.Clear();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json"})File.Delete(FileAt(file));demo=true;State();}break;
+    case "disconnect": if(!busy && !qa && MessageBox.Show("Удалить локальный ключ, историю и сеанс Nexus Mods?","Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,FileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json"})File.Delete(FileAt(file));demo=true;State();}break;
     }
    }catch(Exception ex){Notice(ex is HttpRequestException?"Nexus Mods сейчас не отвечает. Попробуй позже.":ex.Message);}
   };
@@ -118,13 +122,30 @@ sealed partial class Deck : Form {
    using(var fs=File.Create(Path.Combine(AppContext.BaseDirectory,"preview.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
    Close();
   };
+  if(args.Contains("--qa-catalog"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{
+    await c.ExecuteScriptAsync("window.qaCatalog()");
+    for(int i=0;i<150;i++){
+     await Task.Delay(250);
+     var report=await c.ExecuteScriptAsync("window.qaCatalogResult || null");
+     if(report!="null"){
+      File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog.json"),report);
+      await c.ExecuteScriptAsync("if(document.getElementById('dialog').open)document.getElementById('dialog').close()");
+      using(var fs=File.Create(Path.Combine(AppContext.BaseDirectory,"catalog-preview.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
+      Close();return;
+     }
+    }
+    File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog.json"),"{\"timeout\":true}");
+   }finally{Close();}
+  };
   c.Navigate(AppUrl+"index.html");
  }
  static string S(JsonElement e,string k)=>e.ValueKind==JsonValueKind.Object&&e.TryGetProperty(k,out var v)&&v.ValueKind is JsonValueKind.String or JsonValueKind.Number?v.ToString():"";
  static bool ValidGame(string v)=>Regex.IsMatch(v,@"^[a-z0-9][a-z0-9_-]{0,80}$");
  void Send(object data)=>main.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(data,json));
  void Notice(string message)=>Send(new {type="notice",message});
- void State()=>Send(new {type="state",entries=demo?Demo():library,stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal});
+ void State()=>Send(new {type="state",entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal});
  static void Open(string uri)=>Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});
  async Task<JsonElement> Request(string url,string secret,object? query=null,CancellationToken cancel=default){
   using var req=new HttpRequestMessage(query==null?HttpMethod.Get:HttpMethod.Post,url);

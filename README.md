@@ -45,3 +45,16 @@
 MIT. См. [LICENSE](LICENSE).
 
 *Unofficial Windows library for Nexus Mods: view your download history, track updates, and download a selected file version without installing it into a game.*
+
+## Online catalog
+
+Open **Каталог** to browse the public Nexus Mods catalog without importing history. Search
+mods or authors, look up games, select a category, and sort or page through results.
+A mod card shows the description and Nexus requirements, offers the same file/version
+picker and download queue as the library, and can be bookmarked locally.
+The app does not automatically install a mod or its dependencies. Discussion and
+full changelog links open the original Nexus Mods site. The catalog uses the official
+Nexus Mods GraphQL API and excludes adult results.
+
+Windows QA: run `NexusDeck.exe --qa-catalog` from the build directory to test live public
+catalog browsing and the file picker (no account access or downloads).
