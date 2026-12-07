@@ -33,10 +33,10 @@ sealed partial class Deck : Form {
  bool VerifyRefresh=>args.Contains("--verify-refresh");
  Form? session;
  public Deck(string[] a) {
-  args=a; SetSectionTitle("library"); MinimumSize=new(860,610);
-  Size=new(1350,880); StartPosition=FormStartPosition.CenterScreen;
+  args=a; SetSectionTitle("library");
+  ApplyStartupWindowBounds();
   BackColor=Color.FromArgb(17,19,21); Controls.Add(main);
-  Shown+=async (_,_)=>{try {await Init();} catch(Exception e){MessageBox.Show("Не удалось запустить Nexus Deck: "+e.Message);}};
+  Shown+=async (_,_)=>{if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}try {await Init();} catch(Exception e){MessageBox.Show("Не удалось запустить Nexus Deck: "+e.Message);}};
  }
  string FileAt(string file)=>Path.Combine(Root,file);
  T Read<T>(string file,T fallback){try{return JsonSerializer.Deserialize<T>(File.ReadAllText(FileAt(file)),json)??fallback;}catch{return fallback;}}
