@@ -1,0 +1,129 @@
+((options)=>{
+ const {tab,page=1,item=0}=options, result={groups:[],pages:1,page};
+ const $=(s,r=document)=>r?.querySelector(s), all=(s,r=document)=>Array.from(r?.querySelectorAll(s)||[]);
+ const text=(node,max=500)=>String(node?.textContent||'').trim().replace(/\s+/g,' ').slice(0,max);
+ const html=(node,max=24000)=>String(node?.innerHTML||'').slice(0,max);
+ const time=n=>{const t=$('time',n);return t?.getAttribute('datetime')||((Number(t?.dataset.date)>0)?new Date(Number(t.dataset.date)*1000).toISOString():text(t));};
+ const href=(n,s)=>$(s,n)?.getAttribute('href')||'';
+ const row=(n,s)=>text($(s,n));
+ const group=(title,rows)=>{result.groups.push({title,rows:rows.slice(0,100)});};
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const root=$('.tabcontent-mod-page');
+ const status=(state)=>({...result,state});
+ const listPages=(base=root)=>Math.max(1,...all('.pagination a',base).map(a=>parseInt(text(a),10)).filter(n=>Number.isSafeInteger(n)&&n<=1000));
+ const comments=base=>all('li.comment',base).slice(0,50).filter(n=>$('.comment-content-text',n)).map(n=>({
+  author:row(n,'.comment-details a')||$('.comment-user img',n)?.alt||'',
+  image:$('.comment-user img',n)?.getAttribute('src')||'',date:time(n),
+  body:html($('.comment-content-text',n)),label:n.classList.contains('comment-sticky')?'Закреплено':''
+ }));
+ async function run(){
+  if(tab==='articles'&&item){
+   const article=$('#article-content, .article-content, .article-body, .article-text, .article-description, [itemprop=articleBody], #section.articlepage .container article');
+   if(!article)return status('unavailable');
+   group('Статья',[{title:text($('h1'),200),body:html(article,70000)}]);
+   return status('ok');
+  }
+  if(!root){
+   if(/sign in|access denied|just a moment/i.test(document.title))return status('blocked');
+   return status('unavailable');
+  }
+  if(page>1&&['posts','bugs','forum','articles'].includes(tab)){
+   const current=Number(row(root,'.pagination .page-selected'))||1;
+   if(current!==page){
+    const link=all('.pagination a',root).find(a=>Number(text(a))===page);
+    const handler={posts:'RH_CommentContainer',bugs:'RH_ModBugsTab',forum:'RH_ModTopicsTab',articles:'RH_ModArticlesTab'}[tab];
+    if(link&&new RegExp("window\\."+handler+"\\.Send\\('page', '"+page+"'\\)").test(link.getAttribute('onclick')||''))link.click();
+    else if(window[handler]&&typeof window[handler].Send==='function')window[handler].Send('page',String(page));
+    for(let i=0;i<20&&Number(row(root,'.pagination .page-selected'))!==page;i++)await sleep(175);
+    if(Number(row(root,'.pagination .page-selected'))!==page)return status('page-unavailable');
+   }
+  }
+  result.pages=listPages();
+  if(tab==='posts'||(tab==='forum'&&item)){
+   if(tab==='forum'&&item){
+    const link=all('a.go-to-topic',root).find(n=>{try{return Number(new URL(n.href).searchParams.get('topic_id'))===item;}catch{return false;}});
+    if(link&&(link.getAttribute('onclick')||'').includes("'/Core/Libs/Common/Widgets/CommentContainer?"))link.click();
+    for(let i=0;i<24&&!comments(root).length;i++)await sleep(175);
+   }
+   const entries=comments(root);
+   result.total=Number($('#comment-count',root)?.dataset.commentCount)||null;
+   group(tab==='posts'?'Комментарии':'Обсуждение',entries);
+  }else if(tab==='bugs'){
+   if(item){
+    const trigger=$('#issueClickLink_'+item,root);
+    if(!trigger||trigger.getAttribute('onclick')!=='loadIssueReplies('+item+');')return status('unavailable');
+    const response=await fetch('/Core/Libs/Common/Widgets/ModBugReplyList',{
+     method:'POST',redirect:'error',headers:{'X-Requested-With':'XMLHttpRequest'},
+     body:new URLSearchParams({issue_id:String(item)}),signal:AbortSignal.timeout(6000)
+    });
+    if(!response.ok)return status(response.status===403?'blocked':'unavailable');
+    const markup=(await response.text()).slice(0,170000);
+    const doc=new DOMParser().parseFromString('<table><tbody><tr>'+markup+'</tr></tbody></table>','text/html');
+    doc.querySelectorAll('script,style,svg,.replybutton,.comment-actions,.post-reply').forEach(n=>n.remove());
+    const parts=comments(doc);
+    const details=doc.querySelector('#mainissue_'+item)||doc.querySelector('.bug-comment')||doc.body;
+    if(!details?.textContent?.trim()&&!parts.length)return status('empty');
+    group(text(trigger)||'Описание бага',parts.length?parts:[{body:html(details,24000)}]);
+   }else group('Отчёты об ошибках',all('tr.mod-issue-row',root).map(n=>({
+    id:Number(n.dataset.issueId),title:row(n,'.issue-title'),label:row(n,'.table-bug-status'),
+    info:[row(n,'.table-bug-version'),row(n,'.table-bug-priority'),row(n,'.table-bug-replies')+' ответов'].filter(Boolean).join(' · '),date:time(n)
+   })));
+  }else if(tab==='forum'){
+   group('Темы форума',all('a.go-to-topic',root).map(n=>{
+    const tr=n.closest('tr');let id=0;try{id=Number(new URL(n.href,location.href).searchParams.get('topic_id'))||0;}catch{}
+    return {id,title:text(n),author:row(tr,'.table-author'),info:all('td',tr).slice(2).map(x=>text(x)).join(' · ')};
+   }));
+  }else if(tab==='images'){
+   for(const [i,title] of ['Изображения автора','Изображения пользователей'].entries()){
+    const section=$('#list-modimages-'+(i+1),root);
+    group(title,all('.image-tile a.mod-image',section).map(n=>({
+     title:String(n.dataset.subHtml||'').slice(0,400),url:n.getAttribute('href')||'',
+     image:$('img[id^="mod-image"]',n)?.getAttribute('src')||$('img[id^="mod-image"]',n.closest('.image-tile'))?.getAttribute('src')||''
+    })));
+   }
+  }else if(tab==='videos'){
+   for(const [i,title] of ['Видео автора','Видео пользователей'].entries()){
+    group(title,all('.video-tile',$('#list-modvideos-'+(i+1),root)).map(n=>({
+     title:row(n,'h4'),url:href(n,'a.mod-image'),info:row(n,'.author')
+    })));
+   }
+  }else if(tab==='logs'){
+   const blocks=all('.act-log-container',root);
+   const names=['Действия автора','Активность на странице мода'];
+   function events(scope){
+    return all('ul.action-log > li',scope).map(n=>({
+     title:row(n,'.log-change h4'), body:html($('.log-change p',n),5000),
+     date:row(n,'.log-modified'), author:row(n,'.log-modified a')
+    })).filter(e=>e.title||e.body);
+   }
+   for(const [i,block] of blocks.slice(0,2).entries()){
+    const lazy=$('[data-lazy-url]',block);
+    if(!lazy){group(names[i],events(block));continue;}
+    let u;try{u=new URL(lazy.dataset.lazyUrl,location.origin);}catch{group(names[i],[{error:true}]);continue;}
+    if(u.origin!==location.origin||u.pathname!=='/Core/Libs/Common/Widgets/ModActionLogMonthlyViewer'||
+      u.searchParams.get('filter')!==(i===0?'author':'users')||!Array.from(u.searchParams.keys()).every(k=>['id','game_id','filter','offset'].includes(k))){group(names[i],[{error:true}]);continue;}
+    try{
+     const response=await fetch(u,{method:'GET',redirect:'error',headers:{'X-Requested-With':'XMLHttpRequest'},signal:AbortSignal.timeout(4800)});
+     if(!response.ok){group(names[i],[{error:true}]);continue;}
+     const markup=(await response.text()).slice(0,350000);
+     const doc=new DOMParser().parseFromString(markup,'text/html');
+     group(names[i],events(doc));
+    }catch{group(names[i],[{error:true}]);}
+   }
+   result.info=row(root,'.tabbed-section > p').replace(/^This page was last updated on /i,'Последнее изменение: ');  }else if(tab==='docs'){
+   group('Документация',all('.mod-document',root).map(n=>({title:row(n,'h3'),body:html($('.mod-doc',n),50000)})));
+  }else if(tab==='articles'){
+   group('Статьи автора',all('.article-tile',root).map(n=>({id:Number(n.id.replace(/^article-/,'')),title:row(n,'.tile-name a'),author:row(n,'.author'),date:time(n),url:href(n,'.tile-name a'),body:html($('.tile-desc .tile-content',n),2000)})));
+  }else if(tab==='stats'){
+   // Cumulative counters are read via the official catalog model, not the site's chart widgets.
+   const rows=all('.mod-stats li,#pagetitle .statlist li,.stats li').map(n=>({title:text(n)})).filter(x=>x.title);
+   group('Статистика',rows);
+  }
+  return status(result.groups.some(g=>g.rows.length)?'ok':'empty');
+ }
+ const token=options.token;
+ window.__deckParsed={token,data:null};
+ run().then(data=>{if(window.__deckParsed?.token===token)window.__deckParsed={token,data};},
+   ()=>{if(window.__deckParsed?.token===token)window.__deckParsed={token,data:status('unavailable')};});
+ return true;
+})

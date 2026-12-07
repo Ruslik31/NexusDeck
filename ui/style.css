@@ -127,11 +127,39 @@ body.library-list .hero p{margin:8px 0 11px}body.library-list .hero-art{display:
 .catalog-tag-chip:hover{color:var(--hot);border-color:#ae704a}
 .mod-tab-panel>.secondary{margin-left:7px}
 @media(max-width:1050px){.catalog-filters{grid-template-columns:1fr 1fr 1fr}}
-.mod-tab-panel.has-inline-nexus{display:flex;flex-direction:column;overflow:hidden;padding:0 12px 10px;gap:6px}
-.inline-nexus-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:4px 4px 0}
-.inline-nexus-status{color:var(--muted);font-size:12px}
-.inline-nexus-toolbar .secondary{padding:4px 9px;min-height:28px}
-.inline-nexus-slot{flex:1;min-height:0;background:#161618;border-radius:4px}
-.has-inline-nexus>.mod-gallery{display:flex;max-height:70px;overflow-x:auto;flex-shrink:0;padding:4px 0;gap:5px}
-.has-inline-nexus>.mod-gallery .media-tile{width:90px;min-width:90px;height:53px;min-height:0;aspect-ratio:auto}
-.has-inline-nexus>.mod-gallery img{height:100%;object-fit:cover}
+.nd-section{display:grid;gap:14px}
+.nd-section-bar{display:flex;align-items:center;gap:9px;min-height:34px}
+.nd-section-note{color:#a6adb2;font-size:13px;margin:0;margin-right:auto}
+.nd-section-search{width:min(235px,40%);border:1px solid #44494d;border-radius:8px;background:#1a1e22;color:inherit;padding:8px 10px}
+.nd-group{display:grid;gap:8px}
+.nd-group-title{margin:2px 0!important;font-size:15px;font-weight:650;color:#ede4db}
+.nd-empty{border:1px dashed #43484c;border-radius:10px;padding:12px 14px;color:#a6adb2;font-size:13px}
+.nd-entry,.nd-comment{background:#24292d;border:1px solid #383e43;border-radius:11px;padding:11px 14px;min-width:0}
+.nd-entry-line,.nd-comment-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nd-entry-button{appearance:none;padding:0;border:0;text-align:left;background:none;color:#f5ded1;font-weight:650;cursor:pointer}
+.nd-entry-button:hover{text-decoration:underline}
+.nd-entry small,.nd-video small,.nd-comment-head time{font-size:12px;color:#a8afb4}
+.nd-entry small{display:block;margin-top:5px}
+.nd-comment-head img{width:26px;height:26px;object-fit:cover;border-radius:50%}
+.nd-comment-head time{margin-left:auto}
+.nd-comment .nd-body{font-size:13.5px;line-height:1.55;margin-top:8px}
+.nd-comment .nd-body p:last-child{margin-bottom:0}
+.nd-pager{display:flex;justify-content:center;align-items:center;gap:12px}
+.nd-page{font-size:13px;color:#d0d5d8}
+.nd-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+.nd-videos{grid-template-columns:repeat(auto-fill,minmax(166px,1fr))}
+.nd-video{display:grid;align-content:start;gap:6px;min-width:0;padding:0 0 9px;border:1px solid #383e43;background:#24292d;border-radius:10px;overflow:hidden;text-align:left;color:inherit;cursor:pointer}
+.nd-video:hover{border-color:#876755}.nd-video:disabled{opacity:.55;cursor:default}
+.nd-video b,.nd-video small{padding:0 9px;overflow-wrap:anywhere}
+.nd-video-preview{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#171b20}
+.nd-video-preview img{position:absolute;width:100%;height:100%;object-fit:cover}
+.nd-play{position:relative;border-radius:24px;padding:8px 11px;background:#151515cf;color:#fff}
+.nd-video-player{border:0;width:min(820px,94%);aspect-ratio:16/9;max-height:76%;align-self:center;background:#111}
+.nd-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}
+.nd-stat{display:grid;gap:7px;background:#24292d;border:1px solid #383e43;border-radius:10px;padding:11px 14px}
+.nd-stat small{color:#a8afb4}.nd-stat b{font-size:19px;color:#f5ded1}
+.nd-activity{border-left:2px solid #a87a60;padding-left:13px}
+.nd-section [hidden]{display:none!important}
+.nd-log-event{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:9px;padding:8px 0 11px}
+.nd-log-event:before{content:'';position:absolute;top:14px;left:-18px;width:7px;height:7px;background:#d3a68e;border-radius:50%}
+.nd-log-event small{font-size:12px;color:#a8afb4}.nd-log-event .cat-text{grid-column:1/-1;color:#cbd0d3;padding:0}
