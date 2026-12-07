@@ -207,10 +207,15 @@ function sidebarBadge(g){
  }
  return badge;
 }
+function requestSidebarArtwork(domains){
+ const missing=[...new Set(domains)].filter(g=>!sidebarRequested.has(g));
+ for(let i=0;i<missing.length;i+=20){
+  const batch=missing.slice(i,i+20);batch.forEach(g=>sidebarRequested.add(g));send('sidebarArtwork',batch.join(','));
+ }
+}
 function drawSidebarGames(xgames){
  const rack=$('games');rack.replaceChildren();
- const visible=xgames.slice(0,14),missing=visible.filter(g=>!sidebarRequested.has(g));
- if(missing.length){missing.forEach(g=>sidebarRequested.add(g));send('sidebarArtwork',missing.join(','));}
+ const visible=xgames.slice(0,14);requestSidebarArtwork(visible);
  for(const g of visible){
   const b=btn('','',()=>{
    if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}

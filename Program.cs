@@ -53,6 +53,7 @@ sealed partial class Deck : Form {
    string result="unavailable"; try{if(key.Length>0){var a=await Request("https://api.nexusmods.com/v1/users/validate.json",key);if(a.TryGetProperty("is_premium",out var p)&&p.ValueKind is JsonValueKind.True or JsonValueKind.False)result=p.GetBoolean()?"premium":"free";}}catch{} File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-entitlement.txt"),result);Close();return;
   }
   if(VerifyRefresh){await VerifyRealRefresh();Close();return;}
+  if(args.Contains("--verify-tracked-games")){await VerifyTrackedGames();Close();return;}
   if(args.Contains("--verify-catalog-viewer")){
    var sample=library.Where(x=>IsCatalogId(x.uid)).OrderByDescending(x=>x.downloaded).Take(20).Select(x=>x.uid).ToArray();
    await ReadViewerMarks(sample,broadcast:false);
@@ -75,6 +76,7 @@ sealed partial class Deck : Form {
     case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
     case "catalogGames": await CatalogGames(p);break;
+    case "trackedGames": await SendTrackedGames(value);break;
     case "catalogCategories": await CatalogCategories(p);break;
     case "catalogDetails": await CatalogDetails(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
