@@ -30,7 +30,7 @@ function formatDate(raw,fallback='—'){
  return Number.isFinite(+date)?(precise?deckDateAndTime:deckDateOnly).format(date):fallback;
 }
 function status(m){return m.changed===true?['Есть обновление','yes']:m.changed===false?['Актуально','no']:['Не проверено',''];}
-function selectView(v,reset=false){view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
+function selectView(v,reset=false){if(reset&&typeof leaveDeckAuthor==='function'&&authorContext){leaveDeckAuthor(v);return;}view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
 function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),'ru'));}
 
@@ -70,7 +70,7 @@ function neatRow(m,c=null){
  const row=el('article','card dense-mod'),name=btn(m.name,'name',()=>c?showCatalogDetails(c):details(m));name.title=m.name;row.dataset.uid=m.uid;
  const info=el('div','dense-info'),detailsLine=el('div','dense-details'),stats=el('div','dense-details'),actions=el('div','dense-actions');
  const meta=[m.author,[c?.gameName||label(m.game),c?.category].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
- info.append(name,el('small','dense-by',meta),el('small','dense-summary',m.summary||''));
+ info.append(name,typeof appendAuthorBy==='function'?appendAuthorBy(el('small','dense-by'),m.author,c?.uploader,[c?.gameName||label(m.game),c?.category].filter(Boolean).join(' / ')):el('small','dense-by',meta),el('small','dense-summary',m.summary||''));
  detailsLine.append(el('span','',m.version?'v'+m.version:'Версия не указана'),el('small','',m.updated?'Обновлён '+formatDate(m.updated):'Дата обновления неизвестна'));
  if(c)detailsLine.append(el('small','','↓ '+catNum.format(c.downloads)+' · ★ '+catNum.format(m.endorsements)));
  else if(m.endorsements>0)detailsLine.append(el('small','','★ '+m.endorsements.toLocaleString('ru-RU')));
@@ -161,7 +161,7 @@ function card(m){
  fav.setAttribute('aria-label','Избранное: '+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  if(m.modId){const get=btn('↓','grab',()=>showFiles(m));get.setAttribute('aria-label','Скачать '+m.name);get.title='Выбрать файл для скачивания';box.append(get);}
  box.dataset.uid=m.uid;const body=el('div','body');const name=btn(m.name,'name',()=>details(m));name.title=m.name;
- body.append(name,el('div','by',m.author?'Автор: '+m.author:'Nexus Mods'));
+ body.append(name,typeof appendAuthorBy==='function'?appendAuthorBy(el('div','by'),m.author,null,'','Автор: '):el('div','by',m.author?'Автор: '+m.author:'Nexus Mods'));
  const [txt,css]=status(m), meta=el('div','meta');meta.append(el('span','tag '+css,txt),el('span','',m.downloaded?formatDate(m.downloaded):m.version?'v'+m.version:''));body.append(view==='tracked'?catalogBadge({mod:m}):meta);
  if(m.updated)body.append(el('small','cat-updated','Обновлён '+formatDate(m.updated)));
  box.append(artwork(m),fav,body);return box;

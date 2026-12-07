@@ -51,7 +51,7 @@ sealed partial class Deck
   var known=library.FirstOrDefault(c=>c.game==domain&&c.modId==modId);
   var gameId=await ResolveGameId(known??new Entry("", "",domain,modId),cancel);
   if(gameId.Length==0)throw new InvalidOperationException();
-  const string q="query DeckLinkedMod($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads category tags{name retired} game{id domainName name}}}";
+  const string q="query DeckLinkedMod($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads category uploader{memberId name avatar modCount} tags{name retired} game{id domainName name}}}";
   var result=await CatalogQuery(q,new{modId=modId.ToString(CultureInfo.InvariantCulture),gameId},"mod",cancel);
   var uid=S(result,"uid");var game=Child(result,"game");
   if(!Regex.IsMatch(uid,@"^\d{1,22}$")||CatNumber(result,"modId")!=modId||!S(game,"domainName").Equals(domain,StringComparison.OrdinalIgnoreCase)||string.IsNullOrWhiteSpace(S(result,"name")))
@@ -59,7 +59,7 @@ sealed partial class Deck
   var cover=S(result,"thumbnailUrl");var full=S(result,"pictureUrl");
   var mod=new Entry(uid,S(result,"name"),domain,modId,S(result,"author"),S(result,"summary"),cover.Length>0?cover:full,
    S(result,"version"),S(result,"updatedAt"),known?.downloaded,known?.changed,(int)Math.Min(int.MaxValue,CatNumber(result,"endorsements")));
-  var card=new CatalogCard(mod,S(game,"name"),S(result,"category"),CatNumber(result,"downloads"),gameId,MarkFor(mod),CatalogTags(result),full);
+  var card=new CatalogCard(mod,S(game,"name"),S(result,"category"),CatNumber(result,"downloads"),gameId,MarkFor(mod),CatalogTags(result),full,ParseModAuthor(Child(result,"uploader")));
   if(catalogCards.Count>=2500&&!catalogCards.ContainsKey(uid))catalogCards.Remove(catalogCards.Keys.First());
   catalogCards[uid]=card;
   return card;

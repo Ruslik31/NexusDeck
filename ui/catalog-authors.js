@@ -1,0 +1,120 @@
+'use strict';
+let authorContext=null,authorReturn=null,authorSerial=0;
+function authorName(raw){return typeof raw==='string'?raw.trim().slice(0,100):'';}
+function clickableAuthor(raw,known=null){
+ const name=authorName(raw);
+ if(!name)return null;
+ const button=btn(name,'deck-author-link',()=>openDeckAuthor(name,known));
+ button.title='Моды автора: '+name;
+ return button;
+}
+function appendAuthorBy(root,raw,known,suffix='',prefix=''){
+ const author=clickableAuthor(raw,known);
+ if(author&&prefix)root.append(document.createTextNode(prefix));
+ if(author)root.append(author);
+ else if(!suffix)root.textContent='Nexus Mods';
+ if(suffix)root.append(document.createTextNode((author?' · ':'')+suffix));
+ return root;
+}
+function authorQueryFields(){
+ const fields={mode:$('catSearchMode').value};
+ if(!authorContext)return fields;
+ if(authorContext.scope==='published'&&authorContext.profile?.memberId)fields.authorId=String(authorContext.profile.memberId);
+ else fields.credited=authorContext.name;
+ return fields;
+}
+function authorSearchControls(){
+ const inProfile=!!authorContext, byAuthor=$('catSearchMode').value==='author';
+ $('catQuery').placeholder=inProfile?'Найти среди модов автора':byAuthor?'Например, sasnikol':'Например, SkyUI';
+ $('catOpenAuthor').hidden=inProfile||!byAuthor||!authorName($('catQuery').value);
+ const panel=$('catAuthorPanel');panel.hidden=!inProfile;
+ $('catCatalogIntro').hidden=inProfile;
+ if(!inProfile)return;
+ const {name,profile,loading,error,scope}=authorContext;
+ $('catAuthorName').textContent=profile?.name||name;
+ const pic=$('catAuthorAvatar');
+ const initial=$('catAuthorInitial');initial.textContent=(profile?.name||name).slice(0,2).toLocaleUpperCase();
+ let imageUrl='';
+ try{const u=new URL(profile?.avatar||'');if(u.protocol==='https:'&&u.hostname==='avatars.nexusmods.com'&&!u.port&&!u.username&&!u.password)imageUrl=u.href;}catch{}
+ if(pic.dataset.authorImage!==imageUrl){pic.dataset.authorImage=imageUrl;pic.hidden=!imageUrl;initial.hidden=!!imageUrl;if(imageUrl)pic.src=imageUrl;else pic.removeAttribute('src');}
+ pic.onerror=()=>{pic.hidden=true;initial.hidden=false;};
+ $('catAuthorMode').value=scope;
+ $('catAuthorMode').querySelector('[value=published]').disabled=!profile?.memberId;
+ $('catAuthorSite').hidden=!profile?.memberId;
+ $('catAuthorInfo').textContent=loading?'Ищу профиль Nexus Mods…':profile?'Публикации аккаунта: '+catNum.format(profile.modCount):error?'Профиль Nexus сейчас недоступен. Показываю моды по указанному авторству.':'Аккаунт с таким именем не найден. Показываю моды по указанному авторству.';
+}
+function openDeckAuthor(raw,known=null){
+ const name=authorName(raw);if(!name)return;
+ if(!authorContext){
+  authorReturn={view,game,shown,scroll:window.scrollY,restorePrefs:!catalogPrefsRestored,catGame,catGameName,catPage,query:$('catQuery').value,mode:$('catSearchMode').value,
+   sort:$('catSort').value,category:$('catCategory').value,categoryOptions:[...$('catCategory').options].map(o=>[o.textContent,o.value]),tag:catalogTag};
+ }
+ clearTimeout(catTimer);closeGamePicker();
+ if($('dialog').open)$('dialog').close();
+ const profile=known&&authorName(known.name).toLowerCase()===name.toLowerCase()&&Number(known.memberId)>0?known:null;
+ authorContext={name,profile,scope:profile?'published':'credited',loading:!profile,error:false,id:'author-'+(++authorSerial)};
+ catStarted=true;catalogPrefsRestored=true;catGame=catGameName='';restoreCategory=null;
+ $('catQuery').value='';$('catSearchMode').value='title';$('catSort').value='updated';setTagText('');
+ if(view!=='catalog')selectView('catalog',false);else authorSearchControls();
+ loadCatalogCategories();loadCatalog(0);
+ if(!profile)catSend('catalogAuthor',{value:authorContext.id,name});
+ $('catAuthorPanel').scrollIntoView({block:'start'});$('catAuthorBack').focus({preventScroll:true});
+}
+function leaveDeckAuthor(nextView=null){
+ if(!authorContext)return;
+ const previous=authorReturn;
+ authorContext=authorReturn=null;clearTimeout(catTimer);++categoryRequest;++catalogRequest;
+ catBusy=false;passiveCatalogId='';closeGamePicker();
+ if(!previous){authorSearchControls();loadCatalog(0);return;}
+ catGame=previous.catGame;catGameName=previous.catGameName;restoreCategory=null;
+ $('catQuery').value=previous.query;$('catSearchMode').value=previous.mode;$('catSort').value=previous.sort;
+ const select=$('catCategory');select.replaceChildren(...previous.categoryOptions.map(([name,value])=>new Option(name,value)));
+ select.value=previous.category;select.disabled=false;setTagText(previous.tag);
+ authorSearchControls();
+ drawGamePicker({keepScroll:true});
+ if(previous.restorePrefs&&previous.view!=='catalog'){catStarted=false;catalogPrefsRestored=false;}
+ else loadCatalog(previous.catPage);
+ if(nextView&&nextView!==previous.view){selectView(nextView,true);return;}
+ if(previous.view!=='catalog'){
+  view=previous.view;game=previous.game;shown=previous.shown;paint();window.scrollTo(0,previous.scroll);
+ }else{
+  const requestId=catalogRequest;
+  requestAnimationFrame(()=>{if(requestId===catalogRequest&&!catBusy)window.scrollTo(0,previous.scroll);
+   else catalogReturnScroll={id:requestId,y:previous.scroll};});
+  $('catQuery').focus({preventScroll:true});
+ }
+}
+let catalogReturnScroll=null;
+$('catAuthorBack').onclick=()=>leaveDeckAuthor();
+$('catAuthorMode').onchange=()=>{
+ if(!authorContext)return;
+ authorContext.scope=$('catAuthorMode').value;loadCatalog(0);
+};
+$('catAuthorSite').onclick=()=>{
+ const id=authorContext?.profile?.memberId;
+ if(Number.isInteger(id)&&id>0)offerDeckLink('https://www.nexusmods.com/users/'+id+'?tab=user+files');
+};
+$('catOpenAuthor').onclick=()=>openDeckAuthor($('catQuery').value);
+$('catSearchMode').onchange=()=>{clearTimeout(catTimer);authorSearchControls();loadCatalog(0);};
+window.chrome?.webview?.addEventListener('message',e=>{
+ const d=e.data;
+ if(d?.type==='catalogAuthor'&&authorContext?.id===d.id){
+  authorContext.loading=false;authorContext.error=!!d.error;authorContext.profile=d.profile||null;
+  if(d.profile?.memberId){authorContext.scope='published';if(view==='catalog')loadCatalog(0);}
+  authorSearchControls();
+ }
+ if(d?.type==='catalogResults'&&catalogReturnScroll?.id===Number(d.id)){
+  const y=catalogReturnScroll.y;catalogReturnScroll=null;window.scrollTo(0,y);
+ }
+});
+function renderModAuthors(root,c,profile=null){
+ const m=c.mod, uploader=profile||c.uploader;
+ root.replaceChildren();
+ const author=clickableAuthor(m.author,uploader);if(author)root.append(author);
+ if(uploader?.name&&uploader.name.toLocaleLowerCase()!==authorName(m.author).toLocaleLowerCase()){
+  if(root.childNodes.length)root.append(document.createTextNode(' · '));
+  root.append(document.createTextNode('Опубликовал: '),clickableAuthor(uploader.name,uploader));
+ }
+ const suffix=[m.version?'v'+m.version:'',c.downloads==null?'':'↓ '+catNum.format(c.downloads),m.updated?'Обновлён '+formatDate(m.updated):''].filter(Boolean).join(' · ');
+ if(suffix)root.append(document.createTextNode((root.childNodes.length?' · ':'')+suffix));
+}

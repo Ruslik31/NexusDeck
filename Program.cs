@@ -43,7 +43,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value){var dest=FileAt(file);File.WriteAllText(dest+".tmp",JsonSerializer.Serialize(value,json));File.Move(dest+".tmp",dest,true);}
  async Task Init() {
   Directory.CreateDirectory(Root);
-  bool qa=args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
    catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
@@ -82,6 +82,7 @@ sealed partial class Deck : Form {
     case "translateBlocks": await TranslateBlocks(p);break;
     case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
+    case "catalogAuthor": await CatalogAuthor(p);break;
     case "catalogGames": await CatalogGames(p);break;
     case "trackedGames": await SendTrackedGames(value);break;
     case "trackedMods": await SendTrackedMods(value,S(p,"tab")=="refresh");break;
@@ -220,6 +221,12 @@ sealed partial class Deck : Form {
    if(!e.IsSuccess)return;
    try{if(args.Contains("--qa-deck-links"))await VerifyDeckLinks();else await VerifyDependencies();}
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,args.Contains("--qa-deck-links")?"qa-deck-links.json":"qa-dependencies.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-catalog-authors"))c.NavigationCompleted+=async (_,e)=>{
+   if(!e.IsSuccess)return;
+   try{await VerifyCatalogAuthors();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog-authors.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
    finally{Close();}
   };
   c.Navigate(AppUrl+"index.html");

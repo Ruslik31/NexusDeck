@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId,ModDownloadMark? mark=null,string[]? tags=null,string picture="");
+sealed record CatalogCard(Entry mod,string gameName,string category,long downloads,string gameId,ModDownloadMark? mark=null,string[]? tags=null,string picture="",ModAuthor? uploader=null);
 sealed partial class Deck {
  const string CatalogApi="https://api.nexusmods.com/v2/graphql";
  const int CatalogPageSize=24;
@@ -50,9 +50,20 @@ sealed partial class Deck {
    if(ValidGame(game))filter.Add(EqualsFilter("gameDomainName",game));
    if(category.Length>0)filter.Add(EqualsFilter("categoryName",category));
    if(tag.Length>0)filter.Add(EqualsFilter("tag",tag));
-   if(term.Length>0)filter.Add(new{filter=new object[]{new{nameStemmed=new[]{new{value=term,op="MATCHES"}}},new{author=new[]{new{value=term,op="MATCHES"}}}},op="OR"});
+   var author=CatInput(p,"credited",100);
+   if(author.Length>0)filter.Add(EqualsFilter("author",author));
+   else if(int.TryParse(S(p,"authorId"),out var authorId)&&authorId>0)
+    filter.Add(EqualsFilter("uploaderId",authorId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+   string mode=CatInput(p,"mode",12);
+   if(term.Length>0){
+    var names=new{nameStemmed=new[]{new{value=term,op="MATCHES"}}};
+    var creators=new{author=new[]{new{value=term,op="MATCHES"}}};
+    if(mode=="title")filter.Add(names);
+    else if(mode=="author")filter.Add(creators);
+    else filter.Add(new{filter=new object[]{names,creators},op="OR"});
+   }
    string sort=CatInput(p,"sort",20) switch{"new"=>"createdAt","downloads"=>"downloads","likes"=>"endorsements","name"=>"name","relevance" when term.Length>0=>"relevance",_=>"updatedAt"};
-   const string query="query DeckCatalog($filter:ModsFilter,$sort:[ModsSort!],$offset:Int,$count:Int){mods(filter:$filter,sort:$sort,offset:$offset,count:$count){totalCount nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads category tags{name retired} game{id domainName name}}}}";
+   const string query="query DeckCatalog($filter:ModsFilter,$sort:[ModsSort!],$offset:Int,$count:Int){mods(filter:$filter,sort:$sort,offset:$offset,count:$count){totalCount nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads category uploader{memberId name avatar modCount} tags{name retired} game{id domainName name}}}}";
    var result=await CatalogQuery(query,new{filter=new{filter,op="AND"},sort=new[]{new Dictionary<string,object>{{sort,new{direction=sort=="name"?"ASC":"DESC"}}}},offset=page*CatalogPageSize,count=CatalogPageSize},"mods",work.Token);
    work.Token.ThrowIfCancellationRequested();
    var rows=new List<CatalogCard>();
@@ -62,7 +73,7 @@ sealed partial class Deck {
     var picture=S(row,"pictureUrl");var cover=S(row,"thumbnailUrl"); if(cover=="")cover=picture;
     var own=library.FirstOrDefault(x=>x.uid==uid);
     var mod=new Entry(uid,S(row,"name"),domain,mid,S(row,"author"),S(row,"summary"),cover,S(row,"version"),S(row,"updatedAt"),own?.downloaded,own?.changed,(int)Math.Min(int.MaxValue,CatNumber(row,"endorsements")));
-    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"),MarkFor(mod),CatalogTags(row),picture);
+    var card=new CatalogCard(mod,S(g,"name"),S(row,"category"),CatNumber(row,"downloads"),S(g,"id"),MarkFor(mod),CatalogTags(row),picture,ParseModAuthor(Child(row,"uploader")));
     if(catalogCards.Count>=2500&&!catalogCards.ContainsKey(uid))catalogCards.Remove(catalogCards.Keys.First());
     catalogCards[uid]=card;rows.Add(card);
    }
@@ -117,11 +128,11 @@ sealed partial class Deck {
    var gameId=catalogCards.GetValueOrDefault(uid)?.gameId;
    if(string.IsNullOrEmpty(gameId))gameId=await ResolveGameId(mod,work.Token);
    if(string.IsNullOrEmpty(gameId))throw new InvalidOperationException();
-   var q="query DeckDetails($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){description pictureUrl tags{name retired} "+RequirementFields+"}}";
+   var q="query DeckDetails($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){description pictureUrl uploader{memberId name avatar modCount} tags{name retired} "+RequirementFields+"}}";
    var result=await CatalogQuery(q,new{modId=mod.modId.ToString(),gameId},"mod",work.Token);
    work.Token.ThrowIfCancellationRequested();
    var requirements=ParseRequirements(Child(result,"modRequirements"),mod.game,gameId);
-   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",160000),requirements,tags=CatalogTags(result),picture=S(result,"pictureUrl"),mark=MarkFor(mod)});
+   Send(new{type="catalogDetails",id,uid,description=CatInput(result,"description",160000),requirements,uploader=ParseModAuthor(Child(result,"uploader")),tags=CatalogTags(result),picture=S(result,"pictureUrl"),mark=MarkFor(mod)});
    await ReadViewerMarks([uid],work.Token);
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}
   catch{Send(new{type="catalogDetails",id,uid,error=true});}
