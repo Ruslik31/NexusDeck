@@ -7,6 +7,42 @@
  const href=(n,s)=>$(s,n)?.getAttribute('href')||'';
  const row=(n,s)=>text($(s,n));
  const group=(title,rows)=>{result.groups.push({title,rows:rows.slice(0,100)});};
+ // Request only the site's own emoticon files from the same public page, never author-provided hosts.
+ async function collectEmoticons(data){
+  if(data.state!=='ok')return data;
+  const paths=new Set();
+  for(const g of data.groups)for(const r of g.rows){
+   if(!r.body||!r.body.includes('/emoticons/'))continue;
+   const tpl=document.createElement('template');tpl.innerHTML=r.body;
+   for(const node of tpl.content.querySelectorAll('img[src]')){
+    try{
+     const u=new URL(node.getAttribute('src'),location.origin);
+     if(u.origin===location.origin&&/^\/assets\/images\/emoticons\/(?:dark|light)\/[a-z0-9_-]+\.gif$/i.test(u.pathname)&&paths.size<18)paths.add(u.pathname);
+    }catch{}
+   }
+  }
+  if(!paths.size)return data;
+  const files=await Promise.all([...paths].map(async path=>{
+   try{
+    const response=await fetch(path,{credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(3800)});
+    if(!response.ok||!/^image\/gif\b/i.test(response.headers.get('content-type')||''))return null;
+    const size=Number(response.headers.get('content-length'));
+    if(size>8192)return null;
+    const stream=response.body?.getReader();
+    if(!stream)return null;
+    const buf=new Uint8Array(8192);let n=0;
+    for(;;){
+     const {value,done}=await stream.read();if(done)break;
+     if(n+value.length>buf.length){void stream.cancel().catch(()=>{});return null;}
+     buf.set(value,n);n+=value.length;
+    }
+    const gif=String.fromCharCode(...buf.subarray(0,n));
+    if(!/^GIF8[79]a/.test(gif))return null;
+    return [path,btoa(gif)];
+   }catch{return null;}
+  }));
+  return {...data,emoticons:Object.fromEntries(files.filter(Boolean))};
+ }
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const root=$('.tabcontent-mod-page');
  const status=(state)=>({...result,state});
@@ -123,7 +159,7 @@
  }
  const token=options.token;
  window.__deckParsed={token,data:null};
- run().then(data=>{if(window.__deckParsed?.token===token)window.__deckParsed={token,data};},
+ run().then(collectEmoticons).then(data=>{if(window.__deckParsed?.token===token)window.__deckParsed={token,data};},
    ()=>{if(window.__deckParsed?.token===token)window.__deckParsed={token,data:status('unavailable')};});
  return true;
 })

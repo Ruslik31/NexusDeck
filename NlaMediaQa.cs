@@ -33,9 +33,10 @@ sealed partial class Deck {
    (()=>{const pinned=[...document.querySelectorAll('.nd-comment')].find(e=>e.textContent.includes('check out my latest post'));
     return !!pinned?.querySelector('a.nd-description-banner[href^="https://www.patreon.com/"] img');})()
    """);
+  for(int i=0;i<36&&!await Is("!!document.querySelector('.nd-body .nd-emoticon')?.naturalWidth");i++)await Task.Delay(100);
   checks["actualEmojiInline"]=await Is("""
    (()=>{const pinned=[...document.querySelectorAll('.nd-comment')].find(e=>e.textContent.includes('check out my latest post'));
-    return !!pinned?.querySelector('.nd-emoticon')&&!document.querySelector('.nd-body img[src*="/emoticons/"]');})()
+    const gif=pinned?.querySelector('img.nd-emoticon');return !!gif&&gif.naturalWidth>0&&gif.src.startsWith('data:image/gif;base64,')&&!gif.closest('button')&&getComputedStyle(gif).display==='inline-block';})()
    """);
   checks["bannerClickNotGallery"]=await Is("""
    (()=>{let opened='',image=false;const root=document.createElement('div');

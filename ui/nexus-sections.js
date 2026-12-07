@@ -104,7 +104,7 @@ function renderNativeSection(state,data){
     const event=el('article','nd-log-event'),label=el('b','',{'Mod published':'Мод опубликован','Mod updated':'Мод обновлён','File added':'Добавлен файл','File updated':'Обновлён файл'}[row.title]||row.title||'Активность');
     event.append(label);
     if(row.date)event.append(el('small','',row.date.replace(/ \| Action by:.*$/,'')+(row.author?' · '+row.author:'')));
-    if(row.body)event.append(descriptionBlock(row.body));area.append(event);
+    if(row.body)event.append(descriptionBlock(row.body,data.emoticons));area.append(event);
    }   if(!area.textContent.trim())area.append(el('div','nd-empty','Записей пока нет.'));
    box.append(area);
   }else{
@@ -115,7 +115,7 @@ function renderNativeSection(state,data){
      if(row.author||row.title)head.append(el('strong','nd-author',row.author||row.title));
      if(row.label)head.append(el('span','tag',row.label));
      if(row.date)head.append(el('time','',sectionDate(row.date)));
-     const content=descriptionBlock(row.body);content.classList.add('nd-body');
+     const content=descriptionBlock(row.body,data.emoticons);content.classList.add('nd-body');
      if(head.childElementCount)entry.append(head);entry.append(content);box.append(entry);
     }else{
      const entry=el('article','nd-entry nd-filter'),line=el('div','nd-entry-line');

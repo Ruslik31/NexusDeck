@@ -26,7 +26,7 @@
 .cat-text .nd-description-image-link img{cursor:zoom-in}
 .cat-text img[width]{max-width:100%;height:auto}
 .cat-text .nd-description-banner{cursor:pointer}
-.cat-text .nd-emoticon{font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif;font-size:1em;line-height:1;white-space:nowrap;vertical-align:baseline}
+.cat-text img.nd-emoticon{display:inline-block;width:auto;height:1.12em;max-height:1.12em;margin:0 .09em;vertical-align:-.18em;object-fit:contain;cursor:default}
 .cat-text .nd-image-unavailable{display:inline-block;color:var(--muted);font-size:.875em}
 .cat-text .nd-description-image:hover,.cat-text .nd-description-image:focus-visible{outline:2px solid #ffb37d;outline-offset:3px}
 .cat-text .nd-description-video{font-weight:650;text-underline-offset:.2em}

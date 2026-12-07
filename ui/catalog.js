@@ -464,16 +464,16 @@ function downloadLatestFromSheet(){
  d.quick.disabled=true;d.status.textContent='Подбираю основной файл…';d.latestId=String(++modLatestSerial);
  catSend('downloadLatest',{value:d.c.mod.uid,tab:d.latestId});
 }
-function descriptionBlock(content){
+function descriptionBlock(content,emoticons){
  const body=el('div','cat-text');
  const openImage=(url,anchor)=>{
   const chosen=imageSource(url);if(!chosen)return;
-  const images=[...new Set([...body.querySelectorAll('img')].map(img=>imageSource(img.src)).filter(Boolean))];
+  const images=[...new Set([...body.querySelectorAll('img:not(.nd-emoticon)')].map(img=>imageSource(img.src)).filter(Boolean))];
   if(!images.includes(chosen))images.push(chosen);
   showGalleryViewer(images,images.indexOf(chosen),anchor);
  };
  const openVideo=(url,anchor,title)=>{const media=readMedia(url);if(media)showNexusVideo(media,title||'Видео из описания',anchor);};
- body.append(NexusDescription.render(content,url=>send('openDescriptionLink',url),{openImage,openVideo}));return body;
+ body.append(NexusDescription.render(content,url=>send('openDescriptionLink',url),{openImage,openVideo,emoticons}));return body;
 }
 function renderModPane(){
  const d=modSheet;if(!d)return;
@@ -523,7 +523,7 @@ function renderModPane(){
   const fileActions=el('div','row');fileActions.append(website('Файлы на Nexus ↗','files'),btn('Открыть очередь','secondary',openDownloads));pane.append(fileActions);
  }else if(tab==='images'){
   const gallery=el('div','mod-gallery'),candidates=[detail?.picture||c.picture||m.image];
-  if(detail?.description)candidates.push(...Array.from(descriptionBlock(detail.description).querySelectorAll('img')).map(x=>x.src));
+  if(detail?.description)candidates.push(...Array.from(descriptionBlock(detail.description).querySelectorAll('img:not(.nd-emoticon)')).map(x=>x.src));
   const images=[...new Set(candidates.map(imageSource).filter(Boolean))];
   for(const [index,src] of images.entries()){
    const open=btn('','media-tile',()=>showGalleryViewer(images,index,open));

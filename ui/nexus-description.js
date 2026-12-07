@@ -70,7 +70,7 @@ const NexusDescription=(()=>{
   }
   return null;
  }
- function render(source,openExternal,{openImage,openVideo}={}){
+ function render(source,openExternal,{openImage,openVideo,emoticons}={}){
   const tpl=document.createElement('template');tpl.innerHTML=mixedMarkup(String(source||'').slice(0,160000));
   const result=document.createDocumentFragment();let visited=0,images=0;
   function link(parent,raw,title,build,imageAlt=''){
@@ -96,8 +96,13 @@ const NexusDescription=(()=>{
    const url=webUrl(raw);if(!url)return;
    const emoji=(url.origin==='https://www.nexusmods.com'||url.origin==='https://nexusmods.com')&&url.pathname.match(/^\/assets\/images\/emoticons\/(?:dark|light)\/([a-z0-9_-]+)\.gif$/i);
    if(emoji){
-    const code=emoji[1].toLowerCase(),faces={happy:'😊',smile:'🙂',biggrin:'😁',grin:'😀',wink:'😉',laugh:'😄',lol:'😂',tongue:'😛',sad:'☹️',cry:'😢',angry:'😠',blush:'😳',cool:'😎',surprised:'😮',confused:'😕',wub:'❤️',rolleyes:'🙄',unsure:'😕',mellow:'😐',huh:'🤨',ohmy:'😮',blink:'😯'};
-    const emoticon=document.createElement('span');emoticon.className='nd-emoticon';emoticon.textContent=Object.hasOwn(faces,code)?faces[code]:(alt||':'+code+':');parent.append(emoticon);return;
+    const code=emoji[1].toLowerCase(),data=emoticons?.[url.pathname];
+    const emoticon=document.createElement('img');emoticon.className='nd-emoticon';
+    emoticon.alt=alt||':'+code+':';emoticon.referrerPolicy='no-referrer';
+    emoticon.addEventListener('error',()=>{emoticon.replaceWith(document.createTextNode(emoticon.alt));},{once:true});
+    emoticon.src=typeof data==='string'&&data.length<=10924&&/^R0lGOD[dl]h[A-Za-z0-9+/]*={0,2}$/.test(data)
+      ?'data:image/gif;base64,'+data:url.origin+url.pathname;
+    parent.append(emoticon);return;
    }
    if(images>=60)return;
    if(!imageAllowed(url)){if(!parent.closest?.('a'))link(parent,url.href,alt||'Открыть изображение ↗');return;}
