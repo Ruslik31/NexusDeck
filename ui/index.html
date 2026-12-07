@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://*.nexusmods.com https://*.nexus-cdn.com https://i.imgur.com; base-uri 'none'; form-action 'none'"><title>Nexus Deck</title><link rel="stylesheet" href="style.css"><script src="deck.js" defer></script><script src="nexus-description.js" defer></script><script src="catalog.js" defer></script></head>
 <body><aside class="rail"><div class="brand"><div class="brand-icon">N</div><div><b>NEXUS DECK</b><small>ПЕРСОНАЛЬНАЯ БИБЛИОТЕКА</small></div></div><div class="caption">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav id="nav">
-<button data-view="catalog"><span>◈</span> Каталог</button><button data-view="library" class="selected"><span>▦</span> Библиотека <i id="railCount"></i></button><button data-view="updates"><span>↻</span> Обновления <i id="railUpdates"></i></button><button data-view="stars"><span>☆</span> Избранное</button></nav>
+<button data-view="catalog"><span>◈</span> Каталог</button><button data-view="library" class="selected"><span>▦</span> Библиотека <i id="railCount"></i></button><button data-view="updates"><span>↻</span> Обновления <i id="railUpdates"></i></button><button data-view="tracked"><span>◎</span> Отслеживаемые <i id="railTracked"></i></button><button data-view="stars"><span>☆</span> Избранное</button></nav>
 <div class="caption games-label">ИГРЫ</div><nav id="games"></nav>
 <div class="rail-bottom"><button id="settings"><span>⚙</span> Настройки</button><div class="local"><b>●</b> <span>Данные хранятся на ПК</span></div></div></aside>
 <main><header class="top"><div class="trail">Обзор <span>/</span> <b id="crumb">Библиотека</b></div><div class="top-actions"><button id="downloadQueue" class="secondary">↓ Загрузки</button><button id="account" class="secondary">Подключить Nexus</button></div></header>
@@ -9,7 +9,7 @@
 <div class="catalog-head"><div class="caption">NEXUS MODS / ONLINE</div><h1 id="catalogTitle">Каталог модов</h1><p>Выбери игру, найди нужный мод и отправь его в очередь Nexus Deck.</p></div>
 <div class="catalog-filters">
 <label>Поиск модов<input id="catQuery" maxlength="100" type="search" placeholder="Например, SkyUI"></label>
-<div class="cat-game" id="catGamePicker">
+<div id="catalogGameMount"><div class="cat-game" id="catGamePicker">
 <span id="catGameLabel">Игра</span><button type="button" class="cat-game-trigger" id="catGameTrigger" aria-expanded="false" aria-controls="catGamePanel" aria-labelledby="catGameLabel catGameSelected"><span id="catGameSelected">Все игры</span><span aria-hidden="true">⌄</span></button>
 <div id="catGamePanel" class="cat-game-panel" hidden>
 <label for="catGameQuery">Поиск игры<input id="catGameQuery" maxlength="80" type="search" placeholder="Например, Skyrim" autocomplete="off"></label>
@@ -21,11 +21,11 @@
 <button type="button" id="catGameMore" class="cat-game-more" hidden>Ещё игры ↓</button>
 </div>
 <div id="catGameHint" class="cat-game-hint" role="status"></div>
-</div></div>
+</div></div></div>
 <label>Категория<select id="catCategory"><option value="">Все категории</option></select></label>
 <label>Сортировка<select id="catSort"><option value="updated">Недавно обновлены</option><option value="new">Новинки</option><option value="downloads">По загрузкам</option><option value="likes">По рекомендациям</option><option value="name">По названию</option><option value="relevance">По релевантности</option></select></label>
 </div>
-<div class="catalog-strip"><span id="catStatus" role="status"></span><button id="catRetry" class="secondary" hidden>Повторить</button><button id="catReset" class="secondary">Сбросить фильтры</button></div>
+<div class="catalog-strip"><span id="catStatus" role="status"></span><button id="catRetry" class="secondary" hidden>Повторить</button><button id="catReset" class="secondary">Сбросить фильтры</button><div class="seg" aria-label="Вид каталога"><button id="catGridBtn" aria-label="Карточки">▦</button><button id="catListBtn" aria-label="Список">☰</button></div></div>
 <nav id="catPagerTop" class="catalog-pages catalog-pages-top" aria-label="Страницы каталога сверху" data-catalog-pager>
 <button type="button" id="catPrevTop" class="secondary" data-page-prev>← Назад</button>
 <form class="catalog-jump" novalidate>
@@ -46,7 +46,7 @@
 </section><section class="hero"><div class="hero-accent">● <span id="mode">ДЕМО · ПРИМЕРЫ</span></div><h1 id="title">Твои моды.<br><em>Всё под контролем.</em></h1><p id="subtitle">От последней загрузки до нового релиза. Вся библиотека Nexus Mods в одном месте.</p><div class="actions"><button id="import" class="primary">↓ &nbsp; Импорт истории</button><button id="refresh" class="secondary">↻ &nbsp; Проверить обновления</button></div><div class="hero-art" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="planet">✦</div><b>ND / 01</b></div></section>
 <section class="metrics" id="metrics"></section>
 <section class="collection"><div class="section-title"><div><div class="caption">МОЯ КОЛЛЕКЦИЯ</div><h2 id="heading">Загрузки</h2></div><div class="seg"><button id="gridBtn" aria-label="Карточки" class="active">▦</button><button id="listBtn" aria-label="Список">☰</button></div></div>
-<div class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Поиск модов, игр и авторов…"></label><select id="game" aria-label="Игра"></select><select id="order" aria-label="Сортировка"><option value="recent">Недавно скачанные</option><option value="updated">Недавно обновлённые</option><option value="name">По названию</option><option value="likes">По рекомендациям</option></select></div>
-<div id="cards" class="cards"></div><button id="more" class="secondary more" hidden>Показать ещё</button></section>
+<div class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Поиск модов, игр и авторов…"></label><div id="libraryGameMount"></div><select id="order" aria-label="Сортировка"><option value="recent">Недавно скачанные</option><option value="updated">Недавно обновлённые</option><option value="name">По названию</option><option value="likes">По рекомендациям</option></select></div>
+<div id="trackedNotice" class="tracked-notice" hidden></div><div id="cards" class="cards"></div><button id="more" class="secondary more" hidden>Показать ещё</button></section>
 <footer>НЕОФИЦИАЛЬНОЕ ПРИЛОЖЕНИЕ ДЛЯ NEXUS MODS <button id="exports">Экспорт CSV ↗</button></footer></main>
 <dialog id="dialog"><div id="modal"></div><button id="close" class="close" aria-label="Закрыть">×</button></dialog><div class="toast" id="toast" role="status" hidden></div></body></html>

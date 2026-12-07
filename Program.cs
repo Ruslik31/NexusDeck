@@ -33,7 +33,7 @@ sealed partial class Deck : Form {
  bool VerifyRefresh=>args.Contains("--verify-refresh");
  Form? session;
  public Deck(string[] a) {
-  args=a; Text=$"Nexus Deck {AppVersion} · библиотека модов"; MinimumSize=new(860,610);
+  args=a; SetSectionTitle("library"); MinimumSize=new(860,610);
   Size=new(1350,880); StartPosition=FormStartPosition.CenterScreen;
   BackColor=Color.FromArgb(17,19,21); Controls.Add(main);
   Shown+=async (_,_)=>{try {await Init();} catch(Exception e){MessageBox.Show("Не удалось запустить Nexus Deck: "+e.Message);}};
@@ -53,7 +53,9 @@ sealed partial class Deck : Form {
    string result="unavailable"; try{if(key.Length>0){var a=await Request("https://api.nexusmods.com/v1/users/validate.json",key);if(a.TryGetProperty("is_premium",out var p)&&p.ValueKind is JsonValueKind.True or JsonValueKind.False)result=p.GetBoolean()?"premium":"free";}}catch{} File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-entitlement.txt"),result);Close();return;
   }
   if(VerifyRefresh){await VerifyRealRefresh();Close();return;}
+  if(args.Contains("--verify-window-chrome")){VerifyWindowChrome();Close();return;}
   if(args.Contains("--verify-tracked-games")){await VerifyTrackedGames();Close();return;}
+  if(args.Contains("--verify-tracked-mods")){await VerifyTrackedMods();Close();return;}
   if(args.Contains("--verify-catalog-viewer")){
    var sample=library.Where(x=>IsCatalogId(x.uid)).OrderByDescending(x=>x.downloaded).Take(20).Select(x=>x.uid).ToArray();
    await ReadViewerMarks(sample,broadcast:false);
@@ -73,10 +75,12 @@ sealed partial class Deck : Form {
    try{
     switch(action){
     case "ready": State();break;
+    case "setSection": SetSectionTitle(value);break;
     case "sidebarArtwork": await SidebarArtwork(value);break;
     case "catalogSearch": await CatalogSearch(p);break;
     case "catalogGames": await CatalogGames(p);break;
     case "trackedGames": await SendTrackedGames(value);break;
+    case "trackedMods": await SendTrackedMods(value,S(p,"tab")=="refresh");break;
     case "catalogCategories": await CatalogCategories(p);break;
     case "catalogDetails": await CatalogDetails(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
@@ -179,7 +183,7 @@ sealed partial class Deck : Form {
    var data=await Request("https://api.nexusmods.com/v1/users/validate.json",value);
    var name=S(data,"name");if(name=="")throw new InvalidOperationException("Nexus не вернул имя аккаунта. Ключ не сохранён.");
    if(user.Length>0&&user!=name&&library.Count>0)throw new InvalidOperationException("Это другой аккаунт. Сначала отключи прежний аккаунт в настройках.");
-   File.WriteAllBytes(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();key=value;Send(new{type="catalogAuthChanged"});user=name;Save("user.json",user);
+   File.WriteAllBytes(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();ResetTrackedMods();key=value;Send(new{type="catalogAuthChanged"});user=name;Save("user.json",user);
    Notice("API подключён: "+user);
   }finally{busy=false;State();}
   if(library.Count>0)await Refresh();else await History();
@@ -238,7 +242,7 @@ sealed partial class Deck : Form {
   if(session!=null){session.Activate();return;}
   bool loginTest=args.Contains("--qa-login");
   WebView2 site=new(){Dock=DockStyle.Fill};
-  var win=new Form{Text="Nexus Deck · вход и история Nexus Mods",StartPosition=FormStartPosition.CenterParent,Size=new(1180,800),MinimumSize=new(740,520),BackColor=BackColor,ForeColor=Color.White};session=win;
+  var win=new Form{Text="Nexus Deck · вход и история Nexus Mods",StartPosition=FormStartPosition.CenterParent,Size=new(1180,800),MinimumSize=new(740,520),BackColor=BackColor,ForeColor=Color.White};session=win;win.HandleCreated+=(_,_)=>ApplyDarkCaption(win);
   if(loginTest)win.Opacity=.01;
   var top=new Panel{Dock=DockStyle.Top,Height=86,BackColor=Color.FromArgb(30,33,35)};
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=51,Padding=new(9,7,0,0),WrapContents=false};

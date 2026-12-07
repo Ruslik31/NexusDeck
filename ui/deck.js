@@ -3,20 +3,74 @@ const $=id=>document.getElementById(id);
 let state={entries:[],stars:{},demo:true,user:'',connected:false,busy:false},view='library',game='',shown=48,layout='grid',timer;
 try{layout=localStorage.getItem('deckLayout')==='list'?'list':'grid'}catch{}
 const games={skyrimspecialedition:'Skyrim Special Edition',cyberpunk2077:'Cyberpunk 2077',baldursgate3:"Baldur’s Gate 3",stardewvalley:'Stardew Valley',fallout4:'Fallout 4',enshrouded:'Enshrouded'};
-const titles={catalog:'Каталог',library:'Библиотека',updates:'Обновления',stars:'Избранное',unknown:'Без статуса'};
-const heading={catalog:'Каталог Nexus Mods',library:'Загрузки',updates:'Доступны обновления',stars:'Избранное',unknown:'Без статуса'};
-const label=g=>games[g]||g;
+const titles={tracked:'Отслеживаемые',catalog:'Каталог',library:'Библиотека',updates:'Обновления',stars:'Избранное',unknown:'Без статуса'};
+const heading={tracked:'Отслеживаемые моды',catalog:'Каталог Nexus Mods',library:'Загрузки',updates:'Доступны обновления',stars:'Избранное',unknown:'Без статуса'};
+const label=g=>Object.hasOwn(games,g)?games[g]:String(g||'').replace(/[-_]+/g,' ').replace(/(^|\s)\p{L}/gu,x=>x.toLocaleUpperCase());
 const send=(action,value='',tab='')=>window.chrome?.webview?.postMessage({action,value,tab});
 function el(tag,css,txt){const node=document.createElement(tag);if(css)node.className=css;if(txt!==undefined)node.textContent=txt;return node;}
 function btn(txt,css,cb){const b=el('button',css,txt);b.onclick=cb;return b;}
 function formatDate(s){if(!s)return '—';const date=new Date(s);return isNaN(+date)?'—':date.toLocaleDateString('ru-RU',{year:'numeric',month:'short',day:'numeric'});}
 function status(m){return m.changed===true?['Есть обновление','yes']:m.changed===false?['Актуально','no']:['Не проверено',''];}
-function selectView(v,reset=false){view=v;if(reset)game='';shown=48;paint();if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
+function selectView(v,reset=false){view=v;if(reset)game='';shown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
 function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),'ru'));}
+
+let trackedLibrary=[],trackedLibraryState='idle',trackedLibraryId=0,trackedLibraryAt=0,lastSection='';
+function libraryBaseRows(){
+ if(view==='tracked')return trackedLibrary;
+ const rows=state.entries;
+ if(view==='stars')return [...rows,...(state.catalogPins||[])].filter(x=>state.stars[x.uid]);
+ if(view==='updates')return rows.filter(x=>x.changed===true);
+ if(view==='current')return rows.filter(x=>x.changed===false);
+ if(view==='unknown')return rows.filter(x=>x.changed==null);
+ return rows;
+}
+function requestTrackedLibrary(force=false){
+ if(trackedLibraryState==='loading')return;
+ if(!force&&trackedLibraryState==='ready'&&Date.now()-trackedLibraryAt<90000)return;
+ trackedLibraryState='loading';renderTrackedNotice();send('trackedMods',String(++trackedLibraryId),force?'refresh':'');draw();
+}
+function renderTrackedNotice(){
+ const n=$('trackedNotice');n.hidden=view!=='tracked';if(n.hidden)return;
+ n.replaceChildren();
+ const descriptions={idle:'Загрузить отслеживаемые моды с Nexus.',loading:'Загружаю отслеживаемые моды…',connect:'Подключи аккаунт Nexus, чтобы увидеть отслеживаемые моды.',error:'Не удалось получить отслеживаемые моды.',ready:trackedLibrary.length?'Модов на отслеживании: '+trackedLibrary.length:'На Nexus пока нет отслеживаемых модов.'};
+ n.append(el('span','',descriptions[trackedLibraryState]));
+ if(trackedLibraryState==='connect')n.append(btn('Подключить Nexus','secondary',settings));
+ else if(trackedLibraryState!=='loading')n.append(btn('↻ Обновить список','secondary',()=>requestTrackedLibrary(true)));
+}
+function receiveTrackedLibrary(d){
+ if(d.id!==String(trackedLibraryId))return;
+ trackedLibraryState=d.connect?'connect':d.error?'error':'ready';
+ if(d.rows)trackedLibrary=d.rows;
+ if(d.gameNames)for(const [domain,name] of Object.entries(d.gameNames))if(name)games[domain]=name;
+ if(trackedLibraryState==='ready')trackedLibraryAt=Date.now();
+ requestSidebarArtwork(trackedLibrary.map(m=>m.game));
+ if(view==='tracked')paint();
+}
+function neatRow(m,c=null){
+ const row=el('article','card dense-mod'),name=btn(m.name,'name',()=>c?showCatalogDetails(c):details(m));name.title=m.name;
+ const info=el('div','dense-info'),detailsLine=el('div','dense-details'),stats=el('div','dense-details'),actions=el('div','dense-actions');
+ const meta=[m.author,[c?.gameName||label(m.game),c?.category].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
+ info.append(name,el('small','dense-by',meta),el('small','dense-summary',m.summary||''));
+ detailsLine.append(el('span','',m.version?'v'+m.version:'Версия не указана'),el('small','',m.updated?'Обновлён '+formatDate(m.updated):'Дата обновления неизвестна'));
+ if(c)detailsLine.append(el('small','','↓ '+catNum.format(c.downloads)+' · ★ '+catNum.format(m.endorsements)));
+ else if(m.endorsements>0)detailsLine.append(el('small','','★ '+m.endorsements.toLocaleString('ru-RU')));
+ if(c||view==='tracked')stats.append(catalogBadge(c||{mod:m}));
+ else{
+  const [txt,cls]=status(m);stats.append(el('span','tag '+cls,txt));
+  if(m.downloaded)stats.append(el('small','','Скачан '+formatDate(m.downloaded)));
+ }
+ if(m.modId){const get=btn('↓ Файлы','secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label','Файлы: '+m.name);actions.append(get);}
+ const fav=btn(state.stars[m.uid]?'★':'☆','dense-star secondary',()=>send('star',m.uid));
+ fav.setAttribute('aria-label','Избранное: '+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
+ actions.append(fav);row.append(artwork(m),info,detailsLine,stats,actions);return row;
+}
 function paint(){
  if(typeof syncCatalogVisibility==='function')syncCatalogVisibility();
- const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=names(view==='stars'?[...rows,...(state.catalogPins||[])]:rows);
+ const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=names(view==='catalog'?rows:libraryBaseRows());
+ if(view!==lastSection){lastSection=view;document.title='Nexus Deck · '+titles[view];send('setSection',view);}
+ for(const n of document.querySelectorAll('.hero,.metrics'))n.hidden=['catalog','tracked'].includes(view);
+ $('railTracked').textContent=trackedLibraryState==='ready'?String(trackedLibrary.length):'';
  $('mode').textContent=state.demo?'ДЕМО · ПРИМЕРЫ':state.connected?'NEXUS MODS · '+state.user:'ЛОКАЛЬНАЯ БИБЛИОТЕКА';
  $('account').textContent=state.connected?state.user+'  ▾':'Подключить Nexus';
  $('crumb').textContent=titles[view];$('heading').textContent=heading[view];
@@ -29,17 +83,19 @@ function paint(){
  for(const [icon,num,txt,cls,dest] of [['▦',rows.length,'Модов в библиотеке','','library'],['↻',updates,'С обновлениями','warm','updates'],['✓',rows.filter(m=>m.changed===false).length,'Без обновлений','green','current'],['?',rows.filter(m=>m.changed==null).length,'Без статуса','','unknown']]){
   const b=btn('','metric '+cls,()=>selectView(dest,true));const body=el('div');body.append(el('strong','',num),el('small','',txt));b.append(el('span','',icon),body);metrics.append(b);
  }
- const menu=$('game');menu.replaceChildren(new Option('Все игры',''),...xgames.map(g=>new Option(label(g),g)));if(!xgames.includes(game))game='';menu.value=game;
+ if(view!=='catalog'&&game&&!xgames.includes(game)&&!(view==='tracked'&&trackedLibraryState==='loading'))game='';
+ if(typeof updateGamePickerContext==='function')updateGamePickerContext();
+ renderTrackedNotice();
  draw();
 }
 titles.current='Актуальные';heading.current='Без обновлений';
 function draw(){
+ document.body.classList.toggle('library-list',view!=='catalog'&&layout==='list');
  const search=$('search').value.toLocaleLowerCase().trim(),order=$('order').value;
- let rows=(view==='stars'?[...state.entries,...(state.catalogPins||[])]:state.entries).filter(m=>(!game||m.game===game)&&(!search||[m.name,m.author,label(m.game)].join(' ').toLocaleLowerCase().includes(search))&&
- (view==='library'||view==='updates'&&m.changed===true||view==='current'&&m.changed===false||view==='unknown'&&m.changed==null||view==='stars'&&state.stars[m.uid]));
+ let rows=libraryBaseRows().filter(m=>(!game||m.game===game)&&(!search||[m.name,m.author,label(m.game)].join(' ').toLocaleLowerCase().includes(search)));
  rows.sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'ru'):order==='likes'?b.endorsements-a.endorsements:order==='updated'?(b.updated||'').localeCompare(a.updated||''):(b.downloaded||'').localeCompare(a.downloaded||''));
  const out=$('cards');out.classList.toggle('list',layout==='list');$('gridBtn').classList.toggle('active',layout==='grid');$('listBtn').classList.toggle('active',layout==='list');
- out.replaceChildren(...rows.slice(0,shown).map(card));if(!rows.length)out.append(el('div','empty',search||game?'По этим фильтрам ничего не нашлось.':state.entries.length?'В этом разделе пока пусто.':'Импортируй историю, чтобы заполнить библиотеку.'));
+ out.replaceChildren(...rows.slice(0,shown).map(x=>layout==='list'?neatRow(x):card(x)));if(!rows.length&&!(view==='tracked'&&(!search&&!game||trackedLibraryState!=='ready')))out.append(el('div','empty',search||game?'По этим фильтрам ничего не нашлось.':state.entries.length?'В этом разделе пока пусто.':'Импортируй историю, чтобы заполнить библиотеку.'));
  $('more').hidden=rows.length<=shown;
 }
 function artwork(m){
@@ -76,10 +132,14 @@ for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>
 $('account').onclick=$('settings').onclick=settings;
 $('import').onclick=()=>send('history');$('refresh').onclick=()=>send('refresh');$('exports').onclick=()=>send('export');
 $('close').onclick=()=>$('dialog').close();
-$('search').oninput=()=>{shown=48;draw();};$('game').onchange=()=>{game=$('game').value;shown=48;paint();};$('order').onchange=draw;
+$('search').oninput=()=>{shown=48;draw();};$('order').onchange=draw;
 $('more').onclick=()=>{shown+=48;draw();};$('gridBtn').onclick=()=>setLayout('grid');$('listBtn').onclick=()=>setLayout('list');
 function setLayout(v){layout=v;try{localStorage.setItem('deckLayout',v);}catch{}draw();}
-window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint();}if(e.data.type==='notice')notice(e.data.message);});
+window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint();}if(e.data.type==='notice')notice(e.data.message);if(e.data.type==='trackedMods')receiveTrackedLibrary(e.data);
+ if(e.data.type==='catalogReset'||e.data.type==='catalogAuthChanged'){
+  ++trackedLibraryId;trackedLibrary=[];trackedLibraryState='idle';trackedLibraryAt=0;
+  if(view==='tracked')requestTrackedLibrary(true);
+ }});
 window.qa=()=>{
  const tests={demo:state.demo&&state.entries.length===6,cards:document.querySelectorAll('.card').length===6};
  $('search').value='skyui';draw();tests.search=document.querySelectorAll('.card').length===1;$('search').value='';
@@ -197,7 +257,7 @@ function sidebarBadge(g){
  badge.append(el('span','rail-game-fallback',title.split(/[\s_-]+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toLocaleUpperCase()||'◇'));
  const item=sidebarArtwork.get(g);
  if(item){
-  const urls=[...new Set([item.primary,item.fallback].map(sidebarImageUrl).filter(Boolean))];
+  const urls=[...new Set([item.primary,...(item.alternates||[]),item.fallback].map(sidebarImageUrl).filter(Boolean))];
   if(urls.length){
    const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
    img.onload=()=>badge.classList.add('has-game-icon');
@@ -219,7 +279,7 @@ function drawSidebarGames(xgames){
  for(const g of visible){
   const b=btn('','',()=>{
    if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}
-   game=game===g?'':g;view='library';shown=48;paint();
+   game=game===g?'':g;shown=48;paint();
   });
   b.title=label(g);b.classList.toggle('selected',g===(view==='catalog'?catGame:game));
   b.append(sidebarBadge(g),el('span','game-name',label(g)));rack.append(b);
@@ -228,7 +288,7 @@ function drawSidebarGames(xgames){
 window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data.type!=='sidebarArtwork')return;
  for(const row of e.data.rows||[]){sidebarArtwork.set(row.game,row);if(row.name)games[row.game]=row.name;}
- drawSidebarGames(names(view==='stars'?[...state.entries,...(state.catalogPins||[])]:state.entries));
+ drawSidebarGames(names(view==='catalog'?state.entries:libraryBaseRows()));
 });
 
 paint();send('ready');

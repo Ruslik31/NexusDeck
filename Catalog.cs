@@ -9,20 +9,20 @@ sealed partial class Deck {
  Dictionary<string,Entry> catalogFavorites=new();
  CancellationTokenSource? catalogSearch, catalogGames, catalogDetails;
  Entry? FindMod(string uid)=>library.FirstOrDefault(x=>x.uid==uid)
-  ?? catalogCards.GetValueOrDefault(uid)?.mod ?? catalogFavorites.GetValueOrDefault(uid) ?? Demo().FirstOrDefault(x=>x.uid==uid);
+  ?? catalogCards.GetValueOrDefault(uid)?.mod ?? catalogFavorites.GetValueOrDefault(uid) ?? trackedModCache.GetValueOrDefault(uid) ?? Demo().FirstOrDefault(x=>x.uid==uid);
  IEnumerable<Entry> PinnedCatalog()=>catalogFavorites.Values.Where(x=>stars.GetValueOrDefault(x.uid)&&!library.Any(m=>m.uid==x.uid));
 
  void ToggleStar(string uid,bool qa){
   if(uid.Length is <=0 or >=100)return;
   stars[uid]=!stars.GetValueOrDefault(uid);
-  if(stars[uid]&&catalogCards.TryGetValue(uid,out var card)&&!library.Any(x=>x.uid==uid))catalogFavorites[uid]=card.mod;
+  if(stars[uid]&&!library.Any(x=>x.uid==uid)&&(catalogCards.GetValueOrDefault(uid)?.mod ?? trackedModCache.GetValueOrDefault(uid)) is Entry mod)catalogFavorites[uid]=mod;
   else if(!stars[uid])catalogFavorites.Remove(uid);
   if(!qa){Save("stars.json",stars);Save("catalog-favorites.json",catalogFavorites);}
   State();
  }
  void ClearCatalog(){
   catalogSearch?.Cancel();catalogGames?.Cancel();catalogDetails?.Cancel();
-  catalogCards.Clear();catalogFavorites.Clear();catalogReceipts.Clear();viewerMarks.Clear();Send(new{type="catalogReset"});
+  catalogCards.Clear();catalogFavorites.Clear();catalogReceipts.Clear();viewerMarks.Clear();ResetTrackedMods();Send(new{type="catalogReset"});
  }
  static JsonElement Child(JsonElement item,string name)=>item.ValueKind==JsonValueKind.Object&&item.TryGetProperty(name,out var found)?found:default;
  static IEnumerable<JsonElement> ArrayOf(JsonElement node)=>node.ValueKind==JsonValueKind.Array?node.EnumerateArray().ToArray():[];
