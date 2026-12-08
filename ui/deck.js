@@ -173,15 +173,24 @@ function details(m){ if(m.modId&&typeof showModFromLibrary==="function"){showMod
  modal([el('div','caption',label(m.game)),el('h2','',m.name),el('p','',m.summary||t("Описание не загружено.")),el('p','',t("Скачан: ")+formatDate(m.downloaded)+t(" · Последнее обновление: ")+formatDate(m.updated)),el('p','',m.version?t("Версия на Nexus: ")+m.version+t(" · Рекомендации: ")+m.endorsements:t("Версия на Nexus: неизвестна")),row]);
 }
 function settings(){ fileView=null;
+ const appUpdateRow=el('div','row');
+ appUpdateRow.append(el('span','tag','Nexus Deck '+(state.programVersion||'')),btn(t("Проверить обновление программы"),'secondary',()=>send('appUpdateCheck')));
  const key=el('input');key.type='password';key.autocomplete='off';key.spellcheck=false;key.placeholder=t("Личный API-ключ Nexus Mods");key.setAttribute('aria-label',key.placeholder);
  const keyHelp=el('p','',t("Открой страницу доступа к API по кнопке ниже. В своём аккаунте Nexus Mods создай или скопируй Personal API Key, вставь его сюда и нажми «Подключить ключ»."));keyHelp.id='nexus-api-key-help';key.setAttribute('aria-describedby',keyHelp.id);
  const a=el('div','row'),b=el('div','row');
  a.append(btn(t("Открыть доступ API ↗"),'secondary',()=>send('keypage')),btn(t("Подключить ключ"),'primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
  b.append(btn(t("Показать демо"),'secondary',()=>{$('dialog').close();send('demo');}),btn(t("Моя библиотека"),'secondary',()=>{$('dialog').close();send('showlibrary');}),btn(t("Отключить и очистить"),'secondary',()=>{$('dialog').close();send('disconnect');}));
- modal([el('div','caption',t("НАСТРОЙКИ")),el('h2','',state.connected?t("Аккаунт: ")+state.user:t("Подключение Nexus Mods")),keyHelp,key,a,el('p','',t("Ключ нужен для проверки обновлений, отслеживаемых модов и загрузок. Для импорта истории войди на сайте Nexus Mods в тот же аккаунт. Ключ хранится на этом ПК в зашифрованном виде.")),el('p','',t("Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.")),b,DeckLocale.settings(),el('h3','',t("Синхронизация")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Перевод")),DeckTranslation.settings()]:[]),el('h3','',t("Внешний вид")),deckLayoutSettings(),el('p','',t("Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0."))]);
+ modal([el('div','caption',t("НАСТРОЙКИ")),el('h2','',state.connected?t("Аккаунт: ")+state.user:t("Подключение Nexus Mods")),keyHelp,key,a,el('p','',t("Ключ нужен для проверки обновлений, отслеживаемых модов и загрузок. Для импорта истории войди на сайте Nexus Mods в тот же аккаунт. Ключ хранится на этом ПК в зашифрованном виде.")),el('p','',t("Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Синхронизация")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Перевод")),DeckTranslation.settings()]:[]),el('h3','',t("Внешний вид")),deckLayoutSettings(),el('p','',t("Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0."))]);
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
 $('account').onclick=$('settings').onclick=settings;
+$('appUpgrade').onclick=()=>send('appUpdateCheck');
+window.chrome?.webview?.addEventListener('message',e=>{
+ if(e.data?.type!=='appUpdate')return;
+ const control=$('appUpgrade'),version=String(e.data.version||'');
+ control.hidden=!/^\d+\.\d+\.\d+$/.test(version);
+ control.textContent=control.hidden?'':t("Обновить Nexus Deck до {0}",version);
+});
 $('import').onclick=()=>send('history');$('refresh').onclick=()=>send('refresh');$('exports').onclick=()=>send('export');
 $('close').onclick=()=>$('dialog').close();
 $('search').oninput=()=>{shown=48;draw();};$('order').onchange=draw;

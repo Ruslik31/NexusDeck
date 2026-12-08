@@ -2989,5 +2989,17 @@
     "locations": [
       "viewing-history.js:234"
     ]
+  },
+  {
+    "source": "Проверить обновление программы",
+    "locations": [
+      "deck.js:177"
+    ]
+  },
+  {
+    "source": "Обновить Nexus Deck до {0}",
+    "locations": [
+      "deck.js:192"
+    ]
   }
 ]

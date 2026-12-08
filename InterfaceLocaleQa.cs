@@ -79,6 +79,13 @@ sealed partial class Deck
    }
   }
 
+  checks["appUpdateSettingsEntry"]=await Is("(()=>{settings();const exists=[...$('modal').querySelectorAll('button')].some(b=>b.textContent===t('Проверить обновление программы'));$('dialog').close();return exists;})()");
+  Send(new{type="appUpdate",version="9.8.7"});
+  await Task.Delay(150);
+  checks["appUpdateNotifiesSeparately"]=await Is("!$('appUpgrade').hidden&&$('appUpgrade').textContent===t('Обновить Nexus Deck до {0}','9.8.7')");
+  Send(new{type="appUpdate",version=(string?)null});
+  await Task.Delay(150);
+  checks["appUpdateHidesWithoutOffer"]=await Is("$('appUpgrade').hidden");
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-localization.json"),JsonSerializer.Serialize(checks));
  }
 }

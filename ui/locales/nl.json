@@ -644,5 +644,19 @@
   "Статьи автора": "Artikelen van de auteur",
   "Закреплено": "Vastgezet",
   "Ответы: {0}": "Reacties: {0}",
-  "Последнее изменение: {0}": "Laatst gewijzigd: {0}"
+  "Последнее изменение: {0}": "Laatst gewijzigd: {0}",
+  "Проверяю обновление Nexus Deck…": "Zoeken naar updates voor Nexus Deck…",
+  "У тебя последняя версия Nexus Deck ({0}).": "Je hebt de nieuwste versie van Nexus Deck ({0}).",
+  "Обновление Nexus Deck": "Nexus Deck-update",
+  "Доступна версия {0}.": "Versie {0} is beschikbaar.",
+  "Открыть страницу релиза?": "De releasepagina openen?",
+  "Сначала заверши загрузки и закрой окно входа.": "Rond je downloads af en sluit eerst het inlogvenster.",
+  "Скачать ZIP, обновить файлы программы и перезапустить?": "De ZIP downloaden, programmabestanden bijwerken en opnieuw starten?",
+  "Скачать обновление и закрыть Nexus Deck для запуска установщика?": "De update downloaden en Nexus Deck sluiten om het installatieprogramma te starten?",
+  "Скачиваю и проверяю обновление…": "Update downloaden en controleren…",
+  "Обновление отменено.": "Update geannuleerd.",
+  "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.": "Nexus Deck kon niet worden bijgewerkt. Download de nieuwe versie op GitHub.",
+  "Обновление portable не завершено. Проверь резервную копию рядом с программой.": "De draagbare update is niet voltooid. Controleer de back-up naast de app.",
+  "Проверить обновление программы": "Controleren op programma-updates",
+  "Обновить Nexus Deck до {0}": "Nexus Deck bijwerken naar {0}"
 }

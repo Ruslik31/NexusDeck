@@ -92,6 +92,12 @@ sealed partial class Deck
    checks["portableStoresDataBesideExe"]=portableStore.Data("mods.json")==Path.Combine(portable,"portable-data","data","mods.json")&&File.ReadAllText(portableStore.Data("mods.json"))=="[2]";
    checks["portableProfileAndDownloadsAreIsolated"]=portableStore.Profile("nexus-session")==Path.Combine(portable,"portable-data","profile","nexus-session")&&DeckStorage.PortableDownloads(portable)==Path.Combine(portable,"portable-data","downloads");
    checks["portableDoesNotTouchInstalledData"]=!File.Exists(store.Data("mods.json"))&&DeckStorage.PortableDownloads(app)==null;
+   checks["updateUsesCorrectEdition"]=AppUpdatePolicy.Detect(portable,null)==AppUpdateMode.Portable&&AppUpdatePolicy.Detect(app,app+Path.DirectorySeparatorChar)==AppUpdateMode.Installed&&AppUpdatePolicy.Detect(app,portable)==AppUpdateMode.Manual;
+   checks["updateDoesNotInterruptActiveWork"]=AppUpdatePolicy.MayApply(false,false,false,false)&&!AppUpdatePolicy.MayApply(true,false,false,false)&&!AppUpdatePolicy.MayApply(false,true,false,false)&&!AppUpdatePolicy.MayApply(false,false,true,false)&&!AppUpdatePolicy.MayApply(false,false,false,true);
+   var fakeSetup=Path.Combine(temp,"NexusDeck-9.9.9-win-x64-Setup.exe");
+   Put(fakeSetup,"not a real installer");
+   try{AppUpdatePolicy.StartVerifiedSetup(fakeSetup,new string('0',64),app);checks["setupRejectsChangedBytes"]=false;}
+   catch(InvalidDataException){checks["setupRejectsChangedBytes"]=true;}
    var blocked=Path.Combine(temp,"not-a-directory");
    File.WriteAllText(blocked,"occupied");
    var readOnly=new DeckStorage(Path.Combine(temp,"local-2"),Path.Combine(temp,"roaming-2"),blocked);

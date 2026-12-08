@@ -36,7 +36,7 @@ sealed partial class Deck {
   _=RunAutoSync();
  }
  async Task RunAutoSync(bool force=false){
-  if(IsDisposed||busy||autoSyncRunning||session!=null||demo||key.Length==0)return;
+  if(IsDisposed||appUpdateShuttingDown||busy||autoSyncRunning||session!=null||demo||key.Length==0)return;
   if(transfers.Any(t=>t.Status is "queued" or "link" or "active"))return;
   var now=DateTimeOffset.UtcNow;
   bool import=syncHistoryAuto&&(force||nextHistory<=now);

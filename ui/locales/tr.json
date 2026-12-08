@@ -644,5 +644,19 @@
   "Статьи автора": "Yazarın makaleleri",
   "Закреплено": "Sabitlendi",
   "Ответы: {0}": "Yanıtlar: {0}",
-  "Последнее изменение: {0}": "Son değişiklik: {0}"
+  "Последнее изменение: {0}": "Son değişiklik: {0}",
+  "Проверяю обновление Nexus Deck…": "Nexus Deck güncellemeleri denetleniyor…",
+  "У тебя последняя версия Nexus Deck ({0}).": "Nexus Deck’in en son sürümünü kullanıyorsun ({0}).",
+  "Обновление Nexus Deck": "Nexus Deck güncellemesi",
+  "Доступна версия {0}.": "{0} sürümü hazır.",
+  "Открыть страницу релиза?": "Sürüm sayfası açılsın mı?",
+  "Сначала заверши загрузки и закрой окно входа.": "Önce indirmeleri bitir ve oturum açma penceresini kapat.",
+  "Скачать ZIP, обновить файлы программы и перезапустить?": "ZIP indirilsin, dosyalar güncellensin ve uygulama yeniden başlatılsın mı?",
+  "Скачать обновление и закрыть Nexus Deck для запуска установщика?": "Güncelleme indirilip yükleyiciyi çalıştırmak için Nexus Deck kapatılsın mı?",
+  "Скачиваю и проверяю обновление…": "Güncelleme indiriliyor ve doğrulanıyor…",
+  "Обновление отменено.": "Güncelleme iptal edildi.",
+  "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.": "Nexus Deck güncellenemedi. Yeni sürümü GitHub’dan indirebilirsin.",
+  "Обновление portable не завершено. Проверь резервную копию рядом с программой.": "Taşınabilir sürümün güncellemesi tamamlanmadı. Uygulamanın yanındaki yedeği kontrol et.",
+  "Проверить обновление программы": "Uygulama güncellemelerini denetle",
+  "Обновить Nexus Deck до {0}": "Nexus Deck’i {0} sürümüne güncelle"
 }

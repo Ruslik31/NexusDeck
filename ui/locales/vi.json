@@ -644,5 +644,19 @@
   "Статьи автора": "Bài viết của tác giả",
   "Закреплено": "Đã ghim",
   "Ответы: {0}": "Phản hồi: {0}",
-  "Последнее изменение: {0}": "Thay đổi gần nhất: {0}"
+  "Последнее изменение: {0}": "Thay đổi gần nhất: {0}",
+  "Проверяю обновление Nexus Deck…": "Đang kiểm tra bản cập nhật Nexus Deck…",
+  "У тебя последняя версия Nexus Deck ({0}).": "Bạn đang dùng Nexus Deck phiên bản mới nhất ({0}).",
+  "Обновление Nexus Deck": "Cập nhật Nexus Deck",
+  "Доступна версия {0}.": "Đã có phiên bản {0}.",
+  "Открыть страницу релиза?": "Mở trang phát hành?",
+  "Сначала заверши загрузки и закрой окно входа.": "Hãy hoàn tất các lượt tải xuống và đóng cửa sổ đăng nhập trước.",
+  "Скачать ZIP, обновить файлы программы и перезапустить?": "Tải ZIP, cập nhật tệp ứng dụng rồi khởi động lại?",
+  "Скачать обновление и закрыть Nexus Deck для запуска установщика?": "Tải bản cập nhật và đóng Nexus Deck để chạy trình cài đặt?",
+  "Скачиваю и проверяю обновление…": "Đang tải và xác minh bản cập nhật…",
+  "Обновление отменено.": "Đã hủy cập nhật.",
+  "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.": "Không thể cập nhật Nexus Deck. Bạn có thể tải bản mới từ GitHub.",
+  "Обновление portable не завершено. Проверь резервную копию рядом с программой.": "Chưa cập nhật xong bản portable. Hãy kiểm tra bản sao lưu bên cạnh ứng dụng.",
+  "Проверить обновление программы": "Kiểm tra bản cập nhật ứng dụng",
+  "Обновить Nexus Deck до {0}": "Cập nhật Nexus Deck lên {0}"
 }

@@ -42,6 +42,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Windows build failed ($LASTEXITCODE)." }
           & ./test-single-instance.ps1 -Exe review-build/NexusDeck.exe 2>&1 |
             Tee-Object -FilePath review-logs/single-instance.log
+          & ./test-app-update-feed.ps1 | Tee-Object -FilePath review-logs/update-feed.log
+          & ./test-portable-apply.ps1 | Tee-Object -FilePath review-logs/portable-update.log
 
       - name: Save test output
         if: always()

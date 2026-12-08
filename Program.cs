@@ -11,13 +11,27 @@ using System.Text.RegularExpressions;
 internal static class Program {
  [STAThread] static void Main(string[] args) {
   if(DeckInstance.RunProbe(args))return;
+  if(PortableAppUpdate.TryRunHelper(args))return;
   bool testing=args.Any(x=>x.StartsWith("--qa",StringComparison.Ordinal)||x.StartsWith("--verify-",StringComparison.Ordinal));
-  using var instance=testing?null:DeckInstance.Start(portableApplication:DeckStorage.PortableDownloads(AppContext.BaseDirectory) is null?null:AppContext.BaseDirectory);
-  if(!testing&&instance is null)return;
-  ApplicationConfiguration.Initialize();
-  using var deck=new Deck(args);
-  using var wake=instance?.Watch(deck);
-  Application.Run(deck);
+  bool portable=DeckStorage.PortableDownloads(AppContext.BaseDirectory) is not null;
+  Action? launch;
+  using(var instance=testing?null:DeckInstance.Start(portableApplication:portable?AppContext.BaseDirectory:null))
+  {
+   if(!testing&&instance is null)return;
+   ApplicationConfiguration.Initialize();
+   if(!testing&&portable&&PortableAppUpdate.IsApplicationUpdateBlocked(AppContext.BaseDirectory)){
+    MessageBox.Show(Deck.L("Обновление portable не завершено. Проверь резервную копию рядом с программой."),"Nexus Deck",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+    return;
+   }
+   using var deck=new Deck(args);
+   using var wake=instance?.Watch(deck);
+   Application.Run(deck);
+   launch=deck.TakeSetupLaunch();
+  }
+  // Release the installer mutex before Setup checks for a running copy.
+  try{launch?.Invoke();}
+  catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidOperationException or FormatException or System.ComponentModel.Win32Exception)
+  {MessageBox.Show(Deck.L("Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub."),"Nexus Deck",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
  }
 }
 sealed record Entry(string uid,string name,string game,int modId=0,string author="",string summary="",string image="",string version="",string? updated=null,string? downloaded=null,bool? changed=null,int endorsements=0);
@@ -77,12 +91,13 @@ sealed partial class Deck : Form {
   c.NavigationStarting+=(_,e)=>{if(!e.Uri.StartsWith(AppUrl,StringComparison.Ordinal)) e.Cancel=true;};
   c.NewWindowRequested+=(_,e)=>e.Handled=true;
   c.WebMessageReceived+=async (_,e)=>{
-   if(!e.Source.StartsWith(AppUrl,StringComparison.Ordinal))return;
+   if(appUpdateShuttingDown||!e.Source.StartsWith(AppUrl,StringComparison.Ordinal))return;
    using var msg=JsonDocument.Parse(e.WebMessageAsJson);
    var p=msg.RootElement; var action=S(p,"action"); var value=S(p,"value");
    try{
     switch(action){
-    case "ready": State();if(!qa)StartAutoSync();break;
+    case "ready": State();if(!qa){StartAutoSync();StartAppUpdateAutoCheck();}break;
+    case "appUpdateCheck": if(!qa)await ShowAppUpdateAsync();break;
     case "syncPrefs": if(!qa)SetSyncPreference(value,S(p,"tab"));break;
     case "deckZoom": if(int.TryParse(value,out var zoom)&&zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)main.ZoomFactor=zoom/100d;break;
     case "setSection": SetSectionTitle(value);break;
@@ -277,7 +292,7 @@ sealed partial class Deck : Form {
  static bool ValidGame(string v)=>Regex.IsMatch(v,@"^[a-z0-9][a-z0-9_-]{0,80}$");
  void Send(object data)=>main.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(data,json));
  void Notice(string message)=>Send(new {type="notice",message});
- void State()=>Send(new {type="state",appLanguage=InterfaceLanguage,entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal,syncHistoryAuto,syncModsAuto,historySyncState,lastChecked=lastCheckedAt,lastImported=lastImportedAt});
+ void State()=>Send(new {type="state",programVersion=AppVersion,appLanguage=InterfaceLanguage,entries=demo?Demo():library,catalogPins=PinnedCatalog().ToArray(),stars,user,connected=key.Length>0,demo,busy,refreshDone,refreshTotal,syncHistoryAuto,syncModsAuto,historySyncState,lastChecked=lastCheckedAt,lastImported=lastImportedAt});
  static void Open(string uri)=>Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});
  async Task<JsonElement> Request(string url,string secret,object? query=null,CancellationToken cancel=default){
   using var req=new HttpRequestMessage(query==null?HttpMethod.Get:HttpMethod.Post,url);
