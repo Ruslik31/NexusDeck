@@ -66,6 +66,8 @@ function renderNativeSection(state,data){
  root.append(toolbar);
  if(!['ok','empty'].includes(data.state)){
   status.textContent={blocked:t("Nexus не открыл этот раздел для гостя."), 'page-unavailable':t("Nexus не вернул эту страницу.")}[data.state]||t("Не удалось получить данные этого раздела.");
+  if(page>1)toolbar.append(btn(t("← Назад"),'secondary',()=>requestNativeSection(state,page-1)));
+  if(data.lastChanged)root.append(el('p','nd-section-note',t("Последнее изменение: {0}",sectionDate(data.lastChanged))));
   root.append(el('div','nd-empty',t("Можно повторить запрос или открыть раздел на Nexus вручную.")));return;
  }
  const count=groups.reduce((n,g)=>n+(Array.isArray(g.rows)?g.rows.length:0),0);
@@ -73,6 +75,8 @@ function renderNativeSection(state,data){
  for(const group of groups){
   const rows=Array.isArray(group.rows)?group.rows:[],box=el('section','nd-group');
   box.append(el('h3','nd-group-title',group.titleKey?t(group.titleKey):group.title||''));
+  if(tab==='logs'&&group.state==='blocked'){box.append(el('div','nd-empty',t("Nexus не открыл этот раздел для гостя.")));root.append(box);continue;}
+  if(tab==='logs'&&group.state==='unavailable'){box.append(el('div','nd-empty',t("Nexus не отдал записи этого журнала.")));root.append(box);continue;}
   if(!rows.length){box.append(el('div','nd-empty',t("В этом разделе пока ничего нет.")));root.append(box);continue;}
   if(tab==='images'){
    const grid=el('div','nd-media mod-gallery'),images=rows.map(r=>({...r,full:imageSource(r.url),thumb:imageSource(r.image)})).filter(r=>r.full);

@@ -11,14 +11,39 @@ sealed partial class Deck {
   await Js("""
    window.__dependencyEvents=[];
    window.chrome.webview.addEventListener('message',e=>{
-    if(['dependencyPlan','dependencyQueued'].includes(e.data?.type))window.__dependencyEvents.push(e.data);
+    if(['latestDone','dependencyPlan','dependencyQueued'].includes(e.data?.type))window.__dependencyEvents.push(e.data);
    });
    """);
   await Js("showModFromLibrary("+JsonSerializer.Serialize(sample,json)+",'req')");
   for(int i=0;i<80&&!await Is("document.querySelector('.mod-tab-panel')?.textContent.includes('Only needed for VR version')");i++)await Task.Delay(130);
   checks["officialAuthorNotes"]=await Is("document.querySelector('.mod-tab-panel').textContent.includes('Only needed for VR version')&&document.querySelector('.mod-tab-panel').textContent.includes('For the in-game menu')");
   checks["publicSchemaField"]=UnconditionalRequirement("Needs v1.2 or newer")&&!UnconditionalRequirement("Only needed for VR version")&&!UnconditionalRequirement("(Optional) For the in-game menu");
+  var mainFile=new NexusFile(1,"Main","2", "MAIN",20,42,true);
+  var older=mainFile with{id=2,category="OLD_VERSION",date=10};
+  var alternate=mainFile with{id=3,primary=false};
+  var optional=mainFile with{id=4,category="OPTIONAL",primary=false};
+  checks["singleCurrentFileIsQuick"]=SingleQuickFile([mainFile,older])?.id==mainFile.id;
+  checks["multipleCurrentVersionsNeedChoice"]=SingleQuickFile([mainFile,alternate,older]) is null;
+  checks["optionalFileNeedsChoice"]=SingleQuickFile([mainFile,optional]) is null;
+  checks["patchNeedsChoice"]=SingleQuickFile([mainFile,optional with{category="UPDATE"}]) is null;
+  checks["noMainNeedsChoice"]=SingleQuickFile([optional,older]) is null;
+  checks["knownEmptyRequirements"]=HasConfirmedNoRequirements(JsonSerializer.Deserialize<JsonElement>(
+   """{"nexusRequirements":{"totalCount":0,"nodes":[]},"dlcRequirements":[]}"""));
+  checks["unknownRequirementsNotEmpty"]=!HasConfirmedNoRequirements(JsonSerializer.Deserialize<JsonElement>("{}"));
+  checks["unlistedRequirementsNotEmpty"]=!HasConfirmedNoRequirements(JsonSerializer.Deserialize<JsonElement>(
+   """{"nexusRequirements":{"totalCount":1,"nodes":[]},"dlcRequirements":[]}"""));
+  checks["dlcRequirementsNotEmpty"]=!HasConfirmedNoRequirements(JsonSerializer.Deserialize<JsonElement>(
+   """{"nexusRequirements":{"totalCount":0,"nodes":[]},"dlcRequirements":[{"gameExpansion":{"name":"Fixture"}}]}"""));
   await Js("document.querySelector('.mod-sheet-footer .mod-quick').click()");
+  for(int i=0;i<140&&!await Is("window.__dependencyEvents.some(x=>x.type==='latestDone')");i++)await Task.Delay(130);
+  checks["quickWaitsForRequirements"]=await Is("""
+   (()=>{const decision=window.__dependencyEvents.find(x=>x.type==='latestDone');
+    return !!(decision?.choose||decision?.requirements)&&!window.__dependencyEvents.some(x=>x.type==='dependencyQueued');})()
+   """);
+  if(await Is("window.__dependencyEvents.some(x=>x.type==='latestDone'&&x.choose)")){
+   for(int i=0;i<90&&!await Is("!!document.querySelector('.mod-file-section .mod-file button')");i++)await Task.Delay(130);
+   await Js("document.querySelector('.mod-file-section .mod-file button')?.click()");
+  }
   for(int i=0;i<140&&!await Is("window.__dependencyEvents.some(x=>x.type==='dependencyPlan')");i++)await Task.Delay(130);
   checks["popupBeforeDownload"]=await Is("!!document.querySelector('dialog.nd-dep-dialog[open]')&&!window.__dependencyEvents.some(x=>x.type==='dependencyQueued')");
   checks["mainAndRequirements"]=await Is("""

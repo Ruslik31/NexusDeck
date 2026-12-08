@@ -45,7 +45,8 @@ sealed partial class Deck
     }
     data=await sectionSource.ReadAsync(mod,tab,page,item,work.Token);
    }
-   if(S(data,"state") is "ok" or "empty")
+   if((S(data,"state") is "ok" or "empty") &&
+      (!data.TryGetProperty("partial",out var partial)||partial.ValueKind!=JsonValueKind.True))
    {
     if(sectionCache.Count>=90&&!sectionCache.ContainsKey(cacheKey))sectionCache.Remove(sectionCache.Keys.First());
     sectionCache[cacheKey]=(DateTime.UtcNow,data);
@@ -116,6 +117,7 @@ sealed partial class Deck
       await Task.Delay(250);result=await Result();
       if(S(result,"state") is not ("" or "loading"))break;
      }
+     diag["postsPage2"]=result.GetRawText();
      checks["postsSecondPage"]=S(result,"state")=="ok"&&await core.ExecuteScriptAsync("document.querySelector('.nd-page')?.textContent.includes('2 /')")== "true";
     }
     if(tab is "bugs" or "forum" or "articles")
@@ -224,7 +226,8 @@ sealed class NexusSectionSource
    var token=Guid.NewGuid().ToString("N");
    var options=JsonSerializer.Serialize(new{tab,page,item,token});
    await c.ExecuteScriptAsync("("+extract+")("+options+")").WaitAsync(cancel);
-   for(int i=0;i<48;i++)
+   // Allow the bounded page fetch and optional emoticon reads to finish within the outer cancellation deadline.
+   for(int i=0;i<72;i++)
    {
     await Task.Delay(160,cancel);
     var raw=await c.ExecuteScriptAsync("window.__deckParsed?.token==="+JsonSerializer.Serialize(token)+"?window.__deckParsed?.data:null").WaitAsync(cancel);

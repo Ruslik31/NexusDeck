@@ -1,97 +1,170 @@
-name: Build and release
+name: Validate and release Windows
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: release
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  release:
+  validate:
     runs-on: windows-latest
     steps:
-      - name: Checkout default branch
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Run tests
+      - name: Run all offline Node suites
+        shell: pwsh
         run: |
-          node --test test-instant.cjs
-          node --test test-slow.cjs
-          node test-history.cjs
+          New-Item -ItemType Directory -Force review-logs | Out-Null
+          $suites = @(Get-ChildItem -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
+          if ($suites.Count -eq 0) { throw 'No Node test suites found.' }
+          $paths = $suites.FullName
+          node --test @paths 2>&1 | Tee-Object -FilePath review-logs/node-tests.log
+          if ($LASTEXITCODE -ne 0) { throw "Node test suites failed ($LASTEXITCODE)." }
 
-      - name: Calculate next version
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build Windows app and verify instance locking
+        shell: pwsh
+        run: |
+          dotnet build NexusDeck.csproj --configuration Release --output review-build 2>&1 |
+            Tee-Object -FilePath review-logs/dotnet-build.log
+          if ($LASTEXITCODE -ne 0) { throw "Windows build failed ($LASTEXITCODE)." }
+          & ./test-single-instance.ps1 -Exe review-build/NexusDeck.exe 2>&1 |
+            Tee-Object -FilePath review-logs/single-instance.log
+
+      - name: Save test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-results
+          path: review-logs/*.log
+          if-no-files-found: warn
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+    needs: validate
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-windows
+      cancel-in-progress: false
+    steps:
+      - name: Checkout validated revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up pinned Inno Setup
+        id: inno
+        shell: pwsh
+        run: |
+          $uri = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+          $sha256 = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'Inno-6.7.4'
+          Invoke-WebRequest -Uri $uri -OutFile $installer
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'Inno Setup installer SHA-256 mismatch.'
+          }
+          $flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR="{0}"' -f $target
+          $setup = Start-Process -FilePath $installer -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Inno Setup installation failed ($($setup.ExitCode))." }
+          $compiler = Join-Path $target 'ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'Inno Setup compiler not found.' }
+          "compiler=$compiler" >> $env:GITHUB_OUTPUT
+
+      - name: Prepare versioned build commit locally
         id: version
         shell: pwsh
         run: |
           [xml]$project = Get-Content NexusDeck.csproj
           $version = $project.Project.PropertyGroup.Version
-          $parsedVersion = [regex]::Match($version, '^(\d+)\.(\d+)\.(\d+)$')
-          if (-not $parsedVersion.Success) {
-            throw "Expected a three-part version in NexusDeck.csproj; got '$version'."
-          }
-
-          $major = [int]$parsedVersion.Groups[1].Value
-          $minor = [int]$parsedVersion.Groups[2].Value
-          $patch = [int]$parsedVersion.Groups[3].Value + 1
-          if ($patch -ge 10) {
-            $patch = 0
-            $minor++
-          }
-          if ($minor -ge 10) {
-            $minor = 0
-            $major++
-          }
-
+          $parsed = [regex]::Match($version, '^(\d+)\.(\d+)\.(\d+)$')
+          if (!$parsed.Success) { throw "Expected a three-part version; got '$version'." }
+          $major = [int]$parsed.Groups[1].Value
+          $minor = [int]$parsed.Groups[2].Value
+          $patch = [int]$parsed.Groups[3].Value + 1
+          if ($patch -ge 10) { $patch = 0; $minor++ }
+          if ($minor -ge 10) { $minor = 0; $major++ }
           $nextVersion = "$major.$minor.$patch"
+
+          $path = 'NexusDeck.csproj'
+          $content = Get-Content -LiteralPath $path -Raw
+          $updated = ([regex]'<Version>\d+\.\d+\.\d+</Version>').Replace($content, "<Version>$nextVersion</Version>", 1)
+          if ($updated -eq $content) { throw 'Could not update the project version.' }
+          Set-Content -LiteralPath $path -Value $updated -Encoding utf8NoBOM -NoNewline
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- $path
+          if ($LASTEXITCODE -ne 0) { throw 'Could not stage version change.' }
+          git commit -m "chore: release v$nextVersion"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit new version.' }
+          git tag "v$nextVersion"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create release tag.' }
           "version=$nextVersion" >> $env:GITHUB_OUTPUT
 
-      - name: Publish Windows x64
-        run: dotnet publish NexusDeck.csproj --configuration Release --runtime win-x64 --self-contained false --output release/NexusDeck -p:Version=${{ steps.version.outputs.version }}
+      - name: Publish self-contained Windows x64 payload
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force review-logs | Out-Null
+          dotnet publish NexusDeck.csproj --configuration Release --runtime win-x64 --self-contained true --output release/payload 2>&1 |
+            Tee-Object -FilePath review-logs/dotnet-publish.log
+          if ($LASTEXITCODE -ne 0) { throw "Windows publish failed ($LASTEXITCODE)." }
 
-      - name: Create release archive
+      - name: Build installer and portable archive
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          INNO_COMPILER: ${{ steps.inno.outputs.compiler }}
         run: |
-          Compress-Archive -Path release/NexusDeck/* -DestinationPath "NexusDeck-v$env:VERSION-win-x64.zip"
+          & ./installer/Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -CompilerPath $env:INNO_COMPILER |
+            Tee-Object -FilePath review-logs/inno-build.log
+          $base = "NexusDeck-$env:VERSION-win-x64-Setup"
+          $hash = (Get-Content -LiteralPath "release/dist/$base.sha256" -Raw).Trim().Split(' ')[0]
+          if ((Get-FileHash -LiteralPath "release/dist/$base.exe" -Algorithm SHA256).Hash -ne $hash) {
+            throw 'Nexus Deck installer checksum does not match.'
+          }
+          Compress-Archive -Path release/payload/* -DestinationPath "release/dist/NexusDeck-v$env:VERSION-win-x64.zip"
 
-      - name: Commit version and create tag
+      - name: Save release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusDeck-windows-x64
+          path: release/dist/*
+          if-no-files-found: error
+
+      - name: Save build output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package-logs
+          path: review-logs/*.log
+          if-no-files-found: warn
+
+      - name: Push version commit and tag together
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          $projectPath = "NexusDeck.csproj"
-          $projectText = Get-Content $projectPath -Raw
-          $updatedText = [regex]::Replace($projectText, '<Version>\d+\.\d+\.\d+</Version>', "<Version>$env:VERSION</Version>", 1)
-          if ($updatedText -eq $projectText) {
-            throw "Could not update the project version."
-          }
-          Set-Content -Path $projectPath -Value $updatedText -Encoding utf8NoBOM
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add NexusDeck.csproj
-          git commit -m "chore: release v$env:VERSION"
-          git tag "v$env:VERSION"
-          git push origin "HEAD:refs/heads/$env:DEFAULT_BRANCH"
-          git push origin "v$env:VERSION"
+          git push --atomic origin "HEAD:refs/heads/$env:DEFAULT_BRANCH" "refs/tags/v$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { throw 'Release push rejected. No branch or tag was updated.' }
 
       - name: Publish GitHub Release
         shell: pwsh
@@ -99,4 +172,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$env:VERSION" "NexusDeck-v$env:VERSION-win-x64.zip" --title "Nexus Deck $env:VERSION" --generate-notes --verify-tag
+          $base = "release/dist/NexusDeck-$env:VERSION-win-x64-Setup"
+          gh release create "v$env:VERSION" "$base.exe" "$base.sha256" "release/dist/NexusDeck-v$env:VERSION-win-x64.zip" --title "Nexus Deck $env:VERSION" --generate-notes --verify-tag
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub could not publish the package. Assets remain available in the workflow artifacts.' }

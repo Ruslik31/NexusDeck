@@ -7,8 +7,9 @@
     const data = await res.json();
     if (!Array.isArray(data.data)) return err('Nexus вернул неожиданный формат истории.');
     if (!data.data.length) return err('В истории пока нет загрузок.');
+    if(data.data.length>10000)return err('Этот файл слишком большой для истории Nexus Deck.');
     const out = new Map(), parser = new DOMParser();
-    for (const row of data.data.slice(0,10000)) {
+    for (const row of data.data) {
       if (!Array.isArray(row)) continue;
       const uid = String(row[14] ?? ''), game = String(row[9] ?? '').toLowerCase();
       if (!/^\d{1,22}$/.test(uid) || !/^[a-z0-9][a-z0-9_-]{0,80}$/.test(game) || out.has(uid)) continue;
@@ -23,7 +24,6 @@
         } catch {}
       }
       out.set(uid,{uid,game,name,modId});
-      if(out.size===1000)break;
     }
     return out.size?{entries:[...out.values()]}:err('Формат истории изменился: не удалось распознать записи.');
   } catch {

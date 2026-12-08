@@ -44,7 +44,9 @@
   return {...data,emoticons:Object.fromEntries(files.filter(Boolean))};
  }
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const root=$('.tabcontent-mod-page');
+ let root=$('.tabcontent-mod-page');
+ const pagerState=()=>Number(row(document.querySelector('.tabcontent-mod-page'),'.pagination .page-selected'))||1;
+
  const status=(state)=>({...result,state});
  const listPages=(base=root)=>Math.max(1,...all('.pagination a',base).map(a=>parseInt(text(a),10)).filter(n=>Number.isSafeInteger(n)&&n<=1000));
  const comments=base=>all('li.comment',base).slice(0,50).filter(n=>$('.comment-content-text',n)).map(n=>({
@@ -64,14 +66,16 @@
    return status('unavailable');
   }
   if(page>1&&['posts','bugs','forum','articles'].includes(tab)){
-   const current=Number(row(root,'.pagination .page-selected'))||1;
+   const current=pagerState();
    if(current!==page){
     const link=all('.pagination a',root).find(a=>Number(text(a))===page);
     const handler={posts:'RH_CommentContainer',bugs:'RH_ModBugsTab',forum:'RH_ModTopicsTab',articles:'RH_ModArticlesTab'}[tab];
     if(link&&new RegExp("window\\."+handler+"\\.Send\\('page', '"+page+"'\\)").test(link.getAttribute('onclick')||''))link.click();
     else if(window[handler]&&typeof window[handler].Send==='function')window[handler].Send('page',String(page));
-    for(let i=0;i<20&&Number(row(root,'.pagination .page-selected'))!==page;i++)await sleep(175);
-    if(Number(row(root,'.pagination .page-selected'))!==page)return status('page-unavailable');
+    for(let i=0;i<36&&pagerState()!==page;i++)await sleep(175);
+    if(pagerState()!==page)return status('page-unavailable');
+    root=$('.tabcontent-mod-page');
+    if(!root)return status('page-unavailable');
    }
   }
   result.pages=listPages();
@@ -131,24 +135,34 @@
     return all('ul.action-log > li',scope).map(n=>({
      title:row(n,'.log-change h4'), body:html($('.log-change p',n),5000),
      date:row(n,'.log-modified'), author:row(n,'.log-modified a')
-    })).filter(e=>e.title||e.body);
+    })).filter(e=>e.title||e.body).slice(0,100);
    }
-   for(const [i,block] of blocks.slice(0,2).entries()){
+   const readLog=async (block,i)=>{
+    const title=names[i], make=(state,rows=[])=>({title,titleKey:title,rows,state});
     const lazy=$('[data-lazy-url]',block);
-    if(!lazy){group(names[i],events(block));continue;}
-    let u;try{u=new URL(lazy.dataset.lazyUrl,location.origin);}catch{group(names[i],[{error:true}]);continue;}
-    if(u.origin!==location.origin||u.pathname!=='/Core/Libs/Common/Widgets/ModActionLogMonthlyViewer'||
-      u.searchParams.get('filter')!==(i===0?'author':'users')||!Array.from(u.searchParams.keys()).every(k=>['id','game_id','filter','offset'].includes(k))){group(names[i],[{error:true}]);continue;}
+    if(!lazy)return make('ok',events(block));
+    let u;try{u=new URL(lazy.dataset.lazyUrl,location.origin);}catch{return make('unavailable');}
+    if(u.origin!==location.origin||u.username||u.password||u.hash||
+      u.pathname!=='/Core/Libs/Common/Widgets/ModActionLogMonthlyViewer'||
+      u.searchParams.get('filter')!==(i===0?'author':'users')||
+      !Array.from(u.searchParams.keys()).every(k=>['id','game_id','filter','offset'].includes(k)))return make('unavailable');
     try{
      const response=await fetch(u,{method:'GET',redirect:'error',headers:{'X-Requested-With':'XMLHttpRequest'},signal:AbortSignal.timeout(4800)});
-     if(!response.ok){group(names[i],[{error:true}]);continue;}
+     if(!response.ok)return make(response.status===401||response.status===403?'blocked':'unavailable');
      const markup=(await response.text()).slice(0,350000);
      const doc=new DOMParser().parseFromString(markup,'text/html');
-     group(names[i],events(doc));
-    }catch{group(names[i],[{error:true}]);}
-   }
+     return make('ok',events(doc));
+    }catch{return make('unavailable');}
+   };
    const logInfo=row(root,'.tabbed-section > p'),lastChanged=logInfo.match(/^This page was last updated on (.+)/i)?.[1];
-   if(lastChanged)result.lastChanged=lastChanged;else result.info=logInfo;  }else if(tab==='docs'){
+   if(lastChanged)result.lastChanged=lastChanged;else result.info=logInfo;
+   result.groups=await Promise.all(blocks.slice(0,2).map(readLog));
+   const failed=result.groups.filter(g=>g.state!=='ok');
+   if(failed.length===result.groups.length&&failed.length)
+    return status(failed.every(g=>g.state==='blocked')?'blocked':'unavailable');
+   if(failed.length)result.partial=true;
+   return status(result.groups.some(g=>g.rows.length)?'ok':'empty');
+  }else if(tab==='docs'){
    group('Документация',all('.mod-document',root).map(n=>({title:row(n,'h3'),body:html($('.mod-doc',n),50000)})));
   }else if(tab==='articles'){
    group('Статьи автора',all('.article-tile',root).map(n=>({id:Number(n.id.replace(/^article-/,'')),title:row(n,'.tile-name a'),author:row(n,'.author'),date:time(n),url:href(n,'.tile-name a'),body:html($('.tile-desc .tile-content',n),2000)})));

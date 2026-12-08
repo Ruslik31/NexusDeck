@@ -6,7 +6,7 @@
 
 ## Установка на Windows
 
-1. Запусти `NexusDeck-1.6.0-win-x64-Setup.exe`. По умолчанию программа ставится в `%LOCALAPPDATA%\Programs\Nexus Deck` для текущего пользователя, без прав администратора.
+1. Запусти файл `NexusDeck-<версия>-win-x64-Setup.exe` из раздела **Releases**. В том же релизе есть контрольная сумма SHA-256 и ZIP для запуска без установки. По умолчанию программа ставится в `%LOCALAPPDATA%\Programs\Nexus Deck` для текущего пользователя, без прав администратора.
 2. Запусти **Nexus Deck** из меню «Пуск». Удалить программу можно через **Параметры → Приложения → Установленные приложения** либо через удалятор в папке Nexus Deck. Удаление не очищает библиотеку и не удаляет скачанные архивы.
 3. .NET Desktop Runtime включён в установщик. Приложению нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
@@ -67,9 +67,11 @@
 
 ## Тесты
 
-    node --test test-instant.cjs
-    node --test test-slow.cjs
-    node test-history.cjs
+    $suites = @(Get-ChildItem -File -Filter "test-*.cjs"; Get-ChildItem localization -File -Filter "test-*.cjs")
+    $paths = $suites.FullName
+    node --test @paths
+    dotnet build -c Release -o review-build
+    .\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
 
 ## Сборка установщика
 
@@ -82,7 +84,7 @@
 
 ## Релизы
 
-В GitHub открой **Actions → Build and release → Run workflow**. Workflow запустит тесты, увеличит версию из `NexusDeck.csproj`, соберёт Windows x64, сохранит новую версию в репозитории и опубликует ZIP-файл в GitHub Release. Версия увеличивается по десятичному циклу: например, `1.0.8 → 1.0.9 → 1.1.0 → 1.1.1`. Для публикации нужны права на запись в репозиторий.
+В GitHub открой **Actions → Validate and release Windows → Run workflow** на основной ветке. Workflow прогонит тесты и соберёт самодостаточные пакеты Windows x64: установщик, контрольную сумму SHA-256 и ZIP. После сборки добавит коммит версии и тег и опубликует файлы в GitHub Release. При обычном push или pull request выполняются только проверки; логи доступны в артефактах запуска. Версия увеличивается по десятичному циклу: например, `1.0.8 → 1.0.9 → 1.1.0 → 1.1.1`. Для публикации нужны права на запись в репозиторий.
 
 ## License
 

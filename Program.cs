@@ -10,9 +10,14 @@ using System.Text.RegularExpressions;
 
 internal static class Program {
  [STAThread] static void Main(string[] args) {
-  using var installMutex=args.Any(x=>x.StartsWith("--qa",StringComparison.Ordinal)||x.StartsWith("--verify-",StringComparison.Ordinal))?null:new Mutex(false,@"Local\NexusDeckInstalledApp");
+  if(DeckInstance.RunProbe(args))return;
+  bool testing=args.Any(x=>x.StartsWith("--qa",StringComparison.Ordinal)||x.StartsWith("--verify-",StringComparison.Ordinal));
+  using var instance=testing?null:DeckInstance.Start();
+  if(!testing&&instance is null)return;
   ApplicationConfiguration.Initialize();
-  Application.Run(new Deck(args));
+  using var deck=new Deck(args);
+  using var wake=instance?.Watch(deck);
+  Application.Run(deck);
  }
 }
 sealed record Entry(string uid,string name,string game,int modId=0,string author="",string summary="",string image="",string version="",string? updated=null,string? downloaded=null,bool? changed=null,int endorsements=0);
@@ -37,7 +42,7 @@ sealed partial class Deck : Form {
   args=a; InitializeStorage(); LoadInterfaceLocale(); SetSectionTitle("library");
   ApplyStartupWindowBounds();
   BackColor=Color.FromArgb(17,19,21); Controls.Add(main);
-  Shown+=async (_,_)=>{if(args.Contains("--qa-storage")){VerifyStorage();Close();return;}if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}try {await Init();} catch(Exception e){MessageBox.Show(L("Не удалось запустить Nexus Deck: {0}",e.Message));}};
+  Shown+=async (_,_)=>{if(args.Contains("--qa-history-import")){VerifyHistoryImport();Close();return;}if(args.Contains("--qa-storage")){VerifyStorage();Close();return;}if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}try {await Init();} catch(Exception e){MessageBox.Show(L("Не удалось запустить Nexus Deck: {0}",e.Message));}};
  }
  string FileAt(string file)=>storage.Data(file);
  string ProfileAt(string directory)=>storage.Profile(directory);
@@ -304,6 +309,7 @@ sealed partial class Deck : Form {
   var refreshQueue=library.Where(m=>Regex.IsMatch(m.uid,@"^\d+$")).OrderBy(m=>m.changed.HasValue).ToArray();
   refreshDone=0;refreshTotal=refreshQueue.Length;if(!quiet)State();
   int checkedCount=0;
+  var pendingReceipts=new List<Entry>();
   try{
    const string query="query Deck($uids:[ID!]!,$count:Int){modsByUid(uids:$uids,count:$count){nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements viewerDownloaded viewerUpdateAvailable game{domainName}}}}";
    foreach(var batch in refreshQueue.Chunk(35)){
@@ -316,16 +322,24 @@ sealed partial class Deck : Form {
      if(!map.TryGetValue(old.uid,out var n))continue;
      string d=S(n,"viewerDownloaded"), u=S(n,"updatedAt");bool? status=null;
      if(key.Length>0&&DateTimeOffset.TryParse(d,out _)&&n.TryGetProperty("viewerUpdateAvailable",out var f)&&f.ValueKind is JsonValueKind.True or JsonValueKind.False)status=f.GetBoolean();
-     if(key.Length>0&&status==null&&DateTimeOffset.TryParse(d,out var lastDownload)&&DateTimeOffset.TryParse(u,out var lastUpdate))status=lastUpdate>lastDownload;
      var thumb=S(n,"thumbnailUrl"); if(thumb=="")thumb=S(n,"pictureUrl");
      var game=n.TryGetProperty("game",out var g)?S(g,"domainName"):"";
      int.TryParse(S(n,"modId"),out int id);int.TryParse(S(n,"endorsements"),out int likes);
      var baseline=ChooseRefreshBaseline(current,d,u,status);
      library[idx]=current with {name=S(n,"name") is {Length:>0} name?name:old.name,game=ValidGame(game)?game:old.game,modId=id>0?id:old.modId,author=S(n,"author"),summary=S(n,"summary"),image=thumb,version=S(n,"version"),updated=u,downloaded=baseline.date,changed=baseline.changed,endorsements=likes};
+     if(catalogReceipts.TryGetValue(current.uid,out var local)&&!(status.HasValue&&HasNewerExternalDownload(local,d))){
+      // Do not turn a recent optional/old-file receipt into evidence of the latest version.
+      var entry=library[idx];
+      bool? exact=null;
+      if(TryReceiptFiles(entry,out var known))exact=CompareDownloadedMain(known,local);
+      else pendingReceipts.Add(entry);
+      library[idx]=entry with {changed=exact??(current.changed==true?true:null)};
+     }
      checkedCount++;
     }
     refreshDone+=batch.Length;if(!quiet)Send(new{type="checkProgress",refreshDone,refreshTotal});
    }
+   await VerifyPendingReceiptStatuses(pendingReceipts);
    if(!quiet)Notice(key.Length==0?L("Загружено карточек: {0}. Для статусов обновлений подключи API-ключ.",checkedCount):L("Обработано: {0}/{1}. Обновлений: {2}. Без данных Nexus: {3}.",refreshDone,refreshTotal,library.Count(x=>x.changed==true),library.Count(x=>!x.changed.HasValue)));
   }finally{busy=false;Save("mods.json",library);State();PublishLibraryMarks(library);}
  }
@@ -340,11 +354,12 @@ sealed partial class Deck : Form {
  async Task AcceptHistory(HistoryResult result, Form win){
   if(result.entries is not {Count:>0} rows)throw new InvalidOperationException(result.message switch{
    "Не удалось распознать таблицу истории Nexus Mods."=>L("Не удалось распознать таблицу истории Nexus Mods."),
+   "Этот файл слишком большой для истории Nexus Deck."=>L("Этот файл слишком большой для истории Nexus Deck."),
    "Таблица истории Nexus Mods не загрузилась."=>L("Таблица истории Nexus Mods не загрузилась."),
    null or ""=>L("История не найдена. Проверь вход."),
    _=>result.message
   });
-  var clean=rows.Where(m=>m!=null&&m.uid!=null&&Regex.IsMatch(m.uid,@"^\d{1,22}$")&&m.game!=null&&ValidGame(m.game)).DistinctBy(m=>m.uid).Take(1000).ToArray();
+  var clean=CleanHistoryImport(rows);
   if(clean.Length==0)throw new InvalidOperationException(L("В файле нет распознаваемых модов Nexus."));
   int added=MergeHistory(clean).added;
   demo=false;Save("mods.json",library);lastImportedAt=DateTimeOffset.UtcNow;nextHistory=lastImportedAt.Value.AddMinutes(20);historySyncState="ready";nextCheck=DateTimeOffset.UtcNow.AddMinutes(30);SaveSyncTimes();State();win.Close();Notice(L("Импортировано новых модов: {0}.",added));await Refresh();
@@ -385,7 +400,7 @@ sealed partial class Deck : Form {
    using var chooser=new OpenFileDialog{Filter=L("История Nexus Deck")+" (*.json)|*.json",InitialDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"),CheckFileExists=true};
    if(chooser.ShowDialog(win)!=DialogResult.OK)return;
    try{
-    if(new FileInfo(chooser.FileName).Length>2_000_000)throw new InvalidOperationException(L("Этот файл слишком большой для истории Nexus Deck."));
+    if(new FileInfo(chooser.FileName).Length>8_000_000)throw new InvalidOperationException(L("Этот файл слишком большой для истории Nexus Deck."));
     var record=JsonSerializer.Deserialize<HistoryResult>(await File.ReadAllTextAsync(chooser.FileName),json);
     if(record?.format!="nexus-deck-history-v1")throw new InvalidOperationException(L("Выбери JSON, сохранённый помощником Nexus Deck в браузере."));
     await AcceptHistory(record,win);
@@ -467,7 +482,7 @@ sealed partial class Deck : Form {
   core.Navigate(loginTest?LoginUrl:HistoryUrl);
  }
 
- sealed record NexusFile(int id,string name,string version,string category,long date,long bytes,bool primary,List<string>? changes=null);
+ sealed record NexusFile(int id,string name,string version,string category,long date,long bytes,bool primary,List<string>? changes=null,string? downloaded=null);
  sealed record FilePicker(string uid, string title, int defaultId, List<NexusFile> files, bool preferFirefox, bool hasFirefox);
  readonly Dictionary<string,(DateTime until,FilePicker data)> fileCache=new();
  bool preferFirefox=true;
@@ -499,30 +514,35 @@ sealed partial class Deck : Form {
   }
   return "";
  }
- async Task<FilePicker> GetFiles(Entry mod){
+ async Task<FilePicker> GetFiles(Entry mod, bool fresh=false){
   if(mod.modId<=0||!ValidGame(mod.game))throw new InvalidOperationException(L("Сначала загрузи карточку мода через «Проверить обновления»."));
-  if(fileCache.TryGetValue(mod.uid,out var cache)&&cache.until>DateTime.UtcNow)
-   return cache.data with {preferFirefox=preferFirefox,hasFirefox=FirefoxPath()!=null};
+  if(!fresh&&fileCache.TryGetValue(mod.uid,out var cache)&&cache.until>DateTime.UtcNow)
+   return DecorateDownloadedFiles(cache.data with {preferFirefox=preferFirefox,hasFirefox=FirefoxPath()!=null});
   var gameId=await ResolveGameId(mod);
   if(gameId=="")throw new InvalidOperationException(L("Nexus не нашёл игру для этого мода."));
   const string query="query DeckFiles($modId:ID!,$gameId:ID!){modFiles(modId:$modId,gameId:$gameId){fileId category primary date name version sizeInBytes modUid changelogText}}";
   var answer=await Request("https://api.nexusmods.com/v2/graphql",key,new {query,variables=new {modId=mod.modId.ToString(),gameId}});
   if(!answer.TryGetProperty("data",out var root)||root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("modFiles",out var nodes)||nodes.ValueKind!=JsonValueKind.Array)
    throw new InvalidOperationException(L("Nexus не вернул файлы этой страницы. Открой вкладку «Файлы на сайте»."));
+  var files=ParseOfficialFiles(mod,nodes);
+  int defaultId=(PrimaryMain(files)??files.FirstOrDefault(x=>x.category!="OLD_VERSION")??files.FirstOrDefault())?.id??0;
+  var result=new FilePicker(mod.uid,mod.name,defaultId,files,preferFirefox,FirefoxPath()!=null);
+  fileCache[mod.uid]=(DateTime.UtcNow.AddMinutes(4),result);
+  if(catalogReceipts.ContainsKey(mod.uid))latestReceiptFiles[mod.uid]=(mod.updated,DateTime.UtcNow.AddHours(24),files);
+  return DecorateDownloadedFiles(result);
+ }
+ static List<NexusFile> ParseOfficialFiles(Entry mod,JsonElement nodes){
   List<NexusFile> files=[];
-  foreach(var n in nodes.EnumerateArray()){
+  foreach(var n in ArrayOf(nodes)){
    var category=S(n,"category");
    if(category is not ("MAIN" or "UPDATE" or "OPTIONAL" or "MISCELLANEOUS" or "OLD_VERSION"))continue;
    if(!int.TryParse(S(n,"fileId"),out int id)||id<=0)continue;
    if(ulong.TryParse(mod.uid,out _)&&S(n,"modUid")!=mod.uid)continue;
    long.TryParse(S(n,"date"),out long date);long.TryParse(S(n,"sizeInBytes"),out long bytes);
-   files.Add(new NexusFile(id,S(n,"name") is {Length:>0} name?name:L("Файл {0}",id),S(n,"version"),category,date,bytes,S(n,"primary")=="1",
+   files.Add(new NexusFile(id,S(n,"name") is {Length:>0} name?name:L("Файл {0}",id),S(n,"version"),category,date,bytes,(S(n,"primary")=="1"||Child(n,"primary").ValueKind==JsonValueKind.True),
        ArrayOf(Child(n,"changelogText")).Where(x=>x.ValueKind==JsonValueKind.String).Take(20).Select(x=>x.GetString()??"").Where(x=>x.Length>0).Select(x=>x.Length>8000?x[..8000]:x).ToList()));
   }
-  files=files.DistinctBy(x=>x.id).OrderByDescending(x=>x.date).ThenByDescending(x=>x.id).ToList();
-  int defaultId=(files.FirstOrDefault(x=>x.category=="MAIN")??files.FirstOrDefault(x=>x.category!="OLD_VERSION")??files.FirstOrDefault())?.id??0;
-  var result=new FilePicker(mod.uid,mod.name,defaultId,files,preferFirefox,FirefoxPath()!=null);
-  fileCache[mod.uid]=(DateTime.UtcNow.AddMinutes(4),result);return result;
+  return files.DistinctBy(x=>x.id).OrderByDescending(x=>x.date).ThenByDescending(x=>x.id).ToList();
  }
  void StartNexusDownload(Entry mod,int fileId,bool firefox){
   if(!fileCache.TryGetValue(mod.uid,out var known)||!known.data.files.Any(f=>f.id==fileId)||!ValidGame(mod.game)||mod.modId<=0)

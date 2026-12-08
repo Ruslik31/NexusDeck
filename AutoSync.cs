@@ -71,21 +71,21 @@ sealed partial class Deck {
   var positions=new Dictionary<string,int>(StringComparer.Ordinal);
   for(int i=0;i<library.Count;i++)positions.TryAdd(library[i].uid,i);
   int added=0,changed=0;
-  foreach(var row in rows.Where(row=>row is not null).Take(10000)){
+  foreach(var row in rows.Where(row=>row is not null)){
    if(!IsCatalogId(row.uid??"")||row.game is null||!ValidGame(row.game))continue;
    var hasDownload=DateTimeOffset.TryParse(row.downloaded,out var downloaded);
    if(positions.TryGetValue(row.uid!,out var position)){
     var before=library[position];
     if(hasDownload&&(!DateTimeOffset.TryParse(before.downloaded,out var saved)||downloaded>saved)){
-     bool? stale=DateTimeOffset.TryParse(before.updated,out var updated)?updated>downloaded:null;
+     bool? stale=before.changed==true?true:null; // Import knows the mod and date, not which archive was downloaded.
      library[position]=before with {downloaded=row.downloaded,changed=stale};changed++;
     }
     continue;
    }
    var name=string.IsNullOrWhiteSpace(row.name)?L("Мод {0}",row.uid):row.name[..Math.Min(row.name.Length,180)];
-   var hasUpdate=DateTimeOffset.TryParse(row.updated,out var reportedUpdated);
+   var hasUpdate=DateTimeOffset.TryParse(row.updated,out _);
    positions[row.uid!]=library.Count;
-   library.Add(new Entry(row.uid!,name,row.game,Math.Max(0,row.modId),downloaded:hasDownload?row.downloaded:null,updated:hasUpdate?row.updated:null,changed:hasDownload&&hasUpdate?reportedUpdated>downloaded:null));added++;changed++;
+   library.Add(new Entry(row.uid!,name,row.game,Math.Max(0,row.modId),downloaded:hasDownload?row.downloaded:null,updated:hasUpdate?row.updated:null,changed:null));added++;changed++;
   }
   return (added,changed);
  }
@@ -93,9 +93,10 @@ sealed partial class Deck {
   if(DateTimeOffset.TryParse(downloaded,out var reported)
       &&(!DateTimeOffset.TryParse(current.downloaded,out var saved)||reported>=saved))
    return (downloaded,status);
-  bool? fallback=DateTimeOffset.TryParse(current.downloaded,out var local)&&DateTimeOffset.TryParse(published,out var update)
-   ?update>local:current.changed;
-  return (current.downloaded,fallback);
+   // Publishing or downloading a different file cannot prove that the selected version is current.
+   var samePublication=DateTimeOffset.TryParse(current.updated,out var prior)&&DateTimeOffset.TryParse(published,out var now)&&prior==now;
+   bool? fallback=current.changed==true?true:samePublication?current.changed:null;
+   return (current.downloaded,fallback);
  }
  void PublishLibraryMarks(IEnumerable<Entry> rows){
   var marks=new Dictionary<string,ModDownloadMark>();
@@ -110,9 +111,10 @@ sealed partial class Deck {
   if(!IsCatalogId(mod.uid))return;
   int i=library.FindIndex(x=>x.uid==mod.uid);
   var current=i>=0?library[i]:mod;
-  bool? changed=current.changed;
-  if(file.category=="MAIN"&&DateTimeOffset.TryParse(current.updated,out var updated)&&DateTimeOffset.TryParse(receipt.downloaded,out var downloaded))changed=updated>downloaded;
-  var latest=current with{downloaded=receipt.downloaded,changed=changed};
+  if(!TryReceiptFiles(current,out _)&&current.updated==mod.updated&&fileCache.TryGetValue(mod.uid,out var pick)&&pick.until>DateTime.UtcNow)
+   latestReceiptFiles[mod.uid]=(current.updated,DateTime.UtcNow.AddHours(24),pick.data.files);
+  var exact=TryReceiptFiles(current,out var known)?CompareDownloadedMain(known,receipt):null;
+  var latest=current with{downloaded=receipt.downloaded,changed=exact??(current.changed==true?true:null)};
   if(i>=0)library[i]=latest;else library.Add(latest);
   demo=false;
   try{Save("mods.json",library);}catch(IOException){}

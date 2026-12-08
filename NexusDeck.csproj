@@ -16,4 +16,11 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
 
-<ItemGroup><Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup></Project>
+<ItemGroup><Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <!-- WebView2's package wires both desktop UI assemblies by default; Deck only uses WinForms. -->
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

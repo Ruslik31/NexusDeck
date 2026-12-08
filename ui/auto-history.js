@@ -7,10 +7,11 @@
     if (table && typeof jq?.fn?.dataTable?.isDataTable === 'function' && jq.fn.dataTable.isDataTable(table)) {
       const rows = jq(table).DataTable().rows().data().toArray();
       if (!rows.length) return {entries: []};
+      if(rows.length>10000)return {entries:[], message:'Этот файл слишком большой для истории Nexus Deck.'};
       const out = new Map();
       const iso = seconds => Number.isInteger(seconds) && seconds >= 946684800 && seconds <= 4102444800
         ? new Date(seconds * 1000).toISOString() : null;
-      for (const row of rows.slice(0, 10000)) {
+      for (const row of rows) {
         if (!Array.isArray(row) || row.length < 15 || typeof row[1] !== 'string' || typeof row[9] !== 'string') continue;
         if (typeof row[14] === 'number' && !Number.isSafeInteger(row[14])) continue;
         const uid = String(row[14] ?? ''), game = row[9].toLowerCase(), modId = Number(row[8]);

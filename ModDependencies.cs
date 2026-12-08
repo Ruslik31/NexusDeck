@@ -40,7 +40,16 @@ sealed partial class Deck {
   }
   return output.ToArray();
  }
- async Task<(RequirementItem[] rows,int unlisted)> ReadDependencies(Entry mod,CancellationToken cancel){
+ static bool HasConfirmedNoRequirements(JsonElement root){
+  var nexus=Child(root,"nexusRequirements");
+  var nodes=Child(nexus,"nodes");
+  var dlc=Child(root,"dlcRequirements");
+  return long.TryParse(S(nexus,"totalCount"),out var total)&&total==0&&
+   nodes.ValueKind==JsonValueKind.Array&&nodes.GetArrayLength()==0&&
+   dlc.ValueKind==JsonValueKind.Array&&dlc.GetArrayLength()==0;
+ }
+
+ async Task<(RequirementItem[] rows,int unlisted,bool confirmedEmpty)> ReadDependencies(Entry mod,CancellationToken cancel){
   var gid=await ResolveGameId(mod,cancel);
   if(gid=="")throw new InvalidOperationException(L("Не удалось определить игру для требований."));
   var q="query DeckRequirements($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){"+RequirementFields+"}}";
@@ -49,7 +58,7 @@ sealed partial class Deck {
   if(req.ValueKind!=JsonValueKind.Object)throw new InvalidOperationException(L("Nexus не вернул требования мода."));
   var reqPage=Child(req,"nexusRequirements");
   long remainder=Math.Max(0,CatNumber(reqPage,"totalCount")-ArrayOf(Child(reqPage,"nodes")).Count());
-  return (ParseRequirements(req,mod.game,gid),(int)Math.Min(int.MaxValue,remainder));
+  return (ParseRequirements(req,mod.game,gid),(int)Math.Min(int.MaxValue,remainder),HasConfirmedNoRequirements(req));
  }
  async Task<Dictionary<string,Entry>> ResolveDependencyMods(string[] uids,CancellationToken cancel){
   var byId=new Dictionary<string,Entry>();
@@ -86,12 +95,12 @@ sealed partial class Deck {
   if(account.Length==0&&!args.Contains("--qa-dependencies")){Err(L("Для загрузок подключи API-ключ в настройках."));return;}
   try{
    var picker=await GetFiles(mod);
-   var file=preferred>0?picker.files.FirstOrDefault(x=>x.id==preferred):picker.files.FirstOrDefault(x=>x.category=="MAIN");
+   var file=preferred>0?picker.files.FirstOrDefault(x=>x.id==preferred):PrimaryMain(picker.files);
    if(file is null){
     Send(new{type="dependencyPlan",id,uid,error=preferred==0?L("У мода нет основного файла. Выбери версию в разделе «Загрузки»."):L("Этот файл отсутствует в списке Nexus."),choose=preferred==0,url=$"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files"});
     return;
    }
-   var (rows,unlisted)=await ReadDependencies(mod,work.Token);
+   var (rows,unlisted,_)=await ReadDependencies(mod,work.Token);
    var available=await ResolveDependencyMods(rows.Where(r=>r.kind=="nexus"&&r.uid!=uid).Select(r=>r.uid).Distinct().ToArray(),work.Token);
    if(account!=key)return;
    var choices=rows.Where(r=>r.uid!=uid).Select(r=>{
@@ -131,7 +140,7 @@ sealed partial class Deck {
      var mod=plan.allowed[uid];
      try{
       var picker=await GetFiles(mod);
-      return (choice:picker.files.FirstOrDefault(x=>x.category=="MAIN") is NexusFile f?new QueueChoice(mod,f):null,
+      return (choice:PrimaryMain(picker.files) is NexusFile f?new QueueChoice(mod,f):null,
        reason:L("{0}: нет основного файла. Выбери версию на вкладке «Загрузки».",mod.name));
      }catch{return (choice:(QueueChoice?)null,reason:L("{0}: Nexus не отдал список файлов.",mod.name));}
     }));

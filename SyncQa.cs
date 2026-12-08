@@ -8,14 +8,47 @@ sealed partial class Deck{
   library=[known];
   var next=new Entry("102","Imported","skyrimspecialedition",102);
   checks["mergeAppendsWithoutLosingHistory"]=MergeHistory([next,next,known with{name="Overwrite"},next with{uid="bad"}])==(1,1)&&library.Count==2&&library[0]==known;
-  checks["staleApiCannotOverwriteDate"]=ChooseRefreshBaseline(known,"2025-02-01T01:00:00Z","2025-03-07T01:00:00Z",true)==(known.downloaded,false);
+  checks["staleApiCannotOverwriteDate"]=ChooseRefreshBaseline(known,"2025-02-01T01:00:00Z","2025-03-07T01:00:00Z",false)==(known.downloaded,true);
   checks["newerApiPreservesServerStatus"]=ChooseRefreshBaseline(known,"2025-04-01T01:00:00Z","2025-04-05T01:00:00Z",false)==("2025-04-01T01:00:00Z",false);
   viewerMarks[known.uid]=new("none");
   checks["knownHistoryBeatsAbsentViewerMark"]=MarkFor(known).kind=="update";
+  var oldMain=new NexusFile(41,"Previous main","2.0","MAIN",1,100,false);
+  var latestMain=new NexusFile(42,"Latest main","2.0","MAIN",2,100,true);
+  var optional=new NexusFile(43,"Optional patch","7.0","OPTIONAL",3,100,false);
+  var otherMain=new NexusFile(44,"Another edition","9.0","MAIN",4,100,false);
+  var markWhen="2026-01-01T01:00:00Z";
+  var oldReceipt=new LocalModReceipt(markWhen,41,true,"2.0");
+  var optionalReceipt=new LocalModReceipt(markWhen,43,false,"7.0");
+  var exactReceipt=new LocalModReceipt(markWhen,43,false,"7.0",[new(43,markWhen,false,"7.0"),new(42,markWhen,true,"2.0")]);
+  checks["sameVersionDifferentFileIdsDoesNotClearUpdate"]=CompareDownloadedMain([latestMain,optional],oldReceipt)==true;
+  checks["optionalFileCannotProveCurrent"]=CompareDownloadedMain([latestMain,optional],optionalReceipt)==null;
+  checks["previousLatestStaysCurrentAfterOptionalDownload"]=CompareDownloadedMain([latestMain,optional],exactReceipt)==false;
+  checks["otherCurrentMainDoesNotImplyUpdate"]=CompareDownloadedMain([otherMain,latestMain],new(markWhen,44,true,"9.0"))==null;
+  checks["explicitAuthorPrimaryBeatsNewerAlternate"]=PrimaryMain([otherMain,latestMain])?.id==42;
+  checks["fallbackDoesNotClearUpdateFromLocalDate"]=ChooseRefreshBaseline(known,"","2025-03-07T01:00:00Z",null).changed==true;
+  var picker=new FilePicker(known.uid,known.name,42,[oldMain,latestMain,optional],false,false);
+  catalogReceipts[known.uid]=exactReceipt;
+  var marked=DecorateDownloadedFiles(picker);
+  checks["downloadBadgeExactArchives"]=marked.files.Select(x=>x.downloaded).SequenceEqual(new string?[]{null,markWhen,markWhen});
+  catalogReceipts.Remove(known.uid);
   async Task<JsonElement> Js(string js)=>JsonSerializer.Deserialize<JsonElement>(await main.CoreWebView2.ExecuteScriptAsync(js));
   static void Add(Dictionary<string,bool> output, JsonElement values){
    foreach(var row in values.EnumerateObject())output[row.Name]=row.Value.ValueKind==JsonValueKind.True;
   }
+  Add(checks,await Js("""
+    (()=>{const mod={uid:'777777',name:'QA badges'};
+     showFiles(mod);
+     renderFilePicker({uid:mod.uid,title:mod.name,defaultId:11,preferFirefox:false,hasFirefox:false,files:[
+      {id:11,name:'Latest',version:'2.0',category:'MAIN',date:0,bytes:0},
+      {id:10,name:'Earlier',version:'1.0',category:'OLD_VERSION',date:0,bytes:0,downloaded:'2026-01-01T01:00Z'}]});
+     const list=document.querySelector('.file-select'), old=[...list.options].find(x=>x.value==='10'), fresh=list.selectedOptions[0];
+     const initial=old.text.startsWith('☁✓ ')&&!fresh.text.startsWith('☁✓ ');
+     fileView.noteReceipt(11,'2026-01-02T01:00Z');
+     const updated=fresh.text.startsWith('☁✓ ')&&old.text.startsWith('☁✓ ')&&document.querySelector('.file-meta').textContent.includes(t("Скачан: "));
+     $('dialog').close();
+     return {visibleFileClouds:initial,receiptUpdatesOpenPicker:updated};
+    })()
+   """));
   Add(checks,await Js("""
     (()=>{state={...state,demo:false,connected:true,entries:Array.from({length:42},(_,i)=>({uid:String(1000+i),name:'Тест '+i,game:'skyrimspecialedition',modId:i+1,changed:false}))};
      selectView('library',true);setLayout('list');document.querySelector('#cards [data-uid="1017"]').scrollIntoView();

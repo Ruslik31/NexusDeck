@@ -223,7 +223,7 @@ function renderFilePicker(model){
   const files=model.files.filter(f=>f.category===category);if(!files.length)continue;
   const group=document.createElement('optgroup');group.label=title;group.dataset.fileCategory=category;
   for(const f of files){const text=[f.name,f.version?'v'+f.version:'',displayBytes(f.bytes)].filter(Boolean).join(' · ');
-    group.append(new Option(text,String(f.id),false,f.id===model.defaultId));}
+    group.append(new Option((f.downloaded?"☁✓ ":"")+text,String(f.id),false,f.id===model.defaultId));}
   list.append(group);
  }
  list.value=String(model.defaultId);
@@ -234,8 +234,15 @@ function renderFilePicker(model){
  browser.value=model.preferFirefox&&model.hasFirefox?'firefox':'default';
  browser.onchange=()=>send('chooseBrowser',browser.value);
  const drawMeta=()=>{const f=model.files.find(f=>String(f.id)===list.value);meta.textContent=f?
-  [f.id===model.defaultId&&f.category==='MAIN'?t("Последний основной файл"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes)].filter(Boolean).join(' · '):'';};
+  [f.id===model.defaultId&&f.category==='MAIN'?t("Последний основной файл"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes),f.downloaded?t("Скачан: ")+formatDate(f.downloaded):''].filter(Boolean).join(' · '):'';};
  list.onchange=drawMeta;drawMeta();
+ fileView.noteReceipt=(id,date)=>{
+  const f=model.files.find(file=>file.id===id),option=[...list.options].find(x=>Number(x.value)===id);
+  if(!f||!option||!list.isConnected)return;
+  f.downloaded=date;
+  if(!option.text.startsWith('☁✓ '))option.text='☁✓ '+option.text;
+  drawMeta();
+ };
  const download=btn(t("Скачать в фоне"),'primary',()=>{
   if (!list.value)return;
   if(!window.qaFileMode){void DeckDependencies.prompt(model.uid,Number(list.value));return;}
@@ -259,6 +266,8 @@ window.qaFiles=()=>{
 };
 window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data.type==='files')renderFilePicker(e.data.data);
+ if(e.data.type==='downloadReceipt'&&fileView?.uid===e.data.uid&&$('dialog').open)
+  fileView.noteReceipt?.(e.data.fileId,e.data.downloaded);
  if(e.data.type==='filesError'){
   if(window.qaFileMode)window.fileQaResult={error:e.data.message};
   if(fileView?.uid!==e.data.uid||!$('dialog').open)return;
