@@ -73,6 +73,32 @@ static class AppUpdateFeedQa
             await Reject<InvalidDataException>(() => giant.CheckAsync(Installed, false, CancellationToken.None));
         Pass();
 
+        const string testTag = "v1.6.3";
+        const string testSetup = "NexusDeck-1.6.3-win-x64-Setup.exe";
+        const string testPortable = "NexusDeck-1.6.3-win-x64-Portable.zip";
+        string PreviewAssetUrl(string name) => $"{RepoUrl}/releases/download/{testTag}/{name}";
+        object[] previewFiles = [Asset(testSetup, Bytes.Length, "sha256:" + Hash, url: PreviewAssetUrl(testSetup)),
+            Asset(testPortable, Bytes.Length, "sha256:" + Hash, url: PreviewAssetUrl(testPortable))];
+        string preview = Release(previewFiles, tag: testTag, prerelease: true);
+        async Task<AppUpdateOffer?> CheckPreview(string payload, Version? current = null, bool portable = false)
+        {
+            using var feed = new AppUpdateFeed(new Mock((q, c) =>
+            {
+                Require(q.RequestUri?.AbsoluteUri == "https://api.github.com/repos/Ruslik31/NexusDeck/releases/tags/v1.6.3", "exact test endpoint");
+                return new(HttpStatusCode.OK) { Content = new StringContent(payload) };
+            }));
+            return await feed.CheckAsync(current ?? new Version(1, 6, 2), portable, CancellationToken.None, testRelease: true);
+        }
+        Require(await Check(preview, new Version(1, 6, 2)) is null &&
+            (await CheckPreview(preview))?.FileName == testSetup &&
+            (await CheckPreview(preview, portable: true))?.FileName == testPortable, "preview must be opt-in and match package type");
+        Pass();
+        Require(await CheckPreview(Release(previewFiles, tag: testTag, prerelease: true, draft: true)) is null &&
+            await CheckPreview(Release(previewFiles, tag: testTag)) is null &&
+            await CheckPreview(Release(previewFiles, tag: "v1.6.4", prerelease: true)) is null &&
+            await CheckPreview(preview, new Version(1, 6, 3)) is null, "exact non-draft newer prerelease only");
+        Pass();
+
         var cdn = "https://release-assets.githubusercontent.com/github-production-release-asset/10/abc";
         using (var feed = new AppUpdateFeed(new Mock((q, c) => q.RequestUri!.Host == "github.com" ? Redirect(cdn) : Ok(Bytes))))
             await DownloadAndVerify(feed, setup);

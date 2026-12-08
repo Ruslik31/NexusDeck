@@ -36,6 +36,7 @@ internal static class AppUpdatePolicy
 
 sealed partial class Deck
 {
+ bool TestAppUpdate=>args.Contains("--test-update-1.6.3",StringComparer.Ordinal);
  const string LastAppUpdateCheck="app-update-check.json";
  readonly AppUpdateFeed appUpdateFeed=new();
  readonly CancellationTokenSource appUpdateLifetime=new();
@@ -63,7 +64,8 @@ sealed partial class Deck
  void StartAppUpdateAutoCheck()
  {
   SendAppUpdateState();
-  if(appUpdateAutoStarted)return;
+  // A test run is explicitly requested and checks only on demand.
+  if(appUpdateAutoStarted||TestAppUpdate)return;
   appUpdateAutoStarted=true;
   var timer=new System.Windows.Forms.Timer{Interval=1_800_000};
   timer.Tick+=(_,_)=>_ = CheckAppUpdateInBackground();
@@ -91,7 +93,7 @@ sealed partial class Deck
   appUpdateChecking=true;
   try
   {
-   appUpdateOffer=await appUpdateFeed.CheckAsync(appUpdateVersion,CurrentAppUpdateMode()==AppUpdateMode.Portable,cancel);
+   appUpdateOffer=await appUpdateFeed.CheckAsync(appUpdateVersion,CurrentAppUpdateMode()==AppUpdateMode.Portable,cancel,testRelease:TestAppUpdate);
    if(!IsDisposed)SendAppUpdateState();
   }
   finally{appUpdateChecking=false;}

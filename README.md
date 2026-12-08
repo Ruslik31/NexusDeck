@@ -115,3 +115,7 @@ The app does not automatically install a mod or its dependencies. The app can di
 
 Windows QA: run `NexusDeck.exe --qa-catalog` from the build directory to test live public
 catalog browsing and the file picker (no account access or downloads).
+
+### Testing the 1.6.3 Windows prerelease
+
+Install or extract 1.6.2 first. Close the app entirely and launch its existing executable as `NexusDeck.exe --test-update-1.6.3`. In **Settings**, choose **Check for application updates** and confirm the offer. This opt-in applies to that launch only and uses the same verified installer or portable package as a regular update. A normal launch checks stable releases only; 1.6.3 is not offered to stable users.

@@ -25,6 +25,8 @@ sealed class AppUpdateFeed : IDisposable
 {
     const string Repo = "/Ruslik31/NexusDeck";
     static readonly Uri Latest = new("https://api.github.com/repos" + Repo + "/releases/latest");
+    const string TestTag = "v1.6.3";
+    static readonly Uri TestRelease = new("https://api.github.com/repos" + Repo + "/releases/tags/" + TestTag);
     static readonly Regex TagSyntax = new(@"\Av(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     static readonly Regex ShaSyntax = new(@"\A[0-9a-fA-F]{64}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     const int MetadataLimit = 1024 * 1024, ChecksumLimit = 4096, MaxRedirects = 5;
@@ -46,12 +48,12 @@ sealed class AppUpdateFeed : IDisposable
 
     public void Dispose() => http.Dispose();
 
-    internal async Task<AppUpdateOffer?> CheckAsync(Version current, bool portable, CancellationToken cancel)
+    internal async Task<AppUpdateOffer?> CheckAsync(Version current, bool portable, CancellationToken cancel, bool testRelease = false)
     {
         ArgumentNullException.ThrowIfNull(current);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         deadline.CancelAfter(TimeSpan.FromSeconds(25));
-        using var request = new HttpRequestMessage(HttpMethod.Get, Latest);
+        using var request = new HttpRequestMessage(HttpMethod.Get, testRelease ? TestRelease : Latest);
         request.Headers.UserAgent.ParseAdd("NexusDeck-Updater/1.0");
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         request.Headers.TryAddWithoutValidation("X-GitHub-Api-Version", "2022-11-28");
@@ -60,16 +62,17 @@ sealed class AppUpdateFeed : IDisposable
         RequireOk(response); // API requests never follow redirects, including repository transfers.
         byte[] raw = await ReadLimitedAsync(response, MetadataLimit, null, deadline.Token).ConfigureAwait(false);
         using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 32 });
-        return ParseOffer(doc.RootElement, current, portable);
+        return ParseOffer(doc.RootElement, current, portable, testRelease);
     }
 
-    static AppUpdateOffer? ParseOffer(JsonElement release, Version current, bool portable)
+    static AppUpdateOffer? ParseOffer(JsonElement release, Version current, bool portable, bool testRelease)
     {
         if (release.ValueKind != JsonValueKind.Object
             || !release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False
-            || !release.TryGetProperty("prerelease", out var pre) || pre.ValueKind != JsonValueKind.False)
+            || !release.TryGetProperty("prerelease", out var pre) || pre.ValueKind != (testRelease ? JsonValueKind.True : JsonValueKind.False))
             return null;
         string? tag = StringOf(release, "tag_name");
+        if (testRelease && tag != TestTag) return null;
         if (tag is null || tag.Length > 30 || !TagSyntax.IsMatch(tag) || !Version.TryParse(tag[1..], out var version))
             return null;
         var normalizedCurrent = new Version(current.Major, current.Minor, Math.Max(0, current.Build), Math.Max(0, current.Revision));
