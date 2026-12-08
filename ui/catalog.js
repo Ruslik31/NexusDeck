@@ -488,9 +488,25 @@ function descriptionBlock(content,emoticons){
 function fileReceiptMark(downloaded){
  if(!downloaded)return null;
  const label=t("Скачан: ")+formatDate(downloaded);
- const mark=el('span','tag mod-file-downloaded','☁✓');
- mark.title=label;mark.setAttribute('role','img');mark.setAttribute('aria-label',label);
+ const mark=el('span','mod-file-downloaded');
+ mark.title=label;mark.setAttribute('aria-hidden','true');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ for(const [key,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round',focusable:'false'}))svg.setAttribute(key,value);
+ path.setAttribute('d','M7 17.5H6a4 4 0 0 1-.2-8A6 6 0 0 1 17.4 8a4.8 4.8 0 0 1 1.6 9.5h-1.2M9 16.5l2 2 4-4');
+ svg.append(path);mark.append(svg);
  return mark;
+}
+function renderFileReceipt(info,file){
+ const title=info.querySelector('b'),meta=info.querySelector('small');
+ title.querySelector('.mod-file-downloaded')?.remove();
+ meta.querySelector('.mod-file-receipt-time')?.remove();
+ const downloaded=displayedFileDownload(file);
+ const mark=fileReceiptMark(downloaded);
+ if(mark){
+  title.append(mark);
+  const date=el('time','mod-file-receipt-time',mark.title);
+  date.dateTime=downloaded;meta.append(date);
+ }
 }
 function applyModFileReceipt(sheet,{uid,fileId,downloaded},site=false){
  if(sheet?.c.mod.uid!==uid||!sheet.files||!site&&!downloaded)return;
@@ -498,7 +514,7 @@ function applyModFileReceipt(sheet,{uid,fileId,downloaded},site=false){
  if(!row)return;
  if(site)row.siteDownloaded=downloaded;else row.downloaded=downloaded;
  const info=[...sheet.pane.querySelectorAll('.mod-file')].find(x=>x.dataset.fileId===String(fileId))?.querySelector('.mod-file-info');
- if(info){const mark=fileReceiptMark(displayedFileDownload(row));info.querySelector('.mod-file-downloaded')?.remove();if(mark)info.append(mark);}
+ if(info)renderFileReceipt(info,row);
 }
 function renderModPane(){
  const d=modSheet;if(!d)return;
@@ -539,9 +555,9 @@ function renderModPane(){
    const section=el('details','mod-file-section');section.open=cat!=='OLD_VERSION';section.append(el('summary','',title+' · '+rows.length));
    for(const f of rows){
     const row=el('div','mod-file'),info=el('div','mod-file-info');
-    info.append(el('b','',f.name),el('small','',[f.version?'v'+f.version:'',f.date?formatDate(f.date):'',displayBytes(f.bytes)].filter(Boolean).join(' · ')));
+    info.append(el('b','',f.name),el('small',''));info.querySelector('small').append(el('span','',[f.version?'v'+f.version:'',f.date?formatDate(f.date):'',displayBytes(f.bytes)].filter(Boolean).join(' · ')));
     row.dataset.fileId=String(f.id);
-    const mark=fileReceiptMark(displayedFileDownload(f));if(mark)info.append(mark);
+    renderFileReceipt(info,f);
     const action=btn(t("↓ Скачать"),'secondary',()=>DeckDependencies.prompt(m.uid,f.id));
     action.setAttribute('aria-label',t("Скачать ")+f.name);row.append(info,action);section.append(row);
    }pane.append(section);
@@ -786,7 +802,14 @@ window.qaCatalog=async()=>{
    renderModPane();
    const marks=[...document.querySelectorAll('.mod-file-downloaded')];
    result.fileCloudIsExact=marks.length===1&&marks[0].closest('.mod-file')?.querySelector('b')?.textContent===fileModel[0].name&&!!marks[0].title;
+   result.fileCloudIsInline=marks.length===1&&marks[0].parentElement?.tagName==='B'&&!!marks[0].querySelector('svg')&&
+    getComputedStyle(marks[0]).display==='inline-flex'&&getComputedStyle(marks[0]).backgroundColor==='rgba(0, 0, 0, 0)';
+   const visibleReceipt=marks[0]?.closest('.mod-file')?.querySelector('time.mod-file-receipt-time');
+   result.fileDownloadTimeVisible=visibleReceipt?.dateTime==='2026-01-03T08:30:00Z'&&visibleReceipt.textContent.includes(formatDate(fileModel[0].downloaded||'2026-01-03T08:30:00Z'))&&visibleReceipt.getBoundingClientRect().width>0;
    const panel=modSheet.pane, section=panel.querySelector('.mod-file-section');
+   applyModFileReceipt(modSheet,{uid:modSheet.c.mod.uid,fileId:fileModel[0].id,downloaded:'2026-01-04'},true);
+   result.fileDownloadDayNotInvented=panel.querySelector('.mod-file-receipt-time')?.dateTime==='2026-01-04'&&
+    panel.querySelector('.mod-file-receipt-time')?.textContent.endsWith(formatDate('2026-01-04'));
    applyModFileReceipt(modSheet,{uid:modSheet.c.mod.uid,fileId:fileModel[1].id,downloaded:'2026-01-03T08:31:00Z'});
    result.fileCloudUpdatesInPlace=panel.querySelector('.mod-file-section')===section&&Array.from(panel.querySelectorAll('.mod-file-downloaded')).some(x=>x.closest('.mod-file').dataset.fileId===String(fileModel[1].id));
    modSheet.files=original;renderModPane();
