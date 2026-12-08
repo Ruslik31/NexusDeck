@@ -1,9 +1,10 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$PublishDirectory,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$CompilerPath,
-    [switch]$QaBuild
+    [switch]$QaBuild,
+    [switch]$Portable
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,7 +27,8 @@ if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
     throw "Unsupported product version: $version"
 }
 
-if (!$CompilerPath) {
+if ($Portable -and $QaBuild) { throw "Portable and QaBuild cannot be combined." }
+if (!$Portable -and !$CompilerPath) {
     $inPath = Get-Command ISCC.exe -ErrorAction SilentlyContinue
     $CompilerPath = @(
         $(if ($inPath) { $inPath.Source }),
@@ -35,8 +37,8 @@ if (!$CompilerPath) {
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
     ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
 }
-if (!$CompilerPath) { throw 'Inno Setup ISCC.exe not found. Pass its path as -CompilerPath.' }
-$compiler = (Resolve-Path -LiteralPath $CompilerPath).ProviderPath
+if (!$Portable -and !$CompilerPath) { throw 'Inno Setup ISCC.exe not found. Pass its path as -CompilerPath.' }
+$compiler = if (!$Portable) { (Resolve-Path -LiteralPath $CompilerPath).ProviderPath }
 
 $project = Split-Path -Parent $PSScriptRoot
 $resolveNew = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
@@ -98,6 +100,20 @@ try {
     $license = Join-Path $project 'LICENSE'
     if (Test-Path -LiteralPath $license -PathType Leaf) {
         Copy-Item -LiteralPath $license -Destination (Join-Path $stage 'LICENSE') -Force
+    }
+
+    if ($Portable) {
+        $base = "NexusDeck-$version-win-x64-Portable.zip"
+        $zip = Join-Path $out $base
+        if (Test-Path -LiteralPath $zip) { throw "Archive already exists: $zip" }
+        [IO.File]::WriteAllText((Join-Path $stage 'NexusDeck.portable'), "Nexus Deck portable")
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::CreateFromDirectory($stage,$zip,[IO.Compression.CompressionLevel]::Optimal,$false)
+        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+        [IO.File]::WriteAllText("$zip.sha256", "$hash  $base" + [Environment]::NewLine,
+            [Text.UTF8Encoding]::new($false))
+        Get-Item -LiteralPath $zip
+        return
     }
 
     $args = @("/DPublishDir=$stage", "/DDeckVersion=$version", "/O$out", "/F$base")

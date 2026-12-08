@@ -9,10 +9,12 @@ internal sealed class DeckInstance : IDisposable
  DeckInstance(Mutex owner,EventWaitHandle activation,Mutex? installerMarker)
  {this.owner=owner;this.activation=activation;this.installerMarker=installerMarker;}
 
- internal static DeckInstance? Start(string? qaScope=null)
+ internal static DeckInstance? Start(string? qaScope=null,string? portableApplication=null)
  {
   using var identity=qaScope is null?WindowsIdentity.GetCurrent():null;
   var sid=qaScope??identity?.User?.Value??Environment.UserName;
+  if(portableApplication is not null)
+   sid+=".Portable."+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(portableApplication).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())));
   var wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\NexusDeck.Activate."+sid);
   Mutex? gate=null;
   try
@@ -20,7 +22,7 @@ internal sealed class DeckInstance : IDisposable
    gate=new Mutex(false,@"Global\NexusDeck.Profile."+sid,out bool first);
    if(first)
    {
-    if(qaScope is not null)return new(gate,wake,null);
+    if(qaScope is not null||portableApplication is not null)return new(gate,wake,null);
     var marker=new Mutex(false,InstallerMutex,out var idle);
     if(idle)return new(gate,wake,marker);
     // Older builds hold the install marker without the new profile lock.

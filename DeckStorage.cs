@@ -18,6 +18,15 @@ sealed class DeckStorage(string machine, string roaming, string settingsDirector
  internal string Data(string name)=>Path.Combine(roaming,name);
  internal bool IsSetting(string name)=>settingsFiles.Contains(name,StringComparer.Ordinal);
  internal IReadOnlyDictionary<string,string?> Web=>settings.Web;
+ internal const string PortableMarker="NexusDeck.portable";
+ static string? PortableRoot(string application)=>File.Exists(Path.Combine(application,PortableMarker))?Path.Combine(application,"portable-data"):null;
+ internal static string? PortableDownloads(string application)=>PortableRoot(application) is string root?Path.Combine(root,"downloads"):null;
+ internal static DeckStorage ForApplication(string application,string local,string roaming)
+ {
+  var portable=PortableRoot(application);
+  return portable is null?new(local,roaming,application)
+   :new(Path.Combine(portable,"profile"),Path.Combine(portable,"data"),portable);
+ }
  internal static DeckStorage CreateDefault(bool qa)
  {
   var local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NexusDeck");
@@ -27,7 +36,7 @@ sealed class DeckStorage(string machine, string roaming, string settingsDirector
    var temp=Path.Combine(Path.GetTempPath(),"NexusDeck-QA",Environment.ProcessId+"-"+Guid.NewGuid().ToString("N"));
    return new(Path.Combine(temp,"local"),Path.Combine(temp,"roaming"),Path.Combine(temp,"app"));
   }
-  return new(local,roaming,AppContext.BaseDirectory);
+  return ForApplication(AppContext.BaseDirectory,local,roaming);
  }
  internal void Initialize()
  {

@@ -440,7 +440,7 @@ function showCatalogDetails(c,tab='desc',files=null){
  quick.title=t("Скачать последний основной файл в фоне");
  footer.append(btn(t("Страница Nexus ↗"),'secondary',()=>send('open',c.mod.uid,nexusReaderTabs[modSheet?.tab]?.[0]||(modSheet?.tab==='images'?'images':modSheet?.tab==='files'?'files':''))),status,quick);
  sheet.append(head,tabs,pane,footer,...modResizeHandles());
- modSheet={c,authorMeta,tab:'',detail:null,files,filesPending:false,filesError:false,filesId:'',latestId:'',tabs,pane,quick,status,head};
+ modSheet={c,authorMeta,tab:'',detail:null,files,filesPending:false,filesError:false,filesId:'',websiteFilesId:'',latestId:'',tabs,pane,quick,status,head};
  modal([sheet]);updateModCover(modSheet);switchModTab(tab);
  catSend('catalogDetails',{value:c.mod.uid,tab:String(++detailRequest)});
 }
@@ -462,6 +462,7 @@ function switchModTab(tab){
  }
  d.pane.setAttribute('aria-labelledby','mod-tab-'+tab);d.pane.scrollTop=0;renderModPane();
  if((tab==='files'||tab==='logs')&&!d.files&&!d.filesError&&!d.filesPending)requestModFiles();
+ if(tab==='files'&&d.files?.files?.length)d.websiteFilesId=requestFileBadges(d.c.mod.uid,'catalog');
 }
 function requestModFiles(){
  const d=modSheet;if(!d||d.filesPending)return;
@@ -491,13 +492,13 @@ function fileReceiptMark(downloaded){
  mark.title=label;mark.setAttribute('role','img');mark.setAttribute('aria-label',label);
  return mark;
 }
-function applyModFileReceipt(sheet,{uid,fileId,downloaded}){
- if(sheet?.c.mod.uid!==uid||!sheet.files||!downloaded)return;
+function applyModFileReceipt(sheet,{uid,fileId,downloaded},site=false){
+ if(sheet?.c.mod.uid!==uid||!sheet.files||!site&&!downloaded)return;
  const row=sheet.files.files.find(f=>f.id===fileId);
  if(!row)return;
- row.downloaded=downloaded;
+ if(site)row.siteDownloaded=downloaded;else row.downloaded=downloaded;
  const info=[...sheet.pane.querySelectorAll('.mod-file')].find(x=>x.dataset.fileId===String(fileId))?.querySelector('.mod-file-info');
- if(info){const mark=fileReceiptMark(downloaded);info.querySelector('.mod-file-downloaded')?.remove();info.append(mark);}
+ if(info){const mark=fileReceiptMark(displayedFileDownload(row));info.querySelector('.mod-file-downloaded')?.remove();if(mark)info.append(mark);}
 }
 function renderModPane(){
  const d=modSheet;if(!d)return;
@@ -540,7 +541,7 @@ function renderModPane(){
     const row=el('div','mod-file'),info=el('div','mod-file-info');
     info.append(el('b','',f.name),el('small','',[f.version?'v'+f.version:'',f.date?formatDate(f.date):'',displayBytes(f.bytes)].filter(Boolean).join(' · ')));
     row.dataset.fileId=String(f.id);
-    const mark=fileReceiptMark(f.downloaded);if(mark)info.append(mark);
+    const mark=fileReceiptMark(displayedFileDownload(f));if(mark)info.append(mark);
     const action=btn(t("↓ Скачать"),'secondary',()=>DeckDependencies.prompt(m.uid,f.id));
     action.setAttribute('aria-label',t("Скачать ")+f.name);row.append(info,action);section.append(row);
    }pane.append(section);
@@ -631,7 +632,10 @@ window.chrome?.webview?.addEventListener('message',e=>{
  }
  if(d.type==='catalogFiles'&&sheet?.filesId===d.id&&sheet.c.mod.uid===d.uid){
   sheet.filesPending=false;sheet.filesError=!!d.error;sheet.files=d.data||null;
-  if($('dialog').querySelector('.mod-sheet')&&['files','logs'].includes(sheet.tab))renderModPane();
+  if($('dialog').querySelector('.mod-sheet')&&['files','logs'].includes(sheet.tab)){
+   renderModPane();
+   if(sheet.tab==='files'&&sheet.files?.files?.length)sheet.websiteFilesId=requestFileBadges(sheet.c.mod.uid,'catalog');
+  }
  }
  if(d.type==='latestDone')acceptCatalogQuick(d);
  if(d.type==='latestDone'&&sheet?.latestId===d.id&&sheet.c.mod.uid===d.uid&&sheet.quick.isConnected&&$('dialog').open){
@@ -652,6 +656,13 @@ window.chrome?.webview?.addEventListener('message',e=>{
   if(sheet&&d.rows?.[sheet.c.mod.uid])sheet.head.querySelector('.mod-status')?.replaceWith(catalogBadge(sheet.c));
  }
  if(d.type==='downloadReceipt')applyModFileReceipt(sheet,d);
+ if(d.type==='siteFileMarks'&&d.scope==='catalog'&&sheet?.c.mod.uid===d.uid&&sheet.websiteFilesId===d.id&&$('dialog').querySelector('.mod-sheet'))
+  for(const row of d.rows||[])applyModFileReceipt(sheet,{uid:d.uid,...row},true);
+ if(d.type==='siteFileMarksReset'&&sheet){
+  sheet.websiteFilesId='';
+  for(const f of sheet.files?.files||[])if(f.siteDownloaded)
+   applyModFileReceipt(sheet,{uid:sheet.c.mod.uid,fileId:f.id,downloaded:''},true);
+ }
  if(d.type==='refreshVisible')refreshVisibleLists(!!d.afterDownload);
  if(d.type==='state')DeckTranslation.setAppLanguage(d.appLanguage);
  if(d.type==='state'&&view==='catalog'){

@@ -37,6 +37,7 @@ sealed partial class Deck {
  static bool CdnAllowed(Uri u) => u.Scheme=="https"&&u.IsDefaultPort&&u.UserInfo.Length==0&&
   (u.Host.EndsWith(".nexusmods.com",StringComparison.OrdinalIgnoreCase)||u.Host.EndsWith(".nexus-cdn.com",StringComparison.OrdinalIgnoreCase));
  static string TargetFolder(){
+  if(DeckStorage.PortableDownloads(AppContext.BaseDirectory) is string portable)return portable;
   const string path=@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders";
   using var folder=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(path);
   var raw=folder?.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string;

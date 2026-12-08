@@ -37,3 +37,14 @@ removing the installed files; Setup never force-closes the program.
 The test installer uses a distinct application identity, temporary directory,
 registry entries and shortcuts. The test verifies its startup, reinstallation,
 uninstallation and retention of settings. Never publish the QA installer.
+
+## Portable package
+
+Use the same self-contained publish output. The portable ZIP needs WebView2 but
+doesn't need an installer or a separate .NET Desktop Runtime. It stores its data,
+profile, settings and downloads under portable-data next to NexusDeck.exe.
+
+~~~powershell
+.installerBuild-Installer.ps1 -PublishDirectory release/app -OutputDirectory release/setup -Portable
+.installerTest-Portable.ps1 -Archive release/setup/NexusDeck-1.6.1-win-x64-Portable.zip
+~~~

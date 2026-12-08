@@ -202,7 +202,17 @@ window.qa=()=>{
  settings();tests.key=$('dialog').querySelector('input').type==='password';$('dialog').close();
  paint();return tests;
 };
-let fileView=null;
+let fileView=null,websiteBadgeRequest=0;
+function displayedFileDownload(file){
+ const local=file.downloaded||'',site=file.siteDownloaded||'';
+ // Website only exposes a calendar day. Keep a precise local timestamp on the same day.
+ return site.slice(0,10)>local.slice(0,10)?site:local||site;
+}
+function requestFileBadges(uid,scope){
+ const id=String(++websiteBadgeRequest);
+ window.chrome?.webview?.postMessage({action:'siteFileMarks',value:uid,tab:id,scope});
+ return id;
+}
 const categories=[['MAIN',t("Основные файлы")],['UPDATE',t("Патчи и обновления")],['OPTIONAL',t("Дополнительные")],['MISCELLANEOUS',t("Прочие")],['OLD_VERSION',t("Старые версии")]];
 function showFiles(mod){
  fileView={uid:mod.uid,mod};
@@ -223,7 +233,7 @@ function renderFilePicker(model){
   const files=model.files.filter(f=>f.category===category);if(!files.length)continue;
   const group=document.createElement('optgroup');group.label=title;group.dataset.fileCategory=category;
   for(const f of files){const text=[f.name,f.version?'v'+f.version:'',displayBytes(f.bytes)].filter(Boolean).join(' · ');
-    group.append(new Option((f.downloaded?"☁✓ ":"")+text,String(f.id),false,f.id===model.defaultId));}
+    group.append(new Option((displayedFileDownload(f)?"☁✓ ":"")+text,String(f.id),false,f.id===model.defaultId));}
   list.append(group);
  }
  list.value=String(model.defaultId);
@@ -234,14 +244,18 @@ function renderFilePicker(model){
  browser.value=model.preferFirefox&&model.hasFirefox?'firefox':'default';
  browser.onchange=()=>send('chooseBrowser',browser.value);
  const drawMeta=()=>{const f=model.files.find(f=>String(f.id)===list.value);meta.textContent=f?
-  [f.id===model.defaultId&&f.category==='MAIN'?t("Последний основной файл"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes),f.downloaded?t("Скачан: ")+formatDate(f.downloaded):''].filter(Boolean).join(' · '):'';};
+  [f.id===model.defaultId&&f.category==='MAIN'?t("Последний основной файл"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes),displayedFileDownload(f)?t("Скачан: ")+formatDate(displayedFileDownload(f)): ''].filter(Boolean).join(' · '):'';};
  list.onchange=drawMeta;drawMeta();
- fileView.noteReceipt=(id,date)=>{
+ fileView.noteReceipt=(id,date,site=false)=>{
   const f=model.files.find(file=>file.id===id),option=[...list.options].find(x=>Number(x.value)===id);
   if(!f||!option||!list.isConnected)return;
-  f.downloaded=date;
-  if(!option.text.startsWith('☁✓ '))option.text='☁✓ '+option.text;
+  if(site)f.siteDownloaded=date;else f.downloaded=date;
+  option.text=(displayedFileDownload(f)?'☁✓ ':'')+option.text.replace(/^☁✓ /,'');
   drawMeta();
+ };
+ fileView.clearSiteMarks=()=>{
+  for(const f of model.files.filter(f=>f.siteDownloaded))fileView.noteReceipt(f.id,'',true);
+  fileView.websiteId='';
  };
  const download=btn(t("Скачать в фоне"),'primary',()=>{
   if (!list.value)return;
@@ -251,6 +265,7 @@ function renderFilePicker(model){
  download.id='download-selected';
  rows.append(download,site,btn(t("Вставить NXM"),'secondary',()=>authLink({uid:model.uid,fileId:Number(list.value),message:t("Если Nexus уже выдал ссылку на выбранный файл, можно использовать её.")})));
  modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',model.title),desc,choose,meta,rows]);
+ if(!window.qaFileMode)fileView.websiteId=requestFileBadges(model.uid,'library');
  if(window.qaFileMode){
   const old=list.querySelector('optgroup[data-file-category="OLD_VERSION"] option');const chosen=list.selectedOptions[0];
   window.qaFileModel={latest:chosen?.parentElement.dataset.fileCategory==='MAIN',defaultMatches:chosen?.value===String(model.defaultId),latestByDate:model.files.filter(f=>f.category==='MAIN').every(f=>f.date<=(model.files.find(f=>f.id===model.defaultId)?.date||0)),hasChoice:list.options.length>1,oldVisible:!!old};
@@ -268,6 +283,9 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data.type==='files')renderFilePicker(e.data.data);
  if(e.data.type==='downloadReceipt'&&fileView?.uid===e.data.uid&&$('dialog').open)
   fileView.noteReceipt?.(e.data.fileId,e.data.downloaded);
+ if(e.data.type==='siteFileMarks'&&e.data.scope==='library'&&fileView?.uid===e.data.uid&&fileView.websiteId===e.data.id&&$('dialog').open)
+  for(const row of e.data.rows||[])fileView.noteReceipt?.(row.fileId,row.downloaded,true);
+ if(e.data.type==='siteFileMarksReset')fileView?.clearSiteMarks?.();
  if(e.data.type==='filesError'){
   if(window.qaFileMode)window.fileQaResult={error:e.data.message};
   if(fileView?.uid!==e.data.uid||!$('dialog').open)return;

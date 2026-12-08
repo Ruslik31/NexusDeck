@@ -12,7 +12,7 @@ internal static class Program {
  [STAThread] static void Main(string[] args) {
   if(DeckInstance.RunProbe(args))return;
   bool testing=args.Any(x=>x.StartsWith("--qa",StringComparison.Ordinal)||x.StartsWith("--verify-",StringComparison.Ordinal));
-  using var instance=testing?null:DeckInstance.Start();
+  using var instance=testing?null:DeckInstance.Start(portableApplication:DeckStorage.PortableDownloads(AppContext.BaseDirectory) is null?null:AppContext.BaseDirectory);
   if(!testing&&instance is null)return;
   ApplicationConfiguration.Initialize();
   using var deck=new Deck(args);
@@ -106,6 +106,7 @@ sealed partial class Deck : Form {
     case "resolveDeckLink": await ResolveDeckLink(p);break;
     case "loadNexusSection": await LoadNexusSection(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
+    case "siteFileMarks": if(!qa)await SendWebsiteFileMarks(value,S(p,"tab"),S(p,"scope"));break;
     case "downloadLatest": await DownloadLatestCatalog(value,S(p,"tab"));break;
     case "openDescriptionLink":
      if(value.Length<=2100&&Uri.TryCreate(value,UriKind.Absolute,out var link)&&link.Scheme is "https" or "http"&&link.HostNameType==UriHostNameType.Dns&&link.Host.Contains('.')&&!link.Host.EndsWith(".local",StringComparison.OrdinalIgnoreCase)&&link.UserInfo.Length==0)Open(link.AbsoluteUri);
@@ -138,7 +139,7 @@ sealed partial class Deck : Form {
      break;
     case "chooseBrowser": preferFirefox=value!="default";if(!qa)Save("prefer-firefox.json",preferFirefox);break;
     case "export": Export();break;
-    case "disconnect": if(!busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Удалить локальный ключ, историю и сеанс Nexus Mods?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}break;
+    case "disconnect": if(!busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Удалить локальный ключ, историю и сеанс Nexus Mods?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){websiteFileReadSuspended=true;try{ClearWebsiteFileMarks();session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}finally{websiteFileReadSuspended=false;}}break;
     }
    }catch(Exception ex){Notice(ex is HttpRequestException?L("Nexus Mods сейчас не отвечает. Попробуй позже."):ex.Message);}
   };
@@ -297,7 +298,7 @@ sealed partial class Deck : Form {
    var data=await Request("https://api.nexusmods.com/v1/users/validate.json",value);
    var name=S(data,"name");if(name=="")throw new InvalidOperationException(L("Nexus не вернул имя аккаунта. Ключ не сохранён."));
    if(user.Length>0&&!string.Equals(user,name,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException(L("Это другой аккаунт. Сначала отключи прежний аккаунт в настройках."));
-   DeckStorage.AtomicWrite(FileAt("key.dat"),Secrets.Protect(value));viewerMarks.Clear();ResetTrackedMods();key=value;user=name;Save("user.json",user);ResetSyncState();Send(new{type="catalogAuthChanged"});demo=false;
+   DeckStorage.AtomicWrite(FileAt("key.dat"),Secrets.Protect(value));ClearWebsiteFileMarks();viewerMarks.Clear();ResetTrackedMods();key=value;user=name;Save("user.json",user);ResetSyncState();Send(new{type="catalogAuthChanged"});demo=false;
    Notice(L("API подключён: {0}",user));
   }finally{busy=false;State();}
   await RunAutoSync(force:true);
@@ -367,6 +368,7 @@ sealed partial class Deck : Form {
  }
  async Task History(){
   if(session!=null){session.Activate();return;}
+  ClearWebsiteFileMarks();
   bool loginTest=args.Contains("--qa-login");
   WebView2 site=new(){Dock=DockStyle.Fill};
   var win=new Form{Text=L("Nexus Deck · вход и история Nexus Mods"),StartPosition=FormStartPosition.CenterParent,Size=new(1180,800),MinimumSize=new(740,520),BackColor=BackColor,ForeColor=Color.White};session=win;win.HandleCreated+=(_,_)=>ApplyDarkCaption(win);

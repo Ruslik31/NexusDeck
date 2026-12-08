@@ -84,6 +84,14 @@ sealed partial class Deck
    checks["noResurrectionAfterDisconnect"]=!File.Exists(store.Data("key.dat"))&&!File.Exists(store.Data("mods.json"));
    checks["explicitHistoryClearSurvives"]=reopened.ReadHistory()=="[]";
    checks["explicitResetSurvives"]=reopened.Read("interface-locale.json","invalid")==""&&reopened.Web.ContainsKey("nexusDeck.translation.target")&&reopened.Web["nexusDeck.translation.target"]==null;
+   var portable=Path.Combine(temp,"portable");
+   Put(Path.Combine(portable,"NexusDeck.portable"),"");
+   var portableStore=DeckStorage.ForApplication(portable,local,roaming);
+   portableStore.Initialize();
+   portableStore.Save("mods.json",new[]{2});
+   checks["portableStoresDataBesideExe"]=portableStore.Data("mods.json")==Path.Combine(portable,"portable-data","data","mods.json")&&File.ReadAllText(portableStore.Data("mods.json"))=="[2]";
+   checks["portableProfileAndDownloadsAreIsolated"]=portableStore.Profile("nexus-session")==Path.Combine(portable,"portable-data","profile","nexus-session")&&DeckStorage.PortableDownloads(portable)==Path.Combine(portable,"portable-data","downloads");
+   checks["portableDoesNotTouchInstalledData"]=!File.Exists(store.Data("mods.json"))&&DeckStorage.PortableDownloads(app)==null;
    var blocked=Path.Combine(temp,"not-a-directory");
    File.WriteAllText(blocked,"occupied");
    var readOnly=new DeckStorage(Path.Combine(temp,"local-2"),Path.Combine(temp,"roaming-2"),blocked);

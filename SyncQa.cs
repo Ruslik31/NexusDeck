@@ -32,21 +32,38 @@ sealed partial class Deck{
   checks["downloadBadgeExactArchives"]=marked.files.Select(x=>x.downloaded).SequenceEqual(new string?[]{null,markWhen,markWhen});
   catalogReceipts.Remove(known.uid);
   async Task<JsonElement> Js(string js)=>JsonSerializer.Deserialize<JsonElement>(await main.CoreWebView2.ExecuteScriptAsync(js));
+  var websiteFixture=await Js("""
+    (()=>{const box=document.createElement('section');box.className='tabcontent-mod-page';
+     box.innerHTML='<dl><dt data-id="41"><div><i title="You downloaded this mod file on 07 Dec 2026"></i></div></dt><dt data-id="42"><div><i title="Uploaded 07 Dec 2026"></i></div></dt><dt data-id="43"><div><i title="You downloaded this mod file on 01 Dec 2026"></i></div></dt><dt data-id="44"><span title="You downloaded this mod file on 05 Dec 2026"></span></dt><dt data-id="45"><div><i title="You downloaded this mod file on 31 Feb 2026"></i></div></dt></dl>';
+     document.body.append(box);try{return (FILE_BADGE_SCRIPT)([41,42,44,45]);}finally{box.remove();}
+    })()
+   """.Replace("FILE_BADGE_SCRIPT",FileBadgeScript,StringComparison.Ordinal));
+  var websiteBadges=ParseWebsiteFileMarks(websiteFixture,[41,42,44,45]);
+  checks["onlyTrustedExactPositiveWebsiteFileId"]=websiteBadges.SequenceEqual([new(41,"2026-12-07")]);
+  checks["exactWebsiteFilesRouteOnly"]=IsExactFilesPage("https://www.nexusmods.com/skyrimspecialedition/mods/101?tab=files",known)
+   && !IsExactFilesPage("https://www.nexusmods.com/skyrimspecialedition/mods/102?tab=files",known)
+   && !IsExactFilesPage("https://www.nexusmods.com/skyrimspecialedition/mods/101?tab=files&extra=1",known)
+   && !IsExactFilesPage("https://www.nexusmods.com.example/skyrimspecialedition/mods/101?tab=files",known);
   static void Add(Dictionary<string,bool> output, JsonElement values){
    foreach(var row in values.EnumerateObject())output[row.Name]=row.Value.ValueKind==JsonValueKind.True;
   }
   Add(checks,await Js("""
     (()=>{const mod={uid:'777777',name:'QA badges'};
      showFiles(mod);
-     renderFilePicker({uid:mod.uid,title:mod.name,defaultId:11,preferFirefox:false,hasFirefox:false,files:[
+     const modFilesQa=[
       {id:11,name:'Latest',version:'2.0',category:'MAIN',date:0,bytes:0},
-      {id:10,name:'Earlier',version:'1.0',category:'OLD_VERSION',date:0,bytes:0,downloaded:'2026-01-01T01:00Z'}]});
+      {id:10,name:'Earlier',version:'1.0',category:'OLD_VERSION',date:0,bytes:0,downloaded:'2026-01-01T01:00Z'}];
+     renderFilePicker({uid:mod.uid,title:mod.name,defaultId:11,preferFirefox:false,hasFirefox:false,files:modFilesQa});
      const list=document.querySelector('.file-select'), old=[...list.options].find(x=>x.value==='10'), fresh=list.selectedOptions[0];
      const initial=old.text.startsWith('☁✓ ')&&!fresh.text.startsWith('☁✓ ');
      fileView.noteReceipt(11,'2026-01-02T01:00Z');
      const updated=fresh.text.startsWith('☁✓ ')&&old.text.startsWith('☁✓ ')&&document.querySelector('.file-meta').textContent.includes(t("Скачан: "));
+     fileView.noteReceipt(11,'2026-01-02',true);fileView.noteReceipt(10,'2026-01-04',true);
+     const merged=displayedFileDownload(modFilesQa[0])==='2026-01-02T01:00Z'&&displayedFileDownload(modFilesQa[1])==='2026-01-04';
+     fileView.clearSiteMarks();
+     const restored=displayedFileDownload(modFilesQa[1])==='2026-01-01T01:00Z'&&old.text.startsWith('☁✓ ');
      $('dialog').close();
-     return {visibleFileClouds:initial,receiptUpdatesOpenPicker:updated};
+     return {visibleFileClouds:initial,receiptUpdatesOpenPicker:updated,keepsLocalTimeAndNewestDate:merged,clearsWebsiteBadgesOnly:restored};
     })()
    """));
   Add(checks,await Js("""
