@@ -101,10 +101,19 @@ jobs:
           if (!$parsed.Success) { throw "Expected a three-part version; got '$version'." }
           $major = [int]$parsed.Groups[1].Value
           $minor = [int]$parsed.Groups[2].Value
-          $patch = [int]$parsed.Groups[3].Value + 1
-          if ($patch -ge 10) { $patch = 0; $minor++ }
-          if ($minor -ge 10) { $minor = 0; $major++ }
-          $nextVersion = "$major.$minor.$patch"
+          $patch = [int]$parsed.Groups[3].Value
+          do {
+            $patch++
+            if ($patch -ge 10) { $patch = 0; $minor++ }
+            if ($minor -ge 10) { $minor = 0; $major++ }
+            $nextVersion = "$major.$minor.$patch"
+
+            # A public test release can reserve a version without advancing main.
+            $existingTag = git ls-remote origin "refs/tags/v$nextVersion"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not check whether v$nextVersion is already tagged."
+            }
+          } while ($existingTag)
 
           $path = 'NexusDeck.csproj'
           $content = Get-Content -LiteralPath $path -Raw
