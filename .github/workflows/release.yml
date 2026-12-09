@@ -115,6 +115,9 @@ jobs:
             }
           } while ($existingTag)
 
+          $notes = "release-notes/v$nextVersion.md"
+          & ./release-notes/Test-ReleaseNotes.ps1 -Path $notes
+
           $path = 'NexusDeck.csproj'
           $content = Get-Content -LiteralPath $path -Raw
           $updated = ([regex]'<Version>\d+\.\d+\.\d+</Version>').Replace($content, "<Version>$nextVersion</Version>", 1)
@@ -187,5 +190,5 @@ jobs:
         run: |
           $base = "release/dist/NexusDeck-$env:VERSION-win-x64-Setup"
           $portable = "release/dist/NexusDeck-$env:VERSION-win-x64-Portable.zip"
-          gh release create "v$env:VERSION" "$base.exe#Windows x64 installer (recommended)" "$portable#Windows x64 portable ZIP" "$base.sha256" "$portable.sha256" --title "Nexus Deck $env:VERSION" --generate-notes --verify-tag
+          gh release create "v$env:VERSION" "$base.exe#Windows x64 installer (recommended)" "$portable#Windows x64 portable ZIP" "$base.sha256" "$portable.sha256" --title "Nexus Deck $env:VERSION" --notes-file "release-notes/v$env:VERSION.md" --verify-tag
           if ($LASTEXITCODE -ne 0) { throw 'GitHub could not publish the package. Assets remain available in the workflow artifacts.' }
