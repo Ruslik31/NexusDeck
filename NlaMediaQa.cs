@@ -27,6 +27,28 @@ sealed partial class Deck {
     img?.closest('button')?.click();const ok=!!document.querySelector('.media-viewer img[src*="1795636331-1987366186"]');
     closeGalleryViewer();return ok;})()
    """);
+  await Js("switchModTab('files')");
+  for(int i=0;i<100&&!await Is("!!modSheet?.files");i++)await Task.Delay(130);
+  checks["mainFileDescription"]=await Is("""
+   document.querySelector('.mod-file-section[open] .mod-file-description')?.innerText.includes('VR (1.4.15)')===true
+   """);
+  checks["optionalFileDescriptionKeepsParagraphBreak"]=await Is("""
+   (()=>{const row=[...document.querySelectorAll('.mod-file')].find(x=>x.querySelector('b')?.textContent==='Constellations');
+    const desc=row?.querySelector('.mod-file-description');
+    return !!desc&&desc.innerText.includes('Sorcery skill')&&desc.innerText.includes('Requires NLA 2.2')&&desc.querySelectorAll('br').length>=2
+      &&row.querySelectorAll('.mod-file-actions button').length===2;})()
+   """);
+  checks["emptyFileDescriptionsDoNotRender"]=await Is("fileDescription({})===null&&fileDescription({description:'  '})===null&&fileDescription({description:'<br />'})===null");
+  checks["libraryFileDescriptionChangesWithSelection"]=await Is("""
+   (()=>{const {c,files}=modSheet;if(!files)return false;
+    showFiles(c.mod);renderFilePicker(files);
+    const select=document.querySelector('.file-select'),desc=()=>document.querySelector('.mod-file-description')?.innerText;
+    const main=desc()?.includes('VR (1.4.15)'),optional=files.files.find(f=>f.category==='OPTIONAL');
+    if(!main||!select||!optional)return false;
+    select.value=String(optional.id);select.dispatchEvent(new Event('change'));
+    return desc()?.includes('Requires NLA 2.2')===true;})()
+   """);
+  await Js("showModFromLibrary("+JsonSerializer.Serialize(sample,json)+")");
   await Js("switchModTab('posts')");
   for(int i=0;i<190&&!await Is("document.querySelector('.nd-section')?.dataset.state==='ok'");i++)await Task.Delay(130);
   checks["actualBannerKeepsPatreon"]=await Is("""

@@ -52,6 +52,10 @@ dialog:has(.mod-sheet) .close{background:#262a2e;border-color:#42484c;z-index:2}
 .mod-file-section summary,.mod-log summary{cursor:pointer;color:#efddd0;padding:6px 0;font-weight:650}
 .mod-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #354047}
 .mod-file-info{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.mod-file-info small{color:#bcb6af;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px}
+.cat-text.mod-file-description{border:0;padding:0;margin:3px 0 0;color:#d4cbc6;min-width:0}
+.cat-text.mod-file-description>:first-child{margin-top:0}
+.cat-text.mod-file-description>:last-child{margin-bottom:0}
+.file-picker-description>.mod-file-description{margin:0 0 14px}
 .mod-file-downloaded{display:inline-flex;vertical-align:-.18em;margin-inline-start:.45em;color:#8dc9ae}
 .mod-file-downloaded svg{width:1.15em;height:1.15em}
 .mod-file-receipt-time{color:#a7c7b9;font-size:inherit}

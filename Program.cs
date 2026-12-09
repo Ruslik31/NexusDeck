@@ -527,7 +527,7 @@ sealed partial class Deck : Form {
   core.Navigate(loginTest?LoginUrl:HistoryUrl);
  }
 
- sealed record NexusFile(int id,string name,string version,string category,long date,long bytes,bool primary,List<string>? changes=null,string? downloaded=null);
+ sealed record NexusFile(int id,string name,string version,string category,long date,long bytes,bool primary,List<string>? changes=null,string? downloaded=null,string description="");
  sealed record FilePicker(string uid, string title, int defaultId, List<NexusFile> files, bool preferFirefox, bool hasFirefox);
  readonly Dictionary<string,(DateTime until,FilePicker data)> fileCache=new();
  bool preferFirefox=true;
@@ -565,7 +565,7 @@ sealed partial class Deck : Form {
    return DecorateDownloadedFiles(cache.data with {preferFirefox=preferFirefox,hasFirefox=FirefoxPath()!=null});
   var gameId=await ResolveGameId(mod);
   if(gameId=="")throw new InvalidOperationException(L("Nexus не нашёл игру для этого мода."));
-  const string query="query DeckFiles($modId:ID!,$gameId:ID!){modFiles(modId:$modId,gameId:$gameId){fileId category primary date name version sizeInBytes modUid changelogText}}";
+  const string query="query DeckFiles($modId:ID!,$gameId:ID!){modFiles(modId:$modId,gameId:$gameId){fileId category primary date name version sizeInBytes modUid changelogText description}}";
   var answer=await Request("https://api.nexusmods.com/v2/graphql",key,new {query,variables=new {modId=mod.modId.ToString(),gameId}});
   if(!answer.TryGetProperty("data",out var root)||root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("modFiles",out var nodes)||nodes.ValueKind!=JsonValueKind.Array)
    throw new InvalidOperationException(L("Nexus не вернул файлы этой страницы. Открой вкладку «Файлы на сайте»."));
@@ -585,7 +585,8 @@ sealed partial class Deck : Form {
    if(ulong.TryParse(mod.uid,out _)&&S(n,"modUid")!=mod.uid)continue;
    long.TryParse(S(n,"date"),out long date);long.TryParse(S(n,"sizeInBytes"),out long bytes);
    files.Add(new NexusFile(id,S(n,"name") is {Length:>0} name?name:L("Файл {0}",id),S(n,"version"),category,date,bytes,(S(n,"primary")=="1"||Child(n,"primary").ValueKind==JsonValueKind.True),
-       ArrayOf(Child(n,"changelogText")).Where(x=>x.ValueKind==JsonValueKind.String).Take(20).Select(x=>x.GetString()??"").Where(x=>x.Length>0).Select(x=>x.Length>8000?x[..8000]:x).ToList()));
+       ArrayOf(Child(n,"changelogText")).Where(x=>x.ValueKind==JsonValueKind.String).Take(20).Select(x=>x.GetString()??"").Where(x=>x.Length>0).Select(x=>x.Length>8000?x[..8000]:x).ToList(),
+       description:Child(n,"description").ValueKind==JsonValueKind.String?S(n,"description").Trim():""));
   }
   return files.DistinctBy(x=>x.id).OrderByDescending(x=>x.date).ThenByDescending(x=>x.id).ToList();
  }

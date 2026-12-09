@@ -371,7 +371,7 @@ function acceptCatalogQuick(d){
  if(d.error)notice(d.error);
  else if(!d.choose&&!d.requirements&&!d.qa)notice(t("В очереди: ")+job.c.mod.name+(d.version?' · v'+d.version:''));
  if(job.originSheet?(modSheet!==job.originSheet||modSheet.tab!=='translations'||!$('dialog').open):(view!=='catalog'||$('dialog').open))return;
- if(d.choose)showCatalogDetails(job.c,'files',d.data||null,job.manager);
+ if(d.choose)showCatalogDetails(job.c,'files',d.data||null,job.manager?'manager':'download');
  else if(d.requirements&&d.fileId>0)void DeckDependencies.prompt(d.uid,d.fileId);
 }
 const nexusReaderTabs={activity:['logs',t("Журнал активности")],posts:['posts',t("Обсуждения")],bugs:['bugs',t("Баги")],videos:['videos',t("Видео")],docs:['docs',t("Документация")],articles:['articles',t("Статьи")],forum:['forum',t("Форум")],stats:['stats',t("Статистика")]};
@@ -454,7 +454,7 @@ function updateModCover(d){
  cover.append(photo);photo.src=preferred;
 }
 function showModFromLibrary(m,tab='desc'){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null},tab);}
-function showCatalogDetails(c,tab='desc',files=null,managerFirst=false){
+function showCatalogDetails(c,tab='desc',files=null,preferredDownload=null){
  if(c.mod.modId>0&&typeof recordViewingHistory==='function')recordViewingHistory({...c.mod,image:c.mod.image||c.picture||''},statusOfMod(c),c.gameName);
  fileView=null;
  const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
@@ -468,7 +468,7 @@ function showCatalogDetails(c,tab='desc',files=null,managerFirst=false){
  quick.title=t("Скачать последний основной файл в фоне");
  footer.append(btn(t("Страница Nexus ↗"),'secondary',()=>send('open',c.mod.uid,nexusReaderTabs[modSheet?.tab]?.[0]||(modSheet?.tab==='images'?'images':modSheet?.tab==='files'?'files':''))),status,quick);
  sheet.append(head,tabs,pane,footer,...modResizeHandles());
- modSheet={c,authorMeta,tab:'',detail:null,files,managerFirst,filesPending:false,filesError:false,filesId:'',websiteFilesId:'',latestId:'',tabs,pane,quick,status,head};
+ modSheet={c,authorMeta,tab:'',detail:null,files,preferredDownload,filesPending:false,filesError:false,filesId:'',websiteFilesId:'',latestId:'',tabs,pane,quick,status,head};
  modal([sheet]);updateModCover(modSheet);switchModTab(tab);
  catSend('catalogDetails',{value:c.mod.uid,tab:String(++detailRequest)});
 }
@@ -513,6 +513,14 @@ function descriptionBlock(content,emoticons,collection=false){
  };
  const openVideo=(url,anchor,title)=>{const media=readMedia(url);if(media)showNexusVideo(media,title||t("Видео из описания"),anchor);};
  body.append(NexusDescription.render(content,url=>offerDeckLink(url),{openImage,openVideo,emoticons,collection}));return body;
+}
+function fileDescription(file){
+ const content=file?.description?.trim();
+ if(!content)return null;
+ const body=descriptionBlock(content);
+ if(!body.textContent.trim()&&!body.querySelector('img,button'))return null;
+ body.classList.add('mod-file-description');
+ return body;
 }
 function fileReceiptMark(downloaded){
  if(!downloaded)return null;
@@ -591,10 +599,11 @@ function renderModPane(){
     info.append(el('b','',f.name),el('small',''));info.querySelector('small').append(el('span','',[f.version?'v'+f.version:'',f.date?formatDate(f.date):'',displayBytes(f.bytes)].filter(Boolean).join(' · ')));
     row.dataset.fileId=String(f.id);
     renderFileReceipt(info,f);
-    const action=btn(t("↓ Скачать"),'secondary',()=>DeckDependencies.prompt(m.uid,f.id));
+    const description=fileDescription(f);if(description)info.append(description);
+    const action=btn(t("↓ Скачать"),d.preferredDownload==='download'?'primary':'secondary',()=>DeckDependencies.prompt(m.uid,f.id));
     action.setAttribute('aria-label',t("Скачать ")+f.name);
-    const manager=btn(t("В менеджер модов"),d.managerFirst?'primary':'secondary',()=>startManagerDownload(m.uid,f.id));
-    const actions=el('div','mod-file-actions');actions.append(...(d.managerFirst?[manager,action]:[action,manager]));
+    const manager=btn(t("В менеджер модов"),d.preferredDownload==='manager'?'primary':'secondary',()=>startManagerDownload(m.uid,f.id));
+    const actions=el('div','mod-file-actions');actions.append(...(d.preferredDownload==='manager'?[manager,action]:[action,manager]));
     row.append(info,actions);section.append(row);
    }pane.append(section);
   }
@@ -694,6 +703,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
   sheet.quick.disabled=false;
   sheet.status.textContent=d.error||(d.choose||d.requirements||d.qa?'':d.version?t("Передано в очередь · v")+d.version:t("Передано в очередь"));
   if(d.choose){
+   sheet.preferredDownload='download';
    sheet.files=d.data||null;sheet.filesPending=false;sheet.filesError=false;sheet.filesId='';
    switchModTab('files');
   }
@@ -832,6 +842,7 @@ window.qaCatalog=async()=>{
   result.files=await wait(()=>!!$('dialog').querySelector('.mod-file'));
   const fileModel=modSheet?.files?.files||[];
   result.versionPicker=fileModel.length>1&&!!document.querySelector('.mod-file-section');
+  result.browsedFilesHaveNoPreferredAction=!!modSheet?.pane.querySelector('.mod-file-actions button.secondary')&&!modSheet.pane.querySelector('.mod-file-actions button.primary');
   if(fileModel.length>1){
    const original=modSheet.files;
    modSheet.files={...original,files:fileModel.map((f,i)=>({...f,downloaded:i===0?'2026-01-03T08:30:00Z':null}))};
@@ -865,13 +876,14 @@ window.qaCatalog=async()=>{
   if($('dialog').open)$('dialog').close();
   $('catCards').querySelector('.catalog-quick')?.click();
   result.quickCatalogSelectsLatest=await wait(()=>!!window.qaCatalogQuick&&(window.qaCatalogQuick.choose&&modSheet?.tab==='files'&&$('dialog').open||window.qaCatalogQuick.requirements&&!!document.querySelector('.nd-dep-dialog[open]')));
+  result.quickRegularFirstAndHighlighted=await wait(()=>window.qaCatalogQuick?.choose&&modSheet?.preferredDownload==='download'&&[...modSheet.pane.querySelectorAll('.mod-file-actions')].length>0&&[...modSheet.pane.querySelectorAll('.mod-file-actions')].every(row=>row.firstElementChild.matches('button.primary[aria-label]')&&row.lastElementChild.matches('button.secondary')));
   document.querySelector('.nd-dep-dialog[open] .nd-dep-close')?.click();
   if($('dialog').open)$('dialog').close();
   const downloadPair=$('catCards').querySelector('.catalog-download-pair');
   const managerButton=downloadPair?.querySelector('.catalog-manager-quick');
   result.quickManagerBesideDownload=!!managerButton&&managerButton.previousElementSibling===downloadPair?.firstElementChild&&!!managerButton.getAttribute('aria-label');
   window.qaCatalogQuick=null;managerButton?.click();
-  result.quickManagerIsSeparate=await wait(()=>!!window.qaCatalogQuick&&(window.qaCatalogQuick.manager===true||window.qaCatalogQuick.choose&&modSheet?.tab==='files'&&modSheet?.managerFirst===true&&!!modSheet.pane.querySelector('.mod-file-actions button.primary')));
+  result.quickManagerIsSeparate=await wait(()=>!!window.qaCatalogQuick&&(window.qaCatalogQuick.manager===true||window.qaCatalogQuick.choose&&modSheet?.tab==='files'&&modSheet?.preferredDownload==='manager'&&!!modSheet.pane.querySelector('.mod-file-actions button.primary')));
   result.quickManagerIconPreserved=!!$('catCards').querySelector('.catalog-manager-quick svg');
   $('catListBtn').click();
   result.quickManagerInList=!!$('catCards').querySelector('.dense-mod .catalog-quick-mini + .catalog-manager-quick');

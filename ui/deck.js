@@ -252,7 +252,12 @@ function renderFilePicker(model){
   list.append(group);
  }
  list.value=String(model.defaultId);
- const meta=el('div','file-meta');
+ const meta=el('div','file-meta'), selectedDescription=el('div','file-picker-description');
+ const drawDescription=()=>{
+  const description=fileDescription(model.files.find(f=>String(f.id)===list.value));
+  selectedDescription.replaceChildren(...(description?[description]:[]));
+  selectedDescription.hidden=!description;
+ };
  const browser=el('select','file-browser');browser.setAttribute('aria-label',t("Браузер"));
  browser.append(new Option(t("Браузер по умолчанию"),'default'));
  if(model.hasFirefox)browser.append(new Option('Firefox','firefox'));
@@ -260,7 +265,7 @@ function renderFilePicker(model){
  browser.onchange=()=>send('chooseBrowser',browser.value);
  const drawMeta=()=>{const f=model.files.find(f=>String(f.id)===list.value);meta.textContent=f?
   [f.id===model.defaultId&&f.category==='MAIN'?t("Последний основной файл"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes),displayedFileDownload(f)?t("Скачан: ")+formatDate(displayedFileDownload(f)): ''].filter(Boolean).join(' · '):'';};
- list.onchange=drawMeta;drawMeta();
+ list.onchange=()=>{drawMeta();drawDescription();};drawMeta();drawDescription();
  fileView.noteReceipt=(id,date,site=false)=>{
   const f=model.files.find(file=>file.id===id),option=[...list.options].find(x=>Number(x.value)===id);
   if(!f||!option||!list.isConnected)return;
@@ -280,7 +285,7 @@ function renderFilePicker(model){
  download.id='download-selected';
  const manager=btn(t("В менеджер модов"),'secondary',()=>startManagerDownload(model.uid,list.value));
  rows.append(download,manager,site,btn(t("Вставить NXM"),'secondary',()=>authLink({uid:model.uid,fileId:Number(list.value),message:t("Если Nexus уже выдал ссылку на выбранный файл, можно использовать её.")})));
- modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',model.title),desc,choose,meta,rows]);
+ modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',model.title),desc,choose,meta,selectedDescription,rows]);
  if(!window.qaFileMode)fileView.websiteId=requestFileBadges(model.uid,'library');
  if(window.qaFileMode){
   const old=list.querySelector('optgroup[data-file-category="OLD_VERSION"] option');const chosen=list.selectedOptions[0];
