@@ -62,7 +62,7 @@ sealed partial class Deck {
   string? label=section switch{
    "library"=>L("Библиотека"),"updates"=>L("Обновления"),"stars"=>L("Избранное"),
    "tracked"=>L("Отслеживаемые"),"unknown"=>L("Без данных"),"current"=>L("Без обновлений"),
-   "catalog"=>L("Каталог"),"history"=>L("История просмотров"),_=>null
+   "catalog"=>L("Каталог"),"history"=>L("История просмотров"),"collections"=>L("Коллекции"),_=>null
   };
   if(label is not null){nativeSection=section;Text="Nexus Deck · "+label;}
  }

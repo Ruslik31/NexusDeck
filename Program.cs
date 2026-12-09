@@ -64,7 +64,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value)=>storage.Save(file,value);
  async Task Init() {
   if(storageStartError!=null){storage.Initialize();storageStartError=null;LoadInterfaceLocale();RefreshNativeSectionTitle();}
-  bool qa=args.Contains("--qa-storage-ui")||args.Contains("--qa-localization")||args.Contains("--qa-catalog-filters")||args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-mod-relations")||args.Contains("--qa-collections-ui")||args.Contains("--qa-storage-ui")||args.Contains("--qa-localization")||args.Contains("--qa-catalog-filters")||args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   bool diskStorageEnabled=!qa||args.Contains("--qa-storage-ui");
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
@@ -115,14 +115,21 @@ sealed partial class Deck : Form {
     case "trackedGames": await SendTrackedGames(value);break;
     case "trackedMods": await SendTrackedMods(value,S(p,"tab")=="refresh");break;
     case "catalogCategories": await CatalogCategories(p);break;
+    case "collectionSearch": await SendCollections(p,false);break;
+    case "modCollections": await SendCollections(p,true);break;
+    case "collectionDetails": await SendCollectionDetail(p);break;
+    case "collectionGamesSearch": await SendCollectionGames(p);break;
+    case "collectionManagerOpen": if(!qa)OpenCollectionInVortex(value);break;
     case "catalogDetails": await CatalogDetails(p);break;
+    case "modRelations": await LoadModRelations(p);break;
+    case "modTranslationResolve": await ResolveModTranslation(p);break;
     case "dependencyPlan": await DependencyPlan(p);break;
     case "dependencyFetch": await DependencyFetch(p);break;
     case "resolveDeckLink": await ResolveDeckLink(p);break;
     case "loadNexusSection": await LoadNexusSection(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
     case "siteFileMarks": if(!qa)await SendWebsiteFileMarks(value,S(p,"tab"),S(p,"scope"));break;
-    case "downloadLatest": await DownloadLatestCatalog(value,S(p,"tab"));break;
+    case "downloadLatest": await DownloadLatestCatalog(value,S(p,"tab"),manager:S(p,"mode")=="manager");break;
     case "openDescriptionLink":
      if(value.Length<=2100&&Uri.TryCreate(value,UriKind.Absolute,out var link)&&link.Scheme is "https" or "http"&&link.HostNameType==UriHostNameType.Dns&&link.Host.Contains('.')&&!link.Host.EndsWith(".local",StringComparison.OrdinalIgnoreCase)&&link.UserInfo.Length==0)Open(link.AbsoluteUri);
      break;
@@ -203,6 +210,16 @@ sealed partial class Deck : Form {
     }
     File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog.json"),"{\"timeout\":true}");
    }finally{Close();}
+  };
+  if(args.Contains("--qa-collections-ui"))c.NavigationCompleted+=async (_,e)=>{
+   try{if(e.IsSuccess)await VerifyCollectionsUi();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-collections-ui.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-mod-relations"))c.NavigationCompleted+=async (_,e)=>{
+   try{if(e.IsSuccess)await VerifyModRelations();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-mod-relations.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
   };
   if(args.Contains("--qa-native-sections"))c.NavigationCompleted+=async (_,e)=>
   {

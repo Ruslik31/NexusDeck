@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id);
 let state={entries:[],stars:{},demo:true,user:'',connected:false,busy:false},view='library',game='',shown=48,layout='grid',timer;
 try{layout=DeckDiskStorage.preferences.getItem('deckLayout')==='list'?'list':'grid'}catch{}
 const games={skyrimspecialedition:'Skyrim Special Edition',cyberpunk2077:'Cyberpunk 2077',baldursgate3:"Baldur’s Gate 3",stardewvalley:'Stardew Valley',fallout4:'Fallout 4',enshrouded:'Enshrouded'};
-const titles={tracked:t("Отслеживаемые"),catalog:t("Каталог"),library:t("Библиотека"),updates:t("Обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
-const heading={tracked:t("Отслеживаемые моды"),catalog:t("Каталог Nexus Mods"),library:t("Загрузки"),updates:t("Доступны обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
+const titles={collections:t("Коллекции"),tracked:t("Отслеживаемые"),catalog:t("Каталог"),library:t("Библиотека"),updates:t("Обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
+const heading={collections:t("Коллекции"),tracked:t("Отслеживаемые моды"),catalog:t("Каталог Nexus Mods"),library:t("Загрузки"),updates:t("Доступны обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
 const label=g=>Object.hasOwn(games,g)?games[g]:String(g||'').replace(/[-_]+/g,' ').replace(/(^|\s)\p{L}/gu,x=>x.toLocaleUpperCase());
 const send=(action,value='',tab='')=>window.chrome?.webview?.postMessage({action,value,tab});
 function el(tag,css,txt){const node=document.createElement(tag);if(css)node.className=css;if(txt!==undefined)node.textContent=txt;return node;}
@@ -30,7 +30,7 @@ function formatDate(raw,fallback='—'){
  return Number.isFinite(+date)?(precise?deckDateAndTime:deckDateOnly).format(date):fallback;
 }
 function status(m){return m.changed===true?[t("Есть обновление"),'yes']:m.changed===false?[t("Актуально"),'no']:[t("Не проверено"),''];}
-function selectView(v,reset=false){if(reset&&typeof leaveDeckAuthor==='function'&&authorContext){leaveDeckAuthor(v);return;}view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
+function selectView(v,reset=false){if(reset&&typeof leaveDeckAuthor==='function'&&authorContext){leaveDeckAuthor(v);return;}view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='collections')$('deckCollections').scrollIntoView({block:'start'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
 function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),DeckLocale.language));}
 
@@ -79,7 +79,7 @@ function neatRow(m,c=null){
   const [txt,cls]=status(m);stats.append(el('span','tag '+cls,txt));
   if(m.downloaded)stats.append(el('small','',t("Скачан ")+formatDate(m.downloaded)));
  }
- if(m.modId){const get=btn(t("↓ Файлы"),'secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label',t("Файлы: ")+m.name);actions.append(get);if(c)actions.prepend(makeQuickCatalog(c,true));}
+ if(m.modId){const get=btn(t("↓ Файлы"),'secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label',t("Файлы: ")+m.name);actions.append(get);if(c)actions.prepend(makeCatalogDownloadPair(c,true));}
  const fav=btn(state.stars[m.uid]?'★':'☆','dense-star secondary',()=>send('star',m.uid));
  fav.setAttribute('aria-label',t("Избранное: ")+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  actions.append(fav);row.append(artwork(m),info,detailsLine,stats,actions);return row;
@@ -114,10 +114,11 @@ function syncSettings(){
 function paint(keepPosition=false){
  const restore=keepPosition&&view!=='history'?rememberListPosition(view==='catalog'?$('catCards'):$('cards')):()=>{};
  if(typeof syncCatalogVisibility==='function')syncCatalogVisibility();
+ window.DeckCollections?.sync();
  const rows=state.entries, updates=rows.filter(m=>m.changed===true).length, xgames=view==='history'?viewingHistoryGames().map(([id])=>id):names(view==='catalog'?rows:libraryBaseRows());
  if(view!==lastSection){lastSection=view;document.title='Nexus Deck · '+titles[view];send('setSection',view);}
- $('viewHistory').hidden=view!=='history';$('cards').closest('section').hidden=['catalog','history'].includes(view);$('exports').hidden=['catalog','history'].includes(view);
- for(const n of document.querySelectorAll('.hero,.metrics'))n.hidden=['catalog','tracked','history'].includes(view);
+ $('viewHistory').hidden=view!=='history';$('cards').closest('section').hidden=['catalog','history','collections'].includes(view);$('exports').hidden=['catalog','history','collections'].includes(view);
+ for(const n of document.querySelectorAll('.hero,.metrics'))n.hidden=['catalog','tracked','history','collections'].includes(view);
  $('railTracked').textContent=trackedLibraryState==='ready'?String(trackedLibrary.length):'';
  $('mode').textContent=state.demo?t("ДЕМО · ПРИМЕРЫ"):state.connected?'NEXUS MODS · '+state.user:t("ЛОКАЛЬНАЯ БИБЛИОТЕКА");
  $('account').textContent=state.connected?state.user+'  ▾':t("Подключить Nexus");
@@ -135,7 +136,7 @@ function paint(keepPosition=false){
  if(view!=='history'&&typeof updateGamePickerContext==='function')updateGamePickerContext();
  renderTrackedNotice();
  if(view==='history'){document.body.classList.remove('library-list');renderViewingHistory();}
- else if(view!=='catalog')draw();
+ else if(view!=='catalog'&&view!=='collections')draw();
  restore();
 }
 titles.current=t("Актуальные");heading.current=t("Без обновлений");
@@ -375,7 +376,8 @@ function drawSidebarGames(xgames){
  const visible=xgames.slice(0,14);if(view!=='history')requestSidebarArtwork(visible);
  for(const g of visible){
   const b=btn('','',()=>{
-   if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}
+   if(view==='collections'){window.DeckCollections?.browseForGame(g);return;}
+  if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}
    game=game===g?'':g;shown=48;paint();
   });
   b.title=label(g);b.classList.toggle('selected',g===(view==='catalog'?catGame:game));

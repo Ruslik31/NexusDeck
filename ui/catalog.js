@@ -277,7 +277,7 @@ function cardCatalog(c){
  const body=el('div','body');const title=btn(m.name,'name',()=>showCatalogDetails(c));title.title=m.name;
  body.append(title,appendAuthorBy(el('div','by'),m.author,c.uploader,c.category),el('p','cat-summary',m.summary||t("Краткого описания нет.")));
  const meta=el('div','meta');meta.append(el('span','tag', '↓ '+catNum.format(c.downloads)),el('span','', '★ '+catNum.format(m.endorsements)),el('span','',m.version?'v'+m.version:''));body.append(meta);
- const bar=el('div','cat-actions');bar.append(makeQuickCatalog(c),btn(t("Версии"),'secondary',()=>showCatalogDetails(c,'files')));
+ const bar=el('div','cat-actions');bar.append(makeCatalogDownloadPair(c),btn(t("Версии"),'secondary',()=>showCatalogDetails(c,'files')));
  if(m.updated)body.append(el('small','cat-updated',t("Обновлён ")+formatDate(m.updated)));
  body.append(catalogBadge(c));const chips=catalogTagChips(c.tags,3);if(chips.children.length)body.append(chips);body.append(bar);box.append(artwork(m),fav,body);return box;
 }
@@ -326,30 +326,52 @@ function catalogTagChips(tags,limit=30){
  return row;
 }
 const quickCatalogJobs=new Map();
+function startQuickCatalog(c,button,originSheet=null,manager=false){
+ const m=c.mod;
+ if(quickCatalogJobs.has(m.uid))return;
+ const id=String(++modLatestSerial);
+ quickCatalogJobs.set(m.uid,{id,c,button,originSheet,manager,text:button.textContent});
+ if(originSheet){button.disabled=true;button.textContent='…';}
+ updateCatalogDownloadButtons(m.uid);
+ catSend('downloadLatest',{value:m.uid,tab:id,...(manager?{mode:'manager'}:{})});
+}
 function makeQuickCatalog(c,compact=false){
- const m=c.mod,button=btn(compact?'↓':t("↓ Скачать"),'primary catalog-quick'+(compact?' catalog-quick-mini':''),()=>{
-  if(quickCatalogJobs.has(m.uid))return;
-  const id=String(++modLatestSerial);
-  quickCatalogJobs.set(m.uid,{id,c});button.disabled=true;button.textContent='…';
-  catSend('downloadLatest',{value:m.uid,tab:id});
- });
- button.dataset.quickUid=m.uid;button.disabled=quickCatalogJobs.has(m.uid);if(button.disabled)button.textContent='…';
+ const m=c.mod,button=btn(compact?'↓':t("↓ Скачать"),'primary catalog-quick'+(compact?' catalog-quick-mini':''),()=>startQuickCatalog(c,button));
+ button.dataset.quickUid=m.uid;paintCatalogDownloadButton(button);
  button.title=t("Скачать последний основной файл в фоне");button.setAttribute('aria-label',t("Скачать последнюю версию: ")+m.name);
  return button;
+}
+function makeCatalogDownloadPair(c,compact=false){
+ const pair=el('div','catalog-download-pair'),label=t("В менеджер модов");
+ const manager=btn('','secondary catalog-quick catalog-manager-quick',()=>startQuickCatalog(c,manager,null,true));
+ const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+ path.setAttribute('d','M12 3v10m-4-4 4 4 4-4M7 15l-4 5h18l-4-5M9 17h6');
+ icon.append(path);manager.append(icon);manager.append(el('span','catalog-manager-pending','…'));
+ manager.dataset.quickUid=c.mod.uid;manager.title=label;manager.setAttribute('aria-label',label+': '+c.mod.name);
+ paintCatalogDownloadButton(manager);
+ pair.append(makeQuickCatalog(c,compact),manager);return pair;
+}
+function paintCatalogDownloadButton(button){
+ const job=quickCatalogJobs.get(button.dataset.quickUid),manager=button.classList.contains('catalog-manager-quick');
+ const pending=!!job&&job.manager===manager;
+ button.disabled=!!job;button.setAttribute('aria-busy',String(pending));
+ if(!manager)button.textContent=pending?'…':button.classList.contains('catalog-quick-mini')?'↓':t("↓ Скачать");
+}
+function updateCatalogDownloadButtons(uid){
+ for(const button of document.querySelectorAll('.catalog-quick'))if(button.dataset.quickUid===uid)paintCatalogDownloadButton(button);
 }
 function acceptCatalogQuick(d){
  const job=quickCatalogJobs.get(d.uid);
  if(job?.id!==d.id)return;
  quickCatalogJobs.delete(d.uid);
- for(const button of document.querySelectorAll('.catalog-quick')){
-  if(button.dataset.quickUid!==d.uid)continue;
-  button.disabled=false;button.textContent=button.classList.contains('catalog-quick-mini')?'↓':t("↓ Скачать");
- }
+ if(job.originSheet&&job.button?.isConnected){job.button.disabled=false;job.button.textContent=job.text;}
+ updateCatalogDownloadButtons(d.uid);
  if(d.qa)window.qaCatalogQuick=d;
  if(d.error)notice(d.error);
  else if(!d.choose&&!d.requirements&&!d.qa)notice(t("В очереди: ")+job.c.mod.name+(d.version?' · v'+d.version:''));
- if(view!=='catalog'||$('dialog').open)return;
- if(d.choose)showCatalogDetails(job.c,'files',d.data||null);
+ if(job.originSheet?(modSheet!==job.originSheet||modSheet.tab!=='translations'||!$('dialog').open):(view!=='catalog'||$('dialog').open))return;
+ if(d.choose)showCatalogDetails(job.c,'files',d.data||null,job.manager);
  else if(d.requirements&&d.fileId>0)void DeckDependencies.prompt(d.uid,d.fileId);
 }
 const nexusReaderTabs={activity:['logs',t("Журнал активности")],posts:['posts',t("Обсуждения")],bugs:['bugs',t("Баги")],videos:['videos',t("Видео")],docs:['docs',t("Документация")],articles:['articles',t("Статьи")],forum:['forum',t("Форум")],stats:['stats',t("Статистика")]};
@@ -360,8 +382,14 @@ let galleryViewer=null;
 function closeGalleryViewer(){
  const g=galleryViewer;if(!g)return;
  galleryViewer=null;g.node.remove();
+ if(g.own&&$('dialog').open)$('dialog').close();
 
  if(g.anchor?.isConnected)g.anchor.focus({preventScroll:true});
+}
+function mountMediaViewer(node,anchor){
+ const dialog=$('dialog'),own=!dialog.open;
+ if(own)modal([]);
+ dialog.append(node);galleryViewer={node,anchor,own};
 }
 function showGalleryViewer(images,index,anchor){
  closeGalleryViewer();
@@ -384,11 +412,11 @@ function showGalleryViewer(images,index,anchor){
  });
  node.addEventListener('pointerdown',e=>{if(e.target===node)closeGalleryViewer();});
  actions.append(prev,caption,next,full,exitButton);stage.append(photo);node.append(actions,stage);
- $('dialog').append(node);galleryViewer={node,anchor};show();exitButton.focus();
+ mountMediaViewer(node,anchor);show();exitButton.focus();
 }
 let modSheet=null,modFilesSerial=0,modLatestSerial=0;
 const downloadMarks=new Map();
-const modTabs=[['desc',t("Описание")],['files',t("Загрузки")],['req',t("Требования")],['images',t("Изображения")],['videos',t("Видео")],['logs',t("Версии")],['activity',t("Журнал")],['posts',t("Обсуждения")],['bugs',t("Баги")],['docs',t("Документация")],['articles',t("Статьи")],['forum',t("Форум")],['stats',t("Статистика")]];
+const modTabs=[['desc',t("Описание")],['files',t("Загрузки")],['req',t("Требования")],['translations',t("Переводы")],['dependents',t("Моды, использующие этот мод")],['collections',t("Коллекции с этим модом")],['images',t("Изображения")],['videos',t("Видео")],['logs',t("Версии")],['activity',t("Журнал")],['posts',t("Обсуждения")],['bugs',t("Баги")],['docs',t("Документация")],['articles',t("Статьи")],['forum',t("Форум")],['stats',t("Статистика")]];
 function statusOfMod(c){
  const m=c.mod,mark=downloadMarks.get(m.uid)||c.mark;
  if(mark&&(mark.kind!=='unknown'||!m.downloaded))return mark;
@@ -426,7 +454,7 @@ function updateModCover(d){
  cover.append(photo);photo.src=preferred;
 }
 function showModFromLibrary(m,tab='desc'){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null},tab);}
-function showCatalogDetails(c,tab='desc',files=null){
+function showCatalogDetails(c,tab='desc',files=null,managerFirst=false){
  if(c.mod.modId>0&&typeof recordViewingHistory==='function')recordViewingHistory({...c.mod,image:c.mod.image||c.picture||''},statusOfMod(c),c.gameName);
  fileView=null;
  const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
@@ -440,7 +468,7 @@ function showCatalogDetails(c,tab='desc',files=null){
  quick.title=t("Скачать последний основной файл в фоне");
  footer.append(btn(t("Страница Nexus ↗"),'secondary',()=>send('open',c.mod.uid,nexusReaderTabs[modSheet?.tab]?.[0]||(modSheet?.tab==='images'?'images':modSheet?.tab==='files'?'files':''))),status,quick);
  sheet.append(head,tabs,pane,footer,...modResizeHandles());
- modSheet={c,authorMeta,tab:'',detail:null,files,filesPending:false,filesError:false,filesId:'',websiteFilesId:'',latestId:'',tabs,pane,quick,status,head};
+ modSheet={c,authorMeta,tab:'',detail:null,files,managerFirst,filesPending:false,filesError:false,filesId:'',websiteFilesId:'',latestId:'',tabs,pane,quick,status,head};
  modal([sheet]);updateModCover(modSheet);switchModTab(tab);
  catSend('catalogDetails',{value:c.mod.uid,tab:String(++detailRequest)});
 }
@@ -533,6 +561,10 @@ function renderModPane(){
   if(detail.error){pane.append(el('p','',t("Не удалось загрузить требования.")),website(t("Открыть на Nexus ↗"),'description'));return;}
   if(!detail.requirements?.length){pane.append(el('p','',t("На Nexus не указано обязательных файлов.")));return;}
   DeckDependencies.renderRequirements(pane,detail.requirements);
+ }else if(tab==='translations'||tab==='dependents'){
+  window.DeckModRelations?.renderModPane(d,pane);
+ }else if(tab==='collections'){
+  window.DeckCollections?.renderModPane(d,pane);
  }else if(tab==='files'||tab==='logs'){
   if(!files){
    if(d.filesError)pane.append(el('p','',t("Не удалось получить файлы с Nexus.")),btn(t("Повторить"),'secondary',requestModFiles),website(t("Файлы на Nexus ↗"),'files'));
@@ -560,8 +592,8 @@ function renderModPane(){
     renderFileReceipt(info,f);
     const action=btn(t("↓ Скачать"),'secondary',()=>DeckDependencies.prompt(m.uid,f.id));
     action.setAttribute('aria-label',t("Скачать ")+f.name);
-    const manager=btn(t("В менеджер модов"),'secondary',()=>startManagerDownload(m.uid,f.id));
-    const actions=el('div','mod-file-actions');actions.append(action,manager);
+    const manager=btn(t("В менеджер модов"),d.managerFirst?'primary':'secondary',()=>startManagerDownload(m.uid,f.id));
+    const actions=el('div','mod-file-actions');actions.append(...(d.managerFirst?[manager,action]:[action,manager]));
     row.append(info,actions);section.append(row);
    }pane.append(section);
   }
@@ -792,7 +824,7 @@ window.qaCatalog=async()=>{
   $('catCards').querySelector('.name')?.click();
 
   result.details=await wait(()=>$('dialog').open&&!!$('dialog').querySelector('.cat-text'));
-  result.allTabs=$('dialog').querySelectorAll('[role=tab]').length===13;
+  result.allTabs=$('dialog').querySelectorAll('[role=tab]').length===modTabs.length&&['translations','dependents','collections'].every(k=>!!$('mod-tab-'+k));
   $('mod-tab-req')?.click();
   result.dependencies=await wait(()=>!!$('dialog').querySelector('.nd-dep-requirements .nd-dep-row'));
   $('mod-tab-files')?.click();
@@ -833,6 +865,17 @@ window.qaCatalog=async()=>{
   $('catCards').querySelector('.catalog-quick')?.click();
   result.quickCatalogSelectsLatest=await wait(()=>!!window.qaCatalogQuick&&(window.qaCatalogQuick.choose&&modSheet?.tab==='files'&&$('dialog').open||window.qaCatalogQuick.requirements&&!!document.querySelector('.nd-dep-dialog[open]')));
   document.querySelector('.nd-dep-dialog[open] .nd-dep-close')?.click();
+  if($('dialog').open)$('dialog').close();
+  const downloadPair=$('catCards').querySelector('.catalog-download-pair');
+  const managerButton=downloadPair?.querySelector('.catalog-manager-quick');
+  result.quickManagerBesideDownload=!!managerButton&&managerButton.previousElementSibling===downloadPair?.firstElementChild&&!!managerButton.getAttribute('aria-label');
+  window.qaCatalogQuick=null;managerButton?.click();
+  result.quickManagerIsSeparate=await wait(()=>!!window.qaCatalogQuick&&(window.qaCatalogQuick.manager===true||window.qaCatalogQuick.choose&&modSheet?.tab==='files'&&modSheet?.managerFirst===true&&!!modSheet.pane.querySelector('.mod-file-actions button.primary')));
+  result.quickManagerIconPreserved=!!$('catCards').querySelector('.catalog-manager-quick svg');
+  $('catListBtn').click();
+  result.quickManagerInList=!!$('catCards').querySelector('.dense-mod .catalog-quick-mini + .catalog-manager-quick');
+  $('catGridBtn').click();
+  if($('dialog').open)$('dialog').close();
   const own=catalogBadge({mod:{uid:'badge-test'},mark:{kind:'update',downloaded:'2026-01-03T00:00:00Z'}});
   result.badge=!!own.querySelector('.status-update')&&own.querySelector('time')?.dateTime==='2026-01-03T00:00:00Z';
   result.notDownloaded=!!catalogBadge({mod:{uid:'badge-test2'},mark:{kind:'none'}}).querySelector('.status-none');

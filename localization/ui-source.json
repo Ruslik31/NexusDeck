@@ -3014,5 +3014,275 @@
     "locations": [
       "deck.js:327"
     ]
+  },
+  {
+    "source": "Коллекции",
+    "locations": [
+      "collections.js:167"
+    ]
+  },
+  {
+    "source": "Поиск коллекций",
+    "locations": [
+      "index.html:8"
+    ]
+  },
+  {
+    "source": "По умолчанию",
+    "locations": [
+      "index.html:8"
+    ]
+  },
+  {
+    "source": "Сначала новые",
+    "locations": [
+      "index.html:8"
+    ]
+  },
+  {
+    "source": "По рейтингу",
+    "locations": [
+      "index.html:8"
+    ]
+  },
+  {
+    "source": "Показывать 18+",
+    "locations": [
+      "index.html:8"
+    ]
+  },
+  {
+    "source": "Найти",
+    "locations": [
+      "index.html:8"
+    ]
+  },
+  {
+    "source": "Модов: {0}",
+    "locations": [
+      "collections.js:54",
+      "collections.js:198"
+    ]
+  },
+  {
+    "source": "Рейтинг",
+    "locations": [
+      "collections.js:54"
+    ]
+  },
+  {
+    "source": "Открыть коллекцию",
+    "locations": [
+      "collections.js:62"
+    ]
+  },
+  {
+    "source": "Далее →",
+    "locations": [
+      "collections.js:70"
+    ]
+  },
+  {
+    "source": "Коллекций: {0}",
+    "locations": [
+      "collections.js:78",
+      "collections.js:228"
+    ]
+  },
+  {
+    "source": "Коллекции не найдены.",
+    "locations": [
+      "collections.js:78",
+      "collections.js:217",
+      "collections.js:228"
+    ]
+  },
+  {
+    "source": "Не удалось загрузить коллекции.",
+    "locations": [
+      "collections.js:95",
+      "collections.js:226"
+    ]
+  },
+  {
+    "source": "Не удалось открыть коллекцию.",
+    "locations": [
+      "collections.js:153"
+    ]
+  },
+  {
+    "source": "Открыть в Wabbajack на Nexus ↗",
+    "locations": [
+      "collections.js:163"
+    ]
+  },
+  {
+    "source": "Открыть для Vortex на Nexus ↗",
+    "locations": [
+      "collections.js:163"
+    ]
+  },
+  {
+    "source": "Установить через Vortex",
+    "locations": [
+      "collections.js:164"
+    ]
+  },
+  {
+    "source": "Версия коллекции",
+    "locations": [
+      "collections.js:177"
+    ]
+  },
+  {
+    "source": "Инструкции по установке",
+    "locations": [
+      "collections.js:186"
+    ]
+  },
+  {
+    "source": "Список изменений",
+    "locations": [
+      "collections.js:187"
+    ]
+  },
+  {
+    "source": "Состав коллекции",
+    "locations": [
+      "collections.js:189",
+      "collections.js:192"
+    ]
+  },
+  {
+    "source": "Поиск по названию мода…",
+    "locations": [
+      "collections.js:189"
+    ]
+  },
+  {
+    "source": "Обязательные",
+    "locations": [
+      "collections.js:191"
+    ]
+  },
+  {
+    "source": "Необязательные",
+    "locations": [
+      "collections.js:191"
+    ]
+  },
+  {
+    "source": "Необязательно",
+    "locations": [
+      "collections.js:204",
+      "collections.js:212"
+    ]
+  },
+  {
+    "source": "Обязательно",
+    "locations": [
+      "collections.js:204",
+      "collections.js:212"
+    ]
+  },
+  {
+    "source": "Внешние ресурсы",
+    "locations": [
+      "collections.js:211"
+    ]
+  },
+  {
+    "source": "Переводы",
+    "locations": [
+      "mod-relations.js:43",
+      "catalog.js:400"
+    ]
+  },
+  {
+    "source": "Моды, использующие этот мод",
+    "locations": [
+      "mod-relations.js:43",
+      "catalog.js:400"
+    ]
+  },
+  {
+    "source": "Не удалось загрузить переводы.",
+    "locations": [
+      "mod-relations.js:64"
+    ]
+  },
+  {
+    "source": "Не удалось загрузить связанные моды.",
+    "locations": [
+      "mod-relations.js:64"
+    ]
+  },
+  {
+    "source": "Поиск ограничен первыми 8 000 записями.",
+    "locations": [
+      "mod-relations.js:69"
+    ]
+  },
+  {
+    "source": "Переводы не найдены.",
+    "locations": [
+      "mod-relations.js:73"
+    ]
+  },
+  {
+    "source": "Связанные моды не найдены.",
+    "locations": [
+      "mod-relations.js:73"
+    ]
+  },
+  {
+    "source": "Мод",
+    "locations": [
+      "mod-relations.js:77",
+      "mod-relations.js:77"
+    ]
+  },
+  {
+    "source": "Скачать перевод",
+    "locations": [
+      "mod-relations.js:77",
+      "mod-relations.js:92"
+    ]
+  },
+  {
+    "source": "Заметки",
+    "locations": [
+      "mod-relations.js:77"
+    ]
+  },
+  {
+    "source": "Не удалось открыть этот перевод.",
+    "locations": [
+      "mod-relations.js:124"
+    ]
+  },
+  {
+    "source": "Показано игр: {0}",
+    "locations": [
+      "catalog.js:176"
+    ]
+  },
+  {
+    "source": "Найти моды с тегом «{0}»",
+    "locations": [
+      "catalog.js:324"
+    ]
+  },
+  {
+    "source": "Коллекции с этим модом",
+    "locations": [
+      "catalog.js:400"
+    ]
+  },
+  {
+    "source": "Введи номер страницы от 1 до {0}.",
+    "locations": [
+      "catalog.js:624"
+    ]
   }
 ]

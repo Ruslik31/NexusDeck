@@ -420,28 +420,28 @@
     "Program.cs:541"
   ],
   "Библиотека": [
-    "WindowChrome.cs:62"
+    "WindowChrome.cs:63"
   ],
   "Обновления": [
-    "WindowChrome.cs:62"
+    "WindowChrome.cs:63"
   ],
   "Избранное": [
-    "WindowChrome.cs:62"
+    "WindowChrome.cs:63"
   ],
   "Отслеживаемые": [
-    "WindowChrome.cs:63"
+    "WindowChrome.cs:64"
   ],
   "Без данных": [
-    "WindowChrome.cs:63"
+    "WindowChrome.cs:64"
   ],
   "Без обновлений": [
-    "WindowChrome.cs:63"
+    "WindowChrome.cs:64"
   ],
   "Каталог": [
-    "WindowChrome.cs:64"
+    "WindowChrome.cs:65"
   ],
   "История просмотров": [
-    "WindowChrome.cs:64"
+    "WindowChrome.cs:65"
   ],
   "Проверяю обновление Nexus Deck…": [
     "AppUpdate.cs:116",
@@ -493,5 +493,8 @@
   ],
   "Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods.": [
     "FreeSlowDownload.cs:169"
+  ],
+  "Коллекции": [
+    "WindowChrome.cs:65"
   ]
 }

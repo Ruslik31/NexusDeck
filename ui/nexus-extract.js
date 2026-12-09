@@ -9,7 +9,7 @@
  const group=(title,rows,local=true)=>{result.groups.push({title,titleKey:local?title:'',rows:rows.slice(0,100)});};
  // Request only the site's own emoticon files from the same public page, never author-provided hosts.
  async function collectEmoticons(data){
-  if(data.state!=='ok')return data;
+  if(data.state!=='ok'||!Array.isArray(data.groups))return data;
   const paths=new Set();
   for(const g of data.groups)for(const r of g.rows){
    if(!r.body||!r.body.includes('/emoticons/'))continue;
@@ -64,6 +64,34 @@
   if(!root){
    if(/sign in|access denied|just a moment/i.test(document.title))return status('blocked');
    return status('unavailable');
+  }
+  if(tab==='mod-translations'){
+   // Only the site-owned accordion before the author description, not matching tables in user HTML.
+   const tables=all(':scope > .tab-description > .accordionitems > dl.accordion > dd > .tabbed-block > table.translation-table',root)
+    .filter(n=>n.parentElement?.parentElement?.previousElementSibling?.querySelector('.translations-summary'));
+   const known=new Set(),rows=[];
+   for(const table of tables){
+    for(const tr of all('tbody > tr',table)){
+     if(rows.length>=150)break;
+     const link=$('td.table-translation-name > a',tr);
+     if(!link)continue;
+     let url;
+     try{url=new URL(link.getAttribute('href'),location.href);}catch{continue;}
+     if(url.protocol!=='https:'||url.port||url.username||url.password||!['www.nexusmods.com','nexusmods.com'].includes(url.hostname))continue;
+     const matched=url.pathname.match(/^\/(?:games\/)?([a-z0-9][a-z0-9_-]{0,80})\/mods\/([1-9][0-9]{0,9})\/?$/i);
+     if(!matched)continue;
+     const game=matched[1].toLowerCase(),modId=Number(matched[2]);
+     if(modId>2147483647)continue;
+     const title=row(tr,'td.table-translation-notes .sortme')||row(tr,'td.table-translation-notes'),language=text(link,100);
+     const reference=game+':'+modId+':'+language;
+     if(!title||!language||known.has(reference))continue;
+     const authorNode=$('td.table-translation-name .table-author-name',tr)?.cloneNode(true);
+     if(authorNode)$('strong',authorNode)?.remove();
+     known.add(reference);
+     rows.push({title,language,author:text(authorNode,220),game,modId,url:'https://www.nexusmods.com/'+game+'/mods/'+modId});
+    }
+   }
+   return {state:rows.length?'ok':tables.length?'unavailable':'empty',rows};
   }
   if(page>1&&['posts','bugs','forum','articles'].includes(tab)){
    const current=pagerState();

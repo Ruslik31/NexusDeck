@@ -47,7 +47,7 @@ function showNexusVideo(media,title,anchor){
  }
  frame.src=media.src;
  node.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeGalleryViewer();}});
- node.append(top,frame);$('dialog').append(node);galleryViewer={node,anchor};close.focus();
+ node.append(top,frame);mountMediaViewer(node,anchor);close.focus();
 }
 function renderNativeSection(state,data){
  const {root,tab,page,item}=state,groups=Array.isArray(data.groups)?data.groups:[];

@@ -1,0 +1,132 @@
+using System.Globalization;
+using System.Text.Json;
+
+sealed partial class Deck
+{
+ const int RelationsPageSize=24;
+ const int RelationBatchSize=80;
+ const int RelationSearchLimit=8000;
+ const string RelationFields="totalCount nodes{modId modName gameId notes}";
+ sealed record RelationRow(string title,string url,string notes);
+ sealed record RelationSearchCache(DateTime expires,long total,List<RelationRow> rows);
+ readonly Dictionary<string,RelationSearchCache> relationSearchCache=new();
+ readonly Dictionary<string,(DateTime expires,JsonElement data)> modTranslations=new();
+ CancellationTokenSource? activeRelations;
+ CancellationTokenSource? activeTranslationList;
+
+ async Task LoadModRelations(JsonElement request)
+ {
+  var uid=CatInput(request,"uid",120);
+  var id=CatInput(request,"value",48);
+  var kind=S(request,"kind");
+  if(!DependencyRequestId(id)||kind is not ("translations" or "dependents"))return;
+  var mod=FindMod(uid);
+  if(mod is null||mod.modId<=0||!ValidGame(mod.game)){
+   Send(new{type="modRelations",id,uid,kind,state="unavailable"});return;
+  }
+  bool isTranslation=kind=="translations";
+  CancellationTokenSource? Current()=>isTranslation?activeTranslationList:activeRelations;
+  void SetCurrent(CancellationTokenSource? value){if(isTranslation)activeTranslationList=value;else activeRelations=value;}
+  Current()?.Cancel();
+  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(24));SetCurrent(work);
+  try{
+   if(kind=="translations"){
+    if(!modTranslations.TryGetValue(uid,out var cached)||cached.expires<=DateTime.UtcNow){
+     if(sectionSource is null){
+      sectionSource=new NexusSectionSource(ProfileAt("nexus-data-guest"));
+      Controls.Add(sectionSource.Control);
+      sectionSource.Control.SendToBack();
+     }
+     var data=await sectionSource.ReadAsync(mod,"mod-translations",1,0,work.Token);
+     cached=(DateTime.UtcNow.AddMinutes(6),data);
+     if(S(data,"state") is "ok" or "empty"){
+      if(modTranslations.Count>=40&&!modTranslations.ContainsKey(uid))modTranslations.Remove(modTranslations.Keys.First());
+      modTranslations[uid]=cached;
+     }
+    }
+    work.Token.ThrowIfCancellationRequested();
+    Send(new{type="modRelations",id,uid,kind,state=S(cached.data,"state"),rows=Child(cached.data,"rows").ValueKind==JsonValueKind.Array?Child(cached.data,"rows"):JsonSerializer.SerializeToElement(Array.Empty<object>())});
+    return;
+   }
+   var term=CatInput(request,"term",100);
+   var page=int.TryParse(S(request,"page"),out var p)?Math.Clamp(p,1,10000):1;
+   var gid=await ResolveGameId(mod,work.Token);
+   if(!uint.TryParse(gid,out uint numericGame)||numericGame==0)throw new InvalidOperationException();
+   RelationRow[] rows;
+   long total;
+   bool partial=false;
+   if(term.Length==0){
+    var block=(await FetchRelations(mod,gid,(page-1)*RelationsPageSize,RelationsPageSize,1,work.Token))[0];
+    total=CatNumber(block,"totalCount");
+    rows=ParseRelations(block,mod.game,numericGame).ToArray();
+   }else{
+    if(!relationSearchCache.TryGetValue(uid,out var cache)||cache.expires<=DateTime.UtcNow){
+     var first=(await FetchRelations(mod,gid,0,RelationBatchSize,1,work.Token))[0];
+     var corpusTotal=CatNumber(first,"totalCount");
+     var dataset=ParseRelations(first,mod.game,numericGame).ToList();
+     var cap=(int)Math.Min(corpusTotal,RelationSearchLimit);
+     for(var offset=RelationBatchSize;offset<cap;offset+=RelationBatchSize*8){
+      var groups=Math.Min(8,(cap-offset+RelationBatchSize-1)/RelationBatchSize);
+      var blocks=await FetchRelations(mod,gid,offset,RelationBatchSize,groups,work.Token);
+      foreach(var block in blocks)dataset.AddRange(ParseRelations(block,mod.game,numericGame));
+     }
+     cache=new(DateTime.UtcNow.AddMinutes(5),corpusTotal,dataset);
+     if(relationSearchCache.Count>=6&&!relationSearchCache.ContainsKey(uid))relationSearchCache.Remove(relationSearchCache.Keys.First());
+     relationSearchCache[uid]=cache;
+    }
+    partial=cache.total>RelationSearchLimit;
+    var filtered=cache.rows.Where(x=>x.title.Contains(term,StringComparison.OrdinalIgnoreCase)).ToArray();
+    total=filtered.LongLength;
+    rows=filtered.Skip((page-1)*RelationsPageSize).Take(RelationsPageSize).ToArray();
+   }
+   work.Token.ThrowIfCancellationRequested();
+   Send(new{type="modRelations",id,uid,kind,state=rows.Length>0?"ok":"empty",rows,total,page,pages=Math.Clamp((int)Math.Min(10000,(total+RelationsPageSize-1)/RelationsPageSize),1,10000),partial});
+  }catch(OperationCanceledException) when(!ReferenceEquals(Current(),work)){Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
+  catch{if(ReferenceEquals(Current(),work))Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
+  finally{if(ReferenceEquals(Current(),work))SetCurrent(null);}
+ }
+
+ async Task<JsonElement[]> FetchRelations(Entry mod,string gameId,int offset,int size,int groups,CancellationToken cancel)
+ {
+  // GraphQL returns at most 80 per alias. Aliases batch offset reads without increasing
+  // the depth of the query or issuing dozens of concurrent requests on search.
+  var fields=string.Join(' ',Enumerable.Range(0,groups).Select(i=>$"p{i}:modsRequiringThisMod(offset:{offset+i*size},count:{size}){{{RelationFields}}}"));
+  var q="query DeckDependents($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){modRequirements(skipDisabledRequirements:true){"+fields+"}}}";
+  var result=Child(await CatalogQuery(q,new{m=mod.modId.ToString(CultureInfo.InvariantCulture),g=gameId},"mod",cancel),"modRequirements");
+  var blocks=Enumerable.Range(0,groups).Select(i=>Child(result,"p"+i)).ToArray();
+  if(blocks.Any(x=>Child(x,"nodes").ValueKind!=JsonValueKind.Array))throw new InvalidOperationException();
+  return blocks;
+ }
+
+ static IEnumerable<RelationRow> ParseRelations(JsonElement block,string game,uint gameId)
+ {
+  foreach(var row in ArrayOf(Child(block,"nodes"))){
+   var title=CatInput(row,"modName",240);
+   if(title=="")continue;
+   string url="";
+   if(uint.TryParse(S(row,"gameId"),out var neighbourGame)&&neighbourGame==gameId
+    &&int.TryParse(S(row,"modId"),out var modId)&&modId>0)
+    url=$"https://www.nexusmods.com/{game}/mods/{modId}";
+   yield return new(title,url,CatInput(row,"notes",3000));
+  }
+ }
+
+ async Task ResolveModTranslation(JsonElement request)
+ {
+  var uid=CatInput(request,"uid",120);
+  var id=CatInput(request,"value",48);
+  var game=CatInput(request,"game",81);
+  if(!DependencyRequestId(id))return;
+  void Err()=>Send(new{type="modTranslationResolved",id,uid,error=true});
+  if(!ValidGame(game)||!int.TryParse(S(request,"modId"),out var modId)||modId<=0
+   ||!modTranslations.TryGetValue(uid,out var translations)
+   ||!ArrayOf(Child(translations.data,"rows")).Any(row=>S(row,"game")==game&&CatNumber(row,"modId")==modId)){
+   Err();return;
+  }
+  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(16));
+  try{
+   var card=await FindLinkedCard(game,modId,work.Token);
+   Send(new{type="modTranslationResolved",id,uid,card});
+  }catch{Err();}
+ }
+}

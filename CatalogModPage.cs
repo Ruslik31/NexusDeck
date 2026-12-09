@@ -9,7 +9,7 @@ sealed partial class Deck {
  readonly Dictionary<string,ModDownloadMark> viewerMarks=new();
  readonly Dictionary<string,(string? revision,DateTime until,IReadOnlyCollection<NexusFile> files)> latestReceiptFiles=new();
  readonly HashSet<string> latestPending=new();
- bool CatalogQa=>args.Contains("--qa-catalog");
+ bool CatalogQa=>args.Contains("--qa-catalog")||args.Contains("--qa-mod-relations");
  static bool IsCatalogId(string id)=>id.Length is >0 and <=22&&id.All(char.IsAsciiDigit);
  static bool HasDate(string? value)=>DateTimeOffset.TryParse(value,out _);
  // The server exposes an author-selected primary flag, but not account-level data on an individual file.
@@ -166,7 +166,7 @@ sealed partial class Deck {
   var current=files.Where(f=>f.category!="OLD_VERSION").Take(2).ToArray();
   return current.Length==1&&current[0].category=="MAIN"?current[0]:null;
  }
- async Task DownloadLatestCatalog(string uid,string id){
+ async Task DownloadLatestCatalog(string uid,string id,bool manager=false){
   if(!DependencyRequestId(id))return;
   void Err(string error)=>Send(new{type="latestDone",id,uid,error});
   var qa=CatalogQa||args.Contains("--qa-dependencies");
@@ -179,6 +179,14 @@ sealed partial class Deck {
    if(account!=key){Err(L("Аккаунт Nexus изменился. Открой окно скачивания снова."));return;}
    var only=SingleQuickFile(picker.files);
    if(only is null){Send(new{type="latestDone",id,uid,qa,choose=true,fileId=picker.defaultId,data=picker});return;}
+   if(manager){
+    if(IsQueued(uid,only.id)){Err(L("Этот файл уже в очереди."));return;}
+    if(qa){Send(new{type="latestDone",id,uid,qa,manager,fileId=only.id,version=only.version});return;}
+    if(transfers.Count(QueueActive)>=8){Err(L("Очередь уже заполнена."));return;}
+    var managerWork=StartBackground(uid,only.id,"",manager:true);
+    Send(new{type="latestDone",id,uid,manager,fileId=only.id,version=only.version});
+    await managerWork;return;
+   }
    if(key.Length==0&&!qa){Err(L("Для фоновой загрузки подключи Nexus в настройках."));return;}
 
    using var check=new CancellationTokenSource(TimeSpan.FromSeconds(15));

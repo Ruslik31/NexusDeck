@@ -46,7 +46,7 @@ function offerDeckLink(raw,anchor){
  dismissDeckLink(false);
  if(!anchor)anchor=document.activeElement;
  const dependency=anchor?.closest?.('dialog.nd-dep-dialog[open]')||document.querySelector('dialog.nd-dep-dialog[open]');
- const tab=deckLinkRoutes.route(url),dialog=dependency||$('dialog'),own=!dialog.open;
+ const collection=window.DeckCollections?.collectionLink(url.href),tab=collection?'collection':deckLinkRoutes.route(url),dialog=dependency||$('dialog'),own=!dialog.open;
  const shade=el('div','deck-link-shade'),panel=el('section','deck-link-panel');
  const id='deck-link-'+(++deckLinkSerial),heading=el('h3','deck-link-title',tab?t("Где открыть ссылку?"):t("Открыть в браузере?"));
  heading.id=id+'-title';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby',heading.id);
@@ -58,6 +58,7 @@ function offerDeckLink(raw,anchor){
  const browser=btn(t("В браузере ↗"),tab?'secondary':'primary',()=>{dismissDeckLink();send('openDescriptionLink',url.href);});
  const internal=tab?btn(t("В Nexus Deck"),'primary',()=>{
   const choice=deckLinkChoice;if(!choice||choice.id!==id||internal.disabled)return;
+  if(collection){dismissDeckLink(false);if(dependency?.open)dependency.close();if($('dialog').open)$('dialog').close();window.DeckCollections.openLink(collection);return;}
   internal.disabled=true;note.textContent=t("Загружаю страницу мода…");
   choice.timeout=setTimeout(()=>{
    if(deckLinkChoice!==choice)return;
