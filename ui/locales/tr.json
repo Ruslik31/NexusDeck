@@ -702,5 +702,21 @@
   "Не удалось загрузить связанные моды.": "Bağımlı modlar yüklenemedi.",
   "Скачать перевод": "Çeviriyi indir",
   "Не удалось открыть этот перевод.": "Bu çeviri açılamadı.",
-  "Поиск ограничен первыми 8 000 записями.": "Arama ilk 8.000 kayıtla sınırlıdır."
+  "Поиск ограничен первыми 8 000 записями.": "Arama ilk 8.000 kayıtla sınırlıdır.",
+  "Другая коллекция уже скачивается.": "Başka bir koleksiyon zaten indiriliyor.",
+  "Войди в Nexus через «Импорт истории».": "Geçmişi İçe Aktar bölümünden Nexus’a giriş yap.",
+  "Внешний ресурс: открой вручную.": "Harici kaynak: elle aç.",
+  "Файл из коллекции недоступен.": "Koleksiyon dosyası kullanılamıyor.",
+  "Не найдено обновление этого варианта.": "Bu varyant için güncelleme bulunamadı.",
+  "Не удалось скачать файл.": "Dosya indirilemedi.",
+  "Лимит Nexus Mods исчерпан. Дождись обновления квоты.": "Nexus Mods sınırına ulaşıldı. Kotanın yenilenmesini bekle.",
+  "Недостаточно места на диске.": "Yeterli disk alanı yok.",
+  "Скачивание коллекции": "Koleksiyon indiriliyor",
+  "Приостановлено": "Duraklatıldı",
+  "Скачано не всё": "Bazı dosyalar indirilmedi",
+  "Остановить": "Durdur",
+  "Пропуски и ошибки": "Atlanan dosyalar ve hatalar",
+  "Включить необязательные моды": "İsteğe bağlı modları dahil et",
+  "Скачать коллекцию": "Koleksiyonu indir",
+  "Продолжить скачивание": "İndirmeye devam et"
 }

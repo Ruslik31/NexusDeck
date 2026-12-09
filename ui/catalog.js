@@ -502,16 +502,17 @@ function downloadLatestFromSheet(){
  d.quick.disabled=true;d.status.textContent=t("Подбираю основной файл…");d.latestId=String(++modLatestSerial);
  catSend('downloadLatest',{value:d.c.mod.uid,tab:d.latestId});
 }
-function descriptionBlock(content,emoticons){
+function descriptionBlock(content,emoticons,collection=false){
  const body=el('div','cat-text');
+ const safeImage=collection?NexusDescription.collectionImageUrl:imageSource;
  const openImage=(url,anchor)=>{
-  const chosen=imageSource(url);if(!chosen)return;
-  const images=[...new Set([...body.querySelectorAll('img:not(.nd-emoticon)')].map(img=>imageSource(img.src)).filter(Boolean))];
+  const chosen=safeImage(url);if(!chosen)return;
+  const images=[...new Set([...body.querySelectorAll('img:not(.nd-emoticon)')].map(img=>safeImage(img.src)).filter(Boolean))];
   if(!images.includes(chosen))images.push(chosen);
   showGalleryViewer(images,images.indexOf(chosen),anchor);
  };
  const openVideo=(url,anchor,title)=>{const media=readMedia(url);if(media)showNexusVideo(media,title||t("Видео из описания"),anchor);};
- body.append(NexusDescription.render(content,url=>offerDeckLink(url),{openImage,openVideo,emoticons}));return body;
+ body.append(NexusDescription.render(content,url=>offerDeckLink(url),{openImage,openVideo,emoticons,collection}));return body;
 }
 function fileReceiptMark(downloaded){
  if(!downloaded)return null;

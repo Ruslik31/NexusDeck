@@ -119,6 +119,10 @@ sealed partial class Deck : Form {
     case "modCollections": await SendCollections(p,true);break;
     case "collectionDetails": await SendCollectionDetail(p);break;
     case "collectionGamesSearch": await SendCollectionGames(p);break;
+    case "collectionDownloadStart": if(!qa)await StartCollectionBatch(p);break;
+    case "collectionDownloadStatus": BroadcastCollectionDownloads();break;
+    case "collectionDownloadCancel": if(!qa)CancelCollectionBatch(value);break;
+    case "collectionDownloadFolder": if(!qa)OpenCollectionBatchFolder(value);break;
     case "collectionManagerOpen": if(!qa)OpenCollectionInVortex(value);break;
     case "catalogDetails": await CatalogDetails(p);break;
     case "modRelations": await LoadModRelations(p);break;
@@ -168,7 +172,7 @@ sealed partial class Deck : Form {
      break;
     case "chooseBrowser": preferFirefox=value!="default";if(!qa)Save("prefer-firefox.json",preferFirefox);break;
     case "export": Export();break;
-    case "disconnect": if(!busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Удалить локальный ключ, историю и сеанс Nexus Mods?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){websiteFileReadSuspended=true;try{ClearWebsiteFileMarks();session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}finally{websiteFileReadSuspended=false;}}break;
+    case "disconnect": if(!CollectionBatchIsActive && !busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Удалить локальный ключ, историю и сеанс Nexus Mods?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){websiteFileReadSuspended=true;try{ClearWebsiteFileMarks();session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}finally{websiteFileReadSuspended=false;}}break;
     }
    }catch(Exception ex){Notice(ex is HttpRequestException?L("Nexus Mods сейчас не отвечает. Попробуй позже."):ex.Message);}
   };
@@ -326,11 +330,11 @@ sealed partial class Deck : Form {
   if(query!=null)req.Content=JsonContent.Create(query);
   using var res=await api.SendAsync(req,cancel);
   if(res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)throw new InvalidOperationException(L("Nexus не принял доступ. Проверь ключ API или попробуй позже."));
-  if((int)res.StatusCode==429)throw new InvalidOperationException(L("Лимит Nexus Mods исчерпан. Уже загруженные карточки сохранены."));
+  if((int)res.StatusCode==429)throw new NexusQuotaException(L("Лимит Nexus Mods исчерпан. Уже загруженные карточки сохранены."));
   res.EnsureSuccessStatusCode();return await res.Content.ReadFromJsonAsync<JsonElement>();
  }
  async Task SetKey(string value) {
-  if(busy||autoSyncRunning||transfers.Any(t=>t.Status is "queued" or "link" or "active")){Notice(L("Дождись завершения текущих загрузок или синхронизации."));return;}
+  if(CollectionBatchIsActive||busy||autoSyncRunning||transfers.Any(t=>t.Status is "queued" or "link" or "active")){Notice(L("Дождись завершения текущих загрузок или синхронизации."));return;}
   value=value.Trim();if(!Regex.IsMatch(value,@"^[!-~]{20,512}$")){Notice(L("Вставь личный API-ключ со страницы Nexus Mods."));return;}
   busy=true;State();
   try{

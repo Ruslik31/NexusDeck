@@ -53,8 +53,19 @@ const NexusDescription=(()=>{
  function imageAllowed(url){
   return url?.protocol==='https:'&&!url.port&&(/(^|\.)(nexusmods\.com|nexus-cdn\.com)$/.test(url.hostname)||url.hostname==='i.imgur.com');
  }
- function imageTarget(url){
-  return imageAllowed(url)&&!url.port&&/\.(?:png|jpe?g|gif|webp|avif|bmp)$/i.test(url.pathname);
+ function collectionImageUrl(raw){
+  const url=webUrl(raw);
+  if(!url||url.protocol!=='https:'||url.port)return '';
+  if(imageAllowed(url))return url.href;
+  const host=url.hostname,path=url.pathname;
+  if(!/\.(?:png|jpe?g|gif|webp|avif|bmp)$/i.test(path))return '';
+  const published=(host==='cdn.discordapp.com'||host==='media.discordapp.net')&&path.startsWith('/attachments/')||
+   /^s\d{1,2}\.gifyu\.com$/.test(host)&&path.startsWith('/images/')||
+   host==='static.wixstatic.com'&&path.startsWith('/media/');
+  return published?url.href:'';
+ }
+ function imageTarget(url,collection=false){
+  return !!url&&(imageAllowed(url)||collection&&!!collectionImageUrl(url.href))&&!url.port&&/\.(?:png|jpe?g|gif|webp|avif|bmp)$/i.test(url.pathname);
  }
  function videoTarget(url){
   if(!url||url.protocol!=='https:'||url.port)return null;
@@ -70,15 +81,16 @@ const NexusDescription=(()=>{
   }
   return null;
  }
- function render(source,openExternal,{openImage,openVideo,emoticons}={}){
-  const tpl=document.createElement('template');tpl.innerHTML=mixedMarkup(String(source||'').slice(0,160000));
+ function render(source,openExternal,{openImage,openVideo,emoticons,collection=false}={}){
+  const tpl=document.createElement('template');tpl.innerHTML=collection?String(source||'').slice(0,450000):mixedMarkup(String(source||'').slice(0,160000));
   const result=document.createDocumentFragment();let visited=0,images=0;
+ const allowedImage=url=>imageAllowed(url)||collection&&!!url&&!!collectionImageUrl(url.href);
   function link(parent,raw,title,build,imageAlt=''){
    const url=webUrl(raw);
    if(!url){if(build)build(parent);else if(title)parent.append(document.createTextNode(title));return;}
    const a=document.createElement('a');a.href=url.href;a.rel='noopener noreferrer';
    const video=videoTarget(url);
-   const previewImage=!!openImage&&imageTarget(url);
+   const previewImage=!!openImage&&imageTarget(url,collection);
    if(video&&openVideo)a.classList.add('nd-description-video');
    if(previewImage)a.classList.add('nd-description-image-link');
    else if(imageAlt&&!video){a.classList.add('nd-description-banner');a.title=t("Открыть ссылку: ")+url.hostname;}
@@ -105,7 +117,7 @@ const NexusDescription=(()=>{
     parent.append(emoticon);return;
    }
    if(images>=60)return;
-   if(!imageAllowed(url)){if(!parent.closest?.('a'))link(parent,url.href,alt||t("Открыть изображение ↗"));return;}
+   if(!allowedImage(url)){if(!parent.closest?.('a')){link(parent,url.href,alt||t("Открыть изображение ↗"));if(collection)parent.append(document.createTextNode(' '));}return;}
    images++;
    const image=document.createElement('img');image.loading='lazy';image.referrerPolicy='no-referrer';
    image.alt=alt||t("Изображение мода");
@@ -128,7 +140,7 @@ const NexusDescription=(()=>{
    const urls=/https:\/\/[^\s<>"']{1,2048}/gi;let cursor=0;
    for(const hit of data.matchAll(urls)){
     const index=hit.index,raw=hit[0].replace(/[.,;:!?)}\]]+$/,'');const url=webUrl(raw);
-    if(!((openImage&&imageTarget(url))||(openVideo&&videoTarget(url))))continue;
+    if(!((openImage&&imageTarget(url,collection))||(openVideo&&videoTarget(url))))continue;
     parent.append(document.createTextNode(data.slice(cursor,index)));link(parent,raw,raw);cursor=index+raw.length;
    }
    if(cursor<data.length)parent.append(document.createTextNode(data.slice(cursor)));
@@ -155,7 +167,7 @@ const NexusDescription=(()=>{
    if(name==='img'||name==='nd-image'){
     const original=node.getAttribute('src'),lazy=node.getAttribute('data-src');
     const width=Number(param.match(/^(?:width\s*=\s*)?["']?(\d{1,5})["']?$/i)?.[1]||node.getAttribute('width'));
-    imageInto(parent,name==='img'?(imageAllowed(webUrl(lazy))?lazy:original):node.textContent,node.getAttribute('alt')||'',width);return;
+    imageInto(parent,name==='img'?(allowedImage(webUrl(lazy))?lazy:original):node.textContent,node.getAttribute('alt')||'',width);return;
    }
    if(name==='nd-youtube'){
     const id=(param||node.textContent).trim();
@@ -184,5 +196,5 @@ const NexusDescription=(()=>{
   for(const node of tpl.content.childNodes)copy(node,result,0);
   return result;
  }
- return {render};
+ return {render,collectionImageUrl};
 })();

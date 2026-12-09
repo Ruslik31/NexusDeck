@@ -3284,5 +3284,103 @@
     "locations": [
       "catalog.js:624"
     ]
+  },
+  {
+    "source": "Другая коллекция уже скачивается.",
+    "locations": [
+      "collection-downloads.js:7"
+    ]
+  },
+  {
+    "source": "Войди в Nexus через «Импорт истории».",
+    "locations": [
+      "collection-downloads.js:9"
+    ]
+  },
+  {
+    "source": "Внешний ресурс: открой вручную.",
+    "locations": [
+      "collection-downloads.js:10"
+    ]
+  },
+  {
+    "source": "Файл из коллекции недоступен.",
+    "locations": [
+      "collection-downloads.js:11"
+    ]
+  },
+  {
+    "source": "Не найдено обновление этого варианта.",
+    "locations": [
+      "collection-downloads.js:12"
+    ]
+  },
+  {
+    "source": "Не удалось скачать файл.",
+    "locations": [
+      "collection-downloads.js:13"
+    ]
+  },
+  {
+    "source": "Лимит Nexus Mods исчерпан. Дождись обновления квоты.",
+    "locations": [
+      "collection-downloads.js:14"
+    ]
+  },
+  {
+    "source": "Недостаточно места на диске.",
+    "locations": [
+      "collection-downloads.js:15"
+    ]
+  },
+  {
+    "source": "Скачивание коллекции",
+    "locations": [
+      "collection-downloads.js:17",
+      "collection-downloads.js:27"
+    ]
+  },
+  {
+    "source": "Приостановлено",
+    "locations": [
+      "collection-downloads.js:17"
+    ]
+  },
+  {
+    "source": "Скачано не всё",
+    "locations": [
+      "collection-downloads.js:17"
+    ]
+  },
+  {
+    "source": "Остановить",
+    "locations": [
+      "collection-downloads.js:33"
+    ]
+  },
+  {
+    "source": "Пропуски и ошибки",
+    "locations": [
+      "collection-downloads.js:36"
+    ]
+  },
+  {
+    "source": "Включить необязательные моды",
+    "locations": [
+      "collection-downloads.js:56"
+    ]
+  },
+  {
+    "source": "Скачать коллекцию",
+    "locations": [
+      "collection-downloads.js:57",
+      "collection-downloads.js:67"
+    ]
+  },
+  {
+    "source": "Продолжить скачивание",
+    "locations": [
+      "collection-downloads.js:67"
+    ]
   }
 ]

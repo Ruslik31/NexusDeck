@@ -19,8 +19,8 @@ sealed partial class Deck {
   int fileId=file.id;
   string gameId="";
   try{if(!manager)gameId=await ResolveGameId(mod,cancel);}catch(Exception ex) when(ex is not OperationCanceledException){}
-  var dir=manager?"":TargetFolder();
-  if(!manager)Directory.CreateDirectory(dir);
+  var dir=manager?"":job.CollectionFolder??TargetFolder();
+  if(!manager){Directory.CreateDirectory(dir);if(job.CollectionFolder is not null)RequireRealCollectionDir(dir);}
   var temp=manager?"":Path.Combine(dir,"."+job.Id+".part");
   WebView2? hidden=new(){Bounds=new Rectangle(0,0,Math.Max(900,ClientSize.Width),Math.Max(650,ClientSize.Height))};
   CoreWebView2DownloadOperation? operation=null;
@@ -164,7 +164,7 @@ sealed partial class Deck {
    if(!File.Exists(temp)||new FileInfo(temp).Length<=0)throw new IOException(L("Скачанный файл пуст."));
    string path=Path.Combine(dir,filename);
    for(int suffix=2;File.Exists(path);suffix++)path=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(filename)} ({suffix}){Path.GetExtension(filename)}");
-   File.Move(temp,path);job.Status="complete";job.Message=Path.GetFileName(path);Notice(L("Скачано: {0}",job.Message));
+   File.Move(temp,path);job.Status="complete";job.Message=Path.GetFileName(path);if(job.CollectionFolder is null)Notice(L("Скачано: {0}",job.Message));
   }catch(OperationCanceledException) when(!cancel.IsCancellationRequested){
    if(manager)throw new InvalidOperationException(L("Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods."));
    throw new InvalidOperationException(L("Nexus не начал скачивание. Если нужно, войди через «Импорт истории». Можно использовать NXM-ссылку."));

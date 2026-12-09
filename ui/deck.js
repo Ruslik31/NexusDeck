@@ -336,12 +336,13 @@ function drawDownloads(){
   node.append(item);
  }
 }
+function refreshDownloadBadge(){$('downloadQueue').textContent=t("↓ Загрузки")+(downloads.some(x=>x.status==='active'||x.status==='link'||x.status==='queued')||window.DeckCollectionDownloads?.hasActive()?' •':'');}
 function openDownloads(){
- const list=el('div','transfer-list');list.id='downloadRows';modal([el('div','caption','NEXUS MODS'),el('h2','',t("Загрузки")),list,btn(t("Открыть папку загрузок"),'secondary',()=>send('downloadsFolder'))]);drawDownloads();
+ const list=el('div','transfer-list');list.id='downloadRows';modal([el('div','caption','NEXUS MODS'),el('h2','',t("Загрузки")),...(window.DeckCollectionDownloads?[window.DeckCollectionDownloads.queueNode()]:[]),list,btn(t("Открыть папку загрузок"),'secondary',()=>send('downloadsFolder'))]);drawDownloads();
 }
 $('downloadQueue').onclick=openDownloads;
 window.chrome?.webview?.addEventListener('message',e=>{
- if(e.data.type==='transfers'){downloads=e.data.rows;$('downloadQueue').textContent=t("↓ Загрузки")+(downloads.some(x=>x.status==='active'||x.status==='link'||x.status==='queued')?' •':'');drawDownloads();}
+ if(e.data.type==='transfers'){downloads=e.data.rows;refreshDownloadBadge();drawDownloads();}
  if(e.data.type==='nxmRequired')authLink(e.data);
  if(e.data.type==='nativeQa'&&window.qaFileMode)window.fileQaResult={...window.qaFileModel,native:e.data.linkRequired,selected:e.data.fileId};
 });

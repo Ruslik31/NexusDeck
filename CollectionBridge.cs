@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 sealed partial class Deck {
+ CollectionDetail? lastCollectionDownloadDetail;
  string verifiedCollectionManagerUrl="";
  static bool HasVortexHandler(){
   try{
@@ -44,7 +45,7 @@ sealed partial class Deck {
   }
  }
  async Task SendCollectionDetail(JsonElement p){
-  verifiedCollectionManagerUrl="";
+  verifiedCollectionManagerUrl="";lastCollectionDownloadDetail=null;
   collectionDetailWork?.Cancel();using var work=new CancellationTokenSource();collectionDetailWork=work;
   string id=CatInput(p,"value",24);
   try{
@@ -52,6 +53,7 @@ sealed partial class Deck {
    int revision=int.TryParse(S(p,"revision"),out var n)?Math.Clamp(n,0,10000000):0;
    var result=await QueryCollection(game,slug,revision,work.Token,CatInput(p,"adult",8));
    work.Token.ThrowIfCancellationRequested();
+   lastCollectionDownloadDetail=result;
    verifiedCollectionManagerUrl=result.selected.managerUrl;
    Send(new{type="collectionDetail",id,result=new{result.card,result.description,result.revisions,result.selected,result.tags,result.media,result.badges,vortexAvailable=HasVortexHandler()}});
   }catch(OperationCanceledException) when(work.IsCancellationRequested){}

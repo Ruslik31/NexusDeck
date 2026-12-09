@@ -702,5 +702,21 @@
   "Не удалось загрузить связанные моды.": "Závislé mody se nepodařilo načíst.",
   "Скачать перевод": "Stáhnout překlad",
   "Не удалось открыть этот перевод.": "Tento překlad se nepodařilo otevřít.",
-  "Поиск ограничен первыми 8 000 записями.": "Vyhledávání je omezeno na prvních 8 000 položek."
+  "Поиск ограничен первыми 8 000 записями.": "Vyhledávání je omezeno na prvních 8 000 položek.",
+  "Другая коллекция уже скачивается.": "Jiná kolekce se již stahuje.",
+  "Войди в Nexus через «Импорт истории».": "Přihlas se k Nexus přes Import historie.",
+  "Внешний ресурс: открой вручную.": "Externí zdroj: otevři ručně.",
+  "Файл из коллекции недоступен.": "Soubor kolekce není dostupný.",
+  "Не найдено обновление этого варианта.": "Pro tuto variantu není dostupná aktualizace.",
+  "Не удалось скачать файл.": "Soubor se nepodařilo stáhnout.",
+  "Лимит Nexus Mods исчерпан. Дождись обновления квоты.": "Dosažen limit Nexus Mods. Počkej na obnovení kvóty.",
+  "Недостаточно места на диске.": "Nedostatek místa na disku.",
+  "Скачивание коллекции": "Stahování kolekce",
+  "Приостановлено": "Pozastaveno",
+  "Скачано не всё": "Některé soubory chybí",
+  "Остановить": "Zastavit",
+  "Пропуски и ошибки": "Přeskočené soubory a chyby",
+  "Включить необязательные моды": "Zahrnout volitelné mody",
+  "Скачать коллекцию": "Stáhnout kolekci",
+  "Продолжить скачивание": "Pokračovat ve stahování"
 }

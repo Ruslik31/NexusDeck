@@ -51,17 +51,49 @@ window.DeckCollections=(()=>{
   sync();return b;
  }
  function metadata(row){
-  const bits=[row.gameName||label(row.game),row.author,Number.isFinite(row.modCount)?t("Модов: {0}",num(row.modCount)):'',row.endorsements?'★ '+num(row.endorsements):'',row.ratingCount&&row.rating!=null?t("Рейтинг")+': '+new Intl.NumberFormat(DeckLocale.language,{style:'percent',maximumFractionDigits:1}).format(row.rating/100)+' · '+num(row.ratingCount):'',row.downloads?'↓ '+num(row.downloads):'',row.updated?formatDate(row.updated):'',row.adult?'18+':''];
-  return bits.filter(Boolean).join(' · ');
+  const box=el('div','ndc-metadata'),identity=el('div','ndc-identity'),stats=el('div','ndc-stats');
+  identity.append(el('strong','',row.gameName||label(row.game)));
+  if(row.author)identity.append(el('span','',row.author));
+  if(row.adult)identity.append(el('span','ndc-adult','18+'));
+  function chip(icon,text,caption){
+   const badge=el('span','ndc-chip'),symbol=el('span','ndc-chip-icon',icon);
+   symbol.setAttribute('aria-hidden','true');badge.title=caption;badge.setAttribute('aria-label',caption);
+   badge.append(symbol,el('span','',text));stats.append(badge);
+  }
+  if(Number.isFinite(row.modCount))chip('▤',num(row.modCount),t("Модов: {0}",num(row.modCount)));
+  if(row.endorsements)chip('★',num(row.endorsements),t("Одобрения")+': '+num(row.endorsements));
+  if(row.ratingCount&&row.rating!=null){
+   const score=new Intl.NumberFormat(DeckLocale.language,{style:'percent',maximumFractionDigits:1}).format(row.rating/100);
+   chip('♥',score,t("Рейтинг")+': '+score+' · '+num(row.ratingCount));
+  }
+  if(row.downloads)chip('↓',num(row.downloads),t("Загрузки")+': '+num(row.downloads));
+  box.append(identity,stats);
+  if(row.updated){const time=el('time','ndc-updated',formatDate(row.updated));time.dateTime=row.updated;time.title=t("Обновлён")+': '+time.textContent;box.append(time);}
+  return box;
  }
  function card(row,enter,rerender){
   const box=el('article','ndc-card'),art=el('div','ndc-art'),thumb=image(row.image);
-  if(thumb){art.append(thumb);thumb.addEventListener('error',()=>{art.textContent='▤';},{once:true});}else art.textContent='▤';
+  const placeholder=()=>art.replaceChildren(el('span','ndc-art-placeholder','▤'));
+  placeholder();
+  if(thumb){
+   thumb.className='ndc-art-front';art.append(thumb);
+   const fit=()=>{
+    if(!thumb.naturalHeight||!thumb.naturalWidth)return;
+    const ratio=thumb.naturalWidth/thumb.naturalHeight;
+    if(ratio<1.38||ratio>2.42){
+     art.classList.add('ndc-art-contain');
+     const backdrop=image(row.image);backdrop.className='ndc-art-back';art.prepend(backdrop);
+    }
+    art.querySelector('.ndc-art-placeholder')?.remove();
+   };
+   thumb.addEventListener('load',fit,{once:true});thumb.addEventListener('error',placeholder,{once:true});
+   if(thumb.complete&&thumb.naturalHeight){fit();thumb.removeEventListener('load',fit);}
+  }
   const base=el('div','ndc-card-main'),title=el('h3'),actions=el('div','ndc-actions');
-  title.append(button(row.name,'ndc-link',()=>enter(row)));
+  const open=button(row.name,'ndc-link',()=>enter(row));open.title=row.name;title.append(open);
   actions.append(button(t("Открыть коллекцию"),'secondary',()=>enter(row)),favoriteButton(row,rerender));
-  base.append(title,el('div','ndc-meta',metadata(row)),el('p','ndc-summary',row.summary||''),actions);box.append(art,base);
-  return box;
+  base.append(title,metadata(row));if(row.summary?.trim())base.append(el('p','ndc-summary',row.summary.trim()));base.append(actions);
+  box.append(art,base);return box;
  }
  function pager(where,result,reload){
   where.replaceChildren();if(!result||!result.pageSize){where.hidden=true;return;}
@@ -164,7 +196,7 @@ window.DeckCollections=(()=>{
   if(data.vortexAvailable&&selected.managerUrl){actions.append(button(t("Установить через Vortex"),'primary',()=>send('collectionManagerOpen',selected.managerUrl)));if(site)actions.append(site);}
   else if(handoff)actions.append(handoff);else if(site)actions.append(site);
   actions.append(favoriteButton(row));
-  heading.append(el('div','caption',t("Коллекции")),el('h1','',row.name),el('p','ndc-meta',metadata(row)),el('p','',row.summary||''),actions);
+  heading.append(el('div','caption',t("Коллекции")),el('h1','',row.name),metadata(row),el('p','',row.summary||''),actions);
   hero.append(heading);
   const tools=el('div','ndc-detail-tools'),revisions=el('select');
   const selectedNo=Number(selected.revision??row.revision);
@@ -178,13 +210,14 @@ window.DeckCollections=(()=>{
   const sizes=(Number(selected.totalSize)>0?num(Math.round(Number(selected.totalSize)/1048576))+' MB':'');
   if(sizes||selected.gameVersions?.length)tools.append(el('p','ndc-meta',[sizes,(selected.gameVersions||[]).map(v=>typeof v==='string'?v:v.version||v.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')));
   detail.replaceChildren(back,hero,tools);
+  const download=window.DeckCollectionDownloads?.controls(row,selected);if(download?.children.length)detail.append(download);
   const tags=[...(data.badges||[]),row.category,...(data.tags||[])].filter(Boolean);
   if(tags.length){const chips=el('div','ndc-chips');for(const tag of new Set(tags))chips.append(el('span','tag',tag));detail.append(chips);}
   const gallery=(data.media||[]).map(item=>({title:item.title,src:imageSource(item.url)})).filter(item=>item.src);
   if(gallery.length){const gallerySection=subsection(t("Изображения")),strip=el('div','ndc-gallery');gallery.forEach((item,index)=>{const a=button('','secondary',()=>showGalleryViewer(gallery.map(x=>x.src),index,a));a.setAttribute('aria-label',item.title||t("Изображения"));a.append(image(item.src));strip.append(a);});gallerySection.append(strip);detail.append(gallerySection);}
-  if(data.description){const desc=subsection(t("Описание"));desc.append(descriptionBlock(CollectionMarkdown.markup(data.description)));detail.append(desc);}
-  if(selected.installationInfo){const instructions=subsection(t("Инструкции по установке"));instructions.append(descriptionBlock(CollectionMarkdown.markup(selected.installationInfo)));detail.append(instructions);}
-  if(selected.changelog){const changes=subsection(t("Список изменений"));changes.append(descriptionBlock(CollectionMarkdown.markup(selected.changelog)));detail.append(changes);}
+  if(data.description){const desc=subsection(t("Описание"));desc.append(descriptionBlock(CollectionMarkdown.markup(data.description),null,true));detail.append(desc);}
+  if(selected.installationInfo){const instructions=subsection(t("Инструкции по установке"));instructions.append(descriptionBlock(CollectionMarkdown.markup(selected.installationInfo),null,true));detail.append(instructions);}
+  if(selected.changelog){const changes=subsection(t("Список изменений"));changes.append(descriptionBlock(CollectionMarkdown.markup(selected.changelog),null,true));detail.append(changes);}
   const items=Array.isArray(selected.items)?selected.items:[];
   const contents=subsection(t("Состав коллекции")),controls=el('div','ndc-native-search'),q=search(t("Поиск по названию мода…")),choice=el('select'),matches=live(el('span','ndc-meta')),output=el('div'), more=button(t("Показать ещё"),'secondary',()=>{limit+=60;draw(false);});
   q.setAttribute('aria-label',q.placeholder);

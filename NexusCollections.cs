@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 sealed record CollectionCard(string slug,string game,string gameName,string name,string summary,string author,string image,int modCount,long endorsements,double? rating,int ratingCount,long downloads,bool adult,int revision,int schemaId,string updated,string url,string category,string[] badges);
 sealed record CollectionPage(CollectionCard[] rows,long total,int page,int pageSize);
 sealed record CollectionRevisionInfo(int revision,string updated,double? rating,int ratingCount);
-sealed record CollectionItem(string uid,string game,int modId,int fileId,string name,string fileName,string version,bool optional,string updatePolicy,string url);
+sealed record CollectionItem(string uid,string game,int modId,int fileId,string name,string fileName,string version,bool optional,string updatePolicy,string url,string category,long bytes);
 sealed record CollectionResource(string name,string author,string version,bool optional,string kind,string url);
 sealed record CollectionMedia(string title,string url);
 sealed record CollectionRevisionDetail(int revision,CollectionItem[] items,CollectionResource[] resources,string changelog,string installationInfo,long totalSize,string[] gameVersions,string url,string managerUrl);
@@ -16,7 +16,7 @@ sealed partial class Deck {
  const int CollectionsMaxPage=415; // Nexus search offset cannot exceed its 10,000 result window.
  const string CollectionCardFields="slug name summary game{domainName name} user{name} tileImage{url} headerImage{url} latestPublishedRevision{revisionNumber modCount adultContent} endorsements overallRating overallRatingCount adultContent collectionSchemaId updatedAt totalDownloads category{name} badges{name}";
  const string CollectionListQuery="query DeckCollections($filter:CollectionsSearchFilter,$sort:[CollectionsSearchSort!],$offset:Int){collectionsV2(filter:$filter,sort:$sort,offset:$offset,count:24){totalCount nodes{"+CollectionCardFields+"}}}";
- const string CollectionDetailQuery="query DeckCollection($game:String,$slug:String,$revision:Int,$adult:Boolean){collection(domainName:$game,slug:$slug,viewAdultContent:$adult){"+CollectionCardFields+" description tags{name} media{...on CollectionImage{title url}} publicRevisions{revisionNumber revisionStatus updatedAt overallRating overallRatingCount}} collectionRevision(domainName:$game,slug:$slug,revision:$revision,viewAdultContent:$adult){revisionNumber revisionStatus adultContent collectionSchemaId collection{slug game{domainName}} installationInfo totalSize collectionChangelog{description} gameVersions{reference} externalResources{name optional resourceType author version resourceUrl} modFiles{fileId optional version updatePolicy file{modId modUid name game{domainName} mod{name status}}}}}";
+ const string CollectionDetailQuery="query DeckCollection($game:String,$slug:String,$revision:Int,$adult:Boolean){collection(domainName:$game,slug:$slug,viewAdultContent:$adult){"+CollectionCardFields+" description tags{name} media{...on CollectionImage{title url}} publicRevisions{revisionNumber revisionStatus updatedAt overallRating overallRatingCount}} collectionRevision(domainName:$game,slug:$slug,revision:$revision,viewAdultContent:$adult){revisionNumber revisionStatus adultContent collectionSchemaId collection{slug game{domainName}} installationInfo totalSize collectionChangelog{description} gameVersions{reference} externalResources{name optional resourceType author version resourceUrl} modFiles{fileId optional version updatePolicy file{modId modUid name category sizeInBytes game{domainName} mod{name status}}}}}";
 
  static bool ValidCollectionGame(string game)=>game.Length is >0 and <=81&&ValidGame(game)&&!game.Any(char.IsControl);
  static bool ValidCollectionSlug(string slug)=>Regex.IsMatch(slug,@"\A[a-z0-9][a-z0-9_-]{0,79}\z",RegexOptions.CultureInvariant);
@@ -84,7 +84,7 @@ sealed partial class Deck {
   bool link=modGame==game&&ValidCollectionGame(modGame)&&modId>0&&ulong.TryParse(uid,NumberStyles.None,CultureInfo.InvariantCulture,out ulong packed)&&(packed>>32)>0&&(packed&uint.MaxValue)==(uint)modId&&status=="published";
   var url=link?$"https://www.nexusmods.com/{game}/mods/{modId.ToString(CultureInfo.InvariantCulture)}":"";
   return new(link?uid:"",link?modGame:game,link?modId:0,fileId,CatInput(mod,"name",240),CatInput(file,"name",240),
-   CatInput(node,"version",100),CollectionBool(node,"optional"),CatInput(node,"updatePolicy",80),url);
+   CatInput(node,"version",100),CollectionBool(node,"optional"),CatInput(node,"updatePolicy",80).ToLowerInvariant(),url,S(file,"category"),CatNumber(file,"sizeInBytes"));
  }
 
  static CollectionDetail ParseCollectionDetail(JsonElement data,string game,string slug,int revision,bool showAdult){
@@ -104,7 +104,8 @@ sealed partial class Deck {
   var selected=new CollectionRevisionDetail(number,items,resources,CatInput(Child(item,"collectionChangelog"),"description",50000),
    CatInput(item,"installationInfo",50000),CatNumber(item,"totalSize"),CollectionNames(item,"gameVersions","reference"),CollectionUrl(game,slug,number),
    CollectionManagerUrl(game,slug,number,CollectionInt(item,"collectionSchemaId"),S(item,"revisionStatus")));
-  return new(card,CatInput(metadata,"description",200000),versions.ToArray(),selected,CollectionNames(metadata,"tags"),media,card.badges);
+  var schema=CollectionInt(item,"collectionSchemaId");
+  return new(schema>0?card with {schemaId=schema}:card,CatInput(metadata,"description",200000),versions.ToArray(),selected,CollectionNames(metadata,"tags"),media,card.badges);
  }
 
  async Task<CollectionDetail> QueryCollection(string game,string slug,int revision,CancellationToken cancel,string adult=""){

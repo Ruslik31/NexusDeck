@@ -702,5 +702,21 @@
   "Не удалось загрузить связанные моды.": "No se pudieron cargar los mods dependientes.",
   "Скачать перевод": "Descargar traducción",
   "Не удалось открыть этот перевод.": "No se pudo abrir esta traducción.",
-  "Поиск ограничен первыми 8 000 записями.": "La búsqueda se limita a las primeras 8.000 entradas."
+  "Поиск ограничен первыми 8 000 записями.": "La búsqueda se limita a las primeras 8.000 entradas.",
+  "Другая коллекция уже скачивается.": "Ya se está descargando otra colección.",
+  "Войди в Nexus через «Импорт истории».": "Inicia sesión en Nexus desde Importar historial.",
+  "Внешний ресурс: открой вручную.": "Recurso externo: ábrelo manualmente.",
+  "Файл из коллекции недоступен.": "Archivo de la colección no disponible.",
+  "Не найдено обновление этого варианта.": "No se encontró una actualización para esta variante.",
+  "Не удалось скачать файл.": "No se pudo descargar el archivo.",
+  "Лимит Nexus Mods исчерпан. Дождись обновления квоты.": "Se alcanzó el límite de Nexus Mods. Espera a que se restablezca.",
+  "Недостаточно места на диске.": "No hay suficiente espacio en disco.",
+  "Скачивание коллекции": "Descargando colección",
+  "Приостановлено": "En pausa",
+  "Скачано не всё": "Faltan algunos archivos",
+  "Остановить": "Detener",
+  "Пропуски и ошибки": "Archivos omitidos y errores",
+  "Включить необязательные моды": "Incluir mods opcionales",
+  "Скачать коллекцию": "Descargar colección",
+  "Продолжить скачивание": "Reanudar descarga"
 }

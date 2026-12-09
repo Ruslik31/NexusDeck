@@ -15,6 +15,7 @@ sealed partial class Deck {
   public string ModUid{get;init;}="";
   public int FileId{get;init;}
   public bool Manager{get;init;}
+  public string? CollectionFolder{get;init;}
   public string Name{get;}=name;
   public string Version{get;}=version;
   public DateTimeOffset QueuedAt{get;}=DateTimeOffset.UtcNow;
@@ -46,7 +47,7 @@ sealed partial class Deck {
   var dir=string.IsNullOrWhiteSpace(raw)?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"):Environment.ExpandEnvironmentVariables(raw);
   return Path.Combine(dir,"NexusDeck Mods");
  }
- void BroadcastDownloads()=>Send(new {type="transfers",rows=transfers.Select(x=>new {x.Id,x.Name,x.Version,x.Status,x.Message,x.Expected,x.Loaded,x.QueuedAt,x.CompletedAt,x.Manager,x.ModUid,x.FileId}).ToArray()});
+ void BroadcastDownloads(){Send(new {type="transfers",rows=transfers.Where(x=>x.CollectionFolder is null).Select(x=>new {x.Id,x.Name,x.Version,x.Status,x.Message,x.Expected,x.Loaded,x.QueuedAt,x.CompletedAt,x.Manager,x.ModUid,x.FileId}).ToArray()});if(CollectionBatchIsActive)BroadcastCollectionDownloads();}
  void CancelTransfer(string id)=>transfers.FirstOrDefault(x=>x.Id==id&&x.Status is ("queued" or "link" or "active"))?.Cancel.Cancel();
  void OpenTransfersFolder(){var path=TargetFolder();Directory.CreateDirectory(path);Open(path);}
  static string SafeArchiveName(string raw,string fallback){
@@ -101,7 +102,7 @@ sealed partial class Deck {
   try{
    var size=response.Content.Headers.ContentLength;
    job.Expected=size??file.bytes;job.Status="active";BroadcastDownloads();
-   var dir=TargetFolder();Directory.CreateDirectory(dir);part=Path.Combine(dir,"."+job.Id+".part");
+   var dir=job.CollectionFolder??TargetFolder();Directory.CreateDirectory(dir);if(job.CollectionFolder is not null)RequireRealCollectionDir(dir);part=Path.Combine(dir,"."+job.Id+".part");
    string fallback=file.name+(file.version.Length>0?" "+file.version:"");
    string name=SafeArchiveName(response.Content.Headers.ContentDisposition?.FileNameStar??response.Content.Headers.ContentDisposition?.FileName??Path.GetFileName(uri.AbsolutePath),fallback);
    await using(var stream=await response.Content.ReadAsStreamAsync(cancel))
@@ -111,16 +112,17 @@ sealed partial class Deck {
    string complete=Path.Combine(dir,name);
    for(int suffix=2;File.Exists(complete);suffix++)complete=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(name)} ({suffix}){Path.GetExtension(name)}");
    File.Move(part,complete);part=null;job.Status="complete";job.Message=Path.GetFileName(complete);
-   Notice(L("Скачано: {0}",job.Message));
+   if(job.CollectionFolder is null)Notice(L("Скачано: {0}",job.Message));
   }finally{
    if(part!=null)try{File.Delete(part);}catch{}
   }
  }
- async Task StartBackground(string uid,int fileId,string rawLink,int queueLimit=8,bool manager=false){
+ async Task StartBackground(string uid,int fileId,string rawLink,int queueLimit=8,bool manager=false,CollectionTransferSpec? collection=null){
   if(nativeTesting){Send(new{type="nativeQa",uid,fileId,linkRequired=rawLink==""});return;}
   if(!manager&&key.Length==0){Notice(L("Для скачивания подключи API-ключ в настройках."));return;}
-  var mod=FindMod(uid);
-  if(mod is null||mod.modId<=0||!ValidGame(mod.game)||!fileCache.TryGetValue(uid,out var known)||known.data.files.FirstOrDefault(x=>x.id==fileId) is not NexusFile file){
+  var mod=collection?.mod??FindMod(uid);
+  var file=collection?.file??(fileCache.TryGetValue(uid,out var known)?known.data.files.FirstOrDefault(x=>x.id==fileId):null);
+  if(mod is null||mod.modId<=0||!ValidGame(mod.game)||file is null||file.id!=fileId){
    Notice(L("Сначала выбери конкретный файл в карточке мода."));return;
   }
   Nxm? link=null;
@@ -130,7 +132,9 @@ sealed partial class Deck {
   if(transfers.Any(t=>t.ModUid==uid&&t.FileId==fileId&&t.Status is "queued" or "link" or "active")){Notice(L("Этот файл уже в очереди."));return;}
   if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=queueLimit){Notice(L("Очередь уже заполнена. Дождись окончания или отмени одну загрузку."));return;}
   transfers.RemoveAll(x=>x.Status=="authorization"&&x.Name==file.name);
-  var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId,Manager=manager};
+  var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId,Manager=manager,CollectionFolder=collection?.folder};
+  collection?.attached(job);
+  using var registration=(collection?.cancel??default).Register(()=>job.Cancel.Cancel());
   transfers.Insert(0,job);
   if(transfers.Count>50){int prior=transfers.FindLastIndex(t=>!QueueActive(t));if(prior>=0)transfers.RemoveAt(prior);}
   BroadcastDownloads();
@@ -142,8 +146,8 @@ sealed partial class Deck {
     await DownloadStandardFree(mod,file,job,cancel,true);return;
    }
    if(link is null){
-    var account=await Request(ApiRoot+"users/validate.json",key,null,cancel);
-    if(!account.TryGetProperty("is_premium",out var premium)||premium.ValueKind!=JsonValueKind.True){
+    bool premium=collection?.premium??(Child(await Request(ApiRoot+"users/validate.json",key,null,cancel),"is_premium").ValueKind==JsonValueKind.True);
+    if(!premium){
      await DownloadStandardFree(mod,file,job,cancel);return;
     }
    }
@@ -151,12 +155,14 @@ sealed partial class Deck {
    using var response=await OpenCdn(source.Uri,cancel);
    await DownloadFromCdnResponse(response,source.Uri,file,job,cancel);
   }catch(OperationCanceledException){job.Status="cancelled";job.Message=L("Загрузка остановлена.");}
+  catch(IOException e) when(collection is not null&&IsCollectionDiskFull(e)){job.Status="disk";}
+  catch(NexusQuotaException e) when(collection is not null){job.Status="rate";job.Message=e.Message;}
   catch(Exception e){job.Status="error";job.Message=e is HttpRequestException?L("Не удалось связаться с Nexus Mods."):e is IOException?L("Не удалось сохранить файл полностью. Проверь диск и повтори."):e.Message;}
   finally{
    if(entered)oneTransfer.Release();
    job.CompletedAt=DateTimeOffset.UtcNow;
    if(job.Status=="complete")RecordCatalogReceipt(mod,file);
-   job.Cancel.Dispose();BroadcastDownloads();
+   registration.Dispose();job.Cancel.Dispose();BroadcastDownloads();
   }
  }
  static async Task NativeChecks(){

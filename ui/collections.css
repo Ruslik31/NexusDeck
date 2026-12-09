@@ -9,13 +9,27 @@
 .ndc-filters input,.ndc-filters select,.ndc-detail-tools select,.ndc-detail-tools input{width:100%;min-width:0}
 .ndc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:.8rem;margin:.75rem 0}
 .ndc-card{display:flex;flex-direction:column;min-width:0;border:1px solid #303439;background:#181b1e;border-radius:12px;overflow:hidden}
-.ndc-art{position:relative;display:grid;place-items:center;aspect-ratio:16/7;background:linear-gradient(115deg,#34251d,#20262c);color:#e5a56e;font-size:1.75rem}
-.ndc-art img,.ndc-hero>img{width:100%;height:100%;object-fit:cover}
-.ndc-card-main{display:grid;gap:.45rem;padding:.8rem;flex:1}
+.ndc-art{position:relative;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(115deg,#34251d,#20262c);color:#e5a56e;font-size:1.75rem}
+.ndc-art-placeholder{position:absolute;inset:0;display:grid;place-items:center}
+.ndc-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.ndc-art .ndc-art-front{z-index:1}
+.ndc-art-contain .ndc-art-front{object-fit:contain}
+.ndc-art .ndc-art-back{filter:blur(16px) brightness(.53);transform:scale(1.13)}
+.ndc-hero>img{width:100%;height:100%;object-fit:cover}
+.ndc-card-main{display:flex;flex-direction:column;gap:.6rem;padding:.8rem;flex:1}
+.ndc-card-main .ndc-actions{margin-block-start:auto;padding-block-start:.1rem}
 .ndc-link{padding:0!important;border:0!important;background:none!important;text-align:start;color:#edaa72!important;font:inherit;overflow-wrap:anywhere}
 .ndc-link:hover{text-decoration:underline}
 .ndc-card p,.ndc-card h3{margin:0;overflow-wrap:anywhere}
-.ndc-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ndc-summary{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;color:#c3c9ce;font-size:.81rem;line-height:1.43}
+.ndc-metadata{display:grid;justify-items:start;gap:.4rem;font-size:.78rem;color:#aab1b7}
+.ndc-identity,.ndc-stats{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;min-width:0}
+.ndc-identity strong{font-weight:600;color:#c7cdd2}
+.ndc-identity span,.ndc-identity strong{overflow-wrap:anywhere}
+.ndc-stats{font-variant-numeric:tabular-nums}
+.ndc-chip,.ndc-adult{padding:.12rem .35rem;border-radius:.28rem;background:#22272c;display:inline-flex;align-items:center;gap:.28rem}
+.ndc-chip-icon{color:#e5a56e}.ndc-adult{color:#eda0a0}
+.ndc-updated{font-size:.72rem;color:#aab1b7}
 .ndc-meta{color:#a7aeb4;font-size:.86em;overflow-wrap:anywhere}
 .ndc-pagebar{align-items:center;justify-content:space-between;margin:.65rem 0}
 .ndc-pagebar form{display:flex;gap:.45rem;align-items:center}
@@ -25,7 +39,21 @@
 .ndc-hero>img{min-height:180px;max-height:300px}
 .ndc-hero.ndc-noart{grid-template-columns:1fr}
 .ndc-body{border:1px solid #303439;border-radius:10px;padding:.85rem;margin:.75rem 0;overflow-wrap:anywhere}
-.ndc-body p{margin:.6rem 0;white-space:pre-wrap}
+.ndc-body p{margin:.6rem 0}
+.ndc-body .cat-text details{padding:.5rem .75rem;margin:.75rem 0;border:1px solid #34393e;border-radius:.5rem}
+.ndc-body .cat-text details[open]>summary{padding-bottom:.35rem;border-bottom:1px solid #303439}
+.ndc-body .cat-text details>summary{overflow-wrap:anywhere}
+.ndc-body .cat-text .nd-description-image img,.ndc-body .cat-text .nd-description-banner img{max-block-size:32rem;object-fit:contain}
+.ndc-body .cat-text .nd-description-banner{display:inline-block;max-inline-size:100%}
+.ndc-body .cat-text pre{white-space:pre;overflow:auto}
+.ndc-batch,.ndc-download-card{padding:.75rem;border:1px solid #303439;border-radius:10px;margin:.65rem 0;background:#181b1e}
+.ndc-batch-optional{display:flex;align-items:center;gap:.45rem;min-height:34px}
+.ndc-download-card{display:block}
+.ndc-download-card h3{margin:.2rem 0 .45rem;font-size:1rem}
+.ndc-download-progress{display:grid;gap:.6rem;margin-top:.6rem}
+.ndc-download-progress progress{width:100%;height:.65rem;accent-color:var(--hot)}
+.ndc-download-stat{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.ndc-download-errors{max-height:18rem;overflow:auto}
 .ndc-gallery,.ndc-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
 .ndc-gallery button{padding:0;overflow:hidden;border-radius:.45rem}
 .ndc-gallery img{width:7.5rem;aspect-ratio:16/9;object-fit:cover;display:block}
