@@ -47,8 +47,12 @@ sealed partial class Deck
    void Bound(string suffix,string op)
    {
     var v=Child(p,input+suffix);
-    if(v.ValueKind==JsonValueKind.Number&&v.TryGetInt32(out var n)&&n>=0&&n<=int.MaxValue/multiplier)
-     checks.Add(new{value=n*multiplier,op});
+    if(v.ValueKind!=JsonValueKind.Number)return;
+    if(multiplier==1){
+     if(v.TryGetInt32(out var n)&&n>=0)checks.Add(new{value=n,op});
+    }else if(v.TryGetDecimal(out var size)&&size>=0&&size<=int.MaxValue/(decimal)multiplier){
+     checks.Add(new{value=(int)Math.Round(size*multiplier),op});
+    }
    }
    Bound("Min","GTE");Bound("Max","LTE");
    foreach(var check in checks)filter.Add(new Dictionary<string,object>{{field,new[]{check}}});

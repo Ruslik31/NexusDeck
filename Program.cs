@@ -130,6 +130,7 @@ sealed partial class Deck : Form {
     case "dependencyPlan": await DependencyPlan(p);break;
     case "dependencyFetch": await DependencyFetch(p);break;
     case "resolveDeckLink": await ResolveDeckLink(p);break;
+    case "catalogSearchLink": await CatalogSearchLink(p);break;
     case "loadNexusSection": await LoadNexusSection(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
     case "siteFileMarks": if(!qa)await SendWebsiteFileMarks(value,S(p,"tab"),S(p,"scope"));break;

@@ -61,9 +61,13 @@ sealed partial class Deck {
     else if(mode=="author")filter.Add(creators);
     else filter.Add(new{filter=new object[]{names,creators},op="OR"});
    }
-   string sort=CatInput(p,"sort",20) switch{"new"=>"createdAt","downloads"=>"downloads","likes"=>"endorsements","name"=>"name","relevance" when term.Length>0=>"relevance",_=>"updatedAt"};
+   string sort=CatInput(p,"sort",20) switch{"new"=>"createdAt","downloads"=>"downloads","unique"=>"uniqueDownloads","likes"=>"endorsements","name"=>"name","size"=>"size","comments"=>"lastComment","relevance" when term.Length>0=>"relevance",_=>"updatedAt"};
+   var advanced=Child(p,"advanced");
+   string direction=CatInput(advanced,"sortDirection",4) switch{"ASC"=>"ASC","DESC"=>"DESC",_=>sort=="name"?"ASC":"DESC"};
+   if(int.TryParse(S(advanced,"timeDays"),out var days)&&days is 1 or 7 or 14 or 28 or 365)
+    filter.Add(CatalogClause(sort=="updatedAt"?"updatedAt":"createdAt",DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture),"GTE"));
    const string query="query DeckCatalog($filter:ModsFilter,$sort:[ModsSort!],$offset:Int,$count:Int){mods(filter:$filter,sort:$sort,offset:$offset,count:$count){totalCount nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements downloads fileSize category uploader{memberId name avatar modCount} tags{name retired} game{id domainName name}}}}";
-   var result=await CatalogQuery(query,new{filter=new{filter,op="AND"},sort=new[]{new Dictionary<string,object>{{sort,new{direction=sort=="name"?"ASC":"DESC"}}}},offset=page*CatalogPageSize,count=CatalogPageSize},"mods",work.Token);
+   var result=await CatalogQuery(query,new{filter=new{filter,op="AND"},sort=new[]{new Dictionary<string,object>{{sort,new{direction}}}},offset=page*CatalogPageSize,count=CatalogPageSize},"mods",work.Token);
    work.Token.ThrowIfCancellationRequested();
    var rows=new List<CatalogCard>();
    foreach(var row in ArrayOf(Child(result,"nodes"))){

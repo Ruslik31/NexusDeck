@@ -4,6 +4,81 @@ const catNum=new Intl.NumberFormat(DeckLocale.language);
 const catSend=(action,data)=>window.chrome?.webview?.postMessage({action,...data});
 
 
+function catalogLinkTarget(raw,selectedGame){
+ const value=typeof raw==='string'?raw.trim():'';
+ if(!value||value.length>2100||/[\u0000-\u001f\u007f]/u.test(value))return null;
+ const numeric=/^[1-9]\d{0,9}$/.test(value)&&Number(value)<=2147483647;
+ if(numeric&&typeof selectedGame==='string'&&/^[a-z0-9][a-z0-9_-]{0,80}$/.test(selectedGame)){
+  return {kind:'mod',url:'https://www.nexusmods.com/'+selectedGame+'/mods/'+value+'?tab=description'};
+ }
+ const supplied=/^(?:www\.)?nexusmods\.com(?:\/|$)/i.test(value)?'https://'+value:value;
+ const beforeQuery=supplied.split(/[?#]/,1)[0];
+ if(beforeQuery.includes('\\')||/(?:^|\/)(?:\.|%2e){1,2}(?=\/|$)/i.test(beforeQuery))return null;
+ let url;try{url=new URL(supplied);}catch{return null;}
+ if(!['https:','http:'].includes(url.protocol)||url.port||url.username||url.password||!['www.nexusmods.com','nexusmods.com'].includes(url.hostname))return null;
+ const positiveInt=s=>Number(s)<=2147483647;
+ const mod=url.pathname.match(/^\/(?:games\/)?([a-z0-9][a-z0-9_-]{0,80})\/mods\/([1-9]\d{0,9})\/?$/i);
+ if(mod&&positiveInt(mod[2])){
+  const supported=['description','files','requirements','posts','images','videos','docs','articles','bugs','stats','forum','logs','activity','changelog'];
+  const requested=[...url.searchParams].find(([key])=>key.toLowerCase()==='tab')?.[1]?.toLowerCase();
+  const tab=supported.includes(requested)&&requested!=='description'?requested:/^#requirements$/i.test(url.hash)?'requirements':'description';
+  return {kind:'mod',url:'https://www.nexusmods.com/'+mod[1].toLowerCase()+'/mods/'+mod[2]+'?tab='+tab};
+ }
+ const author=url.pathname.match(/^\/users\/([1-9]\d{0,9})\/?$/i);
+ if(author&&positiveInt(author[1]))return {kind:'author',memberId:author[1]};
+ const gameRoute=url.pathname.match(/^\/(?:games\/)?([a-z0-9][a-z0-9_-]{0,80})(?:\/mods)?\/?$/i);
+ if(gameRoute){
+  const domain=gameRoute[1].toLowerCase();
+  if(!['about','account','articles','collections','downloads','games','login','mods','news','search','users'].includes(domain))return {kind:'game',domain};
+ }
+ return null;
+}
+let catalogLinkSerial=0,catalogLinkJob=null;
+const catalogLinkInput=$('catQuery');
+catalogLinkInput.maxLength=2100;
+function clearCatalogLink(){
+ clearTimeout(catalogLinkJob?.timeout);catalogLinkJob=null;
+}
+function renderCatalogLinkStatus(){
+ const job=catalogLinkJob;
+ if(!job||job.raw!==catalogLinkInput.value)return;
+ $('catStatus').textContent=job.error||t("Ищу в Nexus Mods…");
+ $('catRetry').hidden=!job.error;
+ $('catOpenAuthor').hidden=true;
+}
+function startCatalogLink(target){
+ const raw=catalogLinkInput.value,key=JSON.stringify(target);
+ if(catalogLinkJob?.raw===raw&&catalogLinkJob.key===key&&!catalogLinkJob.error){renderCatalogLinkStatus();return;}
+ clearCatalogLink();clearTimeout(catTimer);
+ ++catalogRequest;catBusy=catHasError=false;passiveCatalogId='';
+ const id='catalog-link-'+(++catalogLinkSerial),job={id,raw,key,error:''};
+ catalogLinkJob=job;
+ job.timeout=setTimeout(()=>{
+  if(catalogLinkJob!==job)return;
+  job.error=t("Поиск по ссылке занял слишком много времени. Попробуй ещё раз.");
+  renderCatalogLinkStatus();
+ },19000);
+ drawCatalog(true);
+ catSend('catalogSearchLink',{value:id,...target});
+}
+function acceptCatalogSearchLink(d){
+ const job=catalogLinkJob;
+ if(!job||d.id!==job.id||catalogLinkInput.value!==job.raw||view!=='catalog')return;
+ clearTimeout(job.timeout);
+ if(d.error||!d.card?.mod&&!d.profile?.memberId&&!d.game?.domain){
+  job.error=t("Не удалось открыть ссылку в Nexus Deck. Проверьте адрес и попробуйте снова.");
+  renderCatalogLinkStatus();
+  return;
+ }
+ clearCatalogLink();
+ catalogLinkInput.value=d.game?'':lastCatalogQuery?.term||'';
+ authorSearchControls();
+ if(d.game){pickCatalogGame(d.game.domain,d.game.name);return;}
+ if(d.profile){openDeckAuthor(d.profile.name,d.profile);return;}
+ drawCatalog(true);
+ showCatalogDetails(d.card,d.tab||'desc');
+}
+
 let pickerContext='catalog',libraryGameQuery='',catalogGameQuery='',libraryGameSort='popular',catalogGameSort='popular';
 let catalogLayout='grid';
 try{catalogLayout=DeckDiskStorage.preferences.getItem('deckCatalogLayout')==='list'?'list':'grid';}catch{}
@@ -57,7 +132,7 @@ function updatePickerArtwork(rows){
 const catalogPrefsKey='nexusDeck.catalog.v1';
 let catalogPrefsRestored=false,restoreCategory=null;
 function saveCatalogPrefs(){
- if(typeof authorQueryFields==='function'&&authorContext)return;
+ if(typeof authorQueryFields==='function'&&authorContext||catalogLinkTarget($('catQuery').value,catGame))return;
  try{
   DeckDiskStorage.preferences.setItem(catalogPrefsKey,JSON.stringify({
    game:catGame,gameName:catGameName,term:$('catQuery').value,sort:$('catSort').value,mode:$('catSearchMode').value,
@@ -96,8 +171,11 @@ function syncCatalogVisibility(){
 }
 let catRendered=false,passiveCatalogId='',lastPassiveCatalog=0,lastCatalogQuery=null,visibleSyncTimer;
 function loadCatalog(page=0){
+ const target=catalogLinkTarget(catalogLinkInput.value,catGame);
+ if(target){startCatalogLink(target);return;}
+ clearCatalogLink();
  catPage=page;catBusy=true;catHasError=false;passiveCatalogId='';saveCatalogPrefs();if(typeof authorSearchControls==='function')authorSearchControls();drawCatalog();
- lastCatalogQuery={term:$('catQuery').value,game:catGame,category:$('catCategory').value,tag:catalogTag,sort:$('catSort').value,page:String(page),advanced:advancedFilters,...authorQueryFields()};
+ lastCatalogQuery={term:$('catQuery').value.trim().slice(0,100),game:catGame,category:$('catCategory').value,tag:catalogTag,sort:$('catSort').value,page:String(page),advanced:advancedFilters,...authorQueryFields()};
  drawAdvancedSummary();catSend('catalogSearch',{value:String(++catalogRequest),...lastCatalogQuery});
 }
 function refreshVisibleLists(force=false){
@@ -107,7 +185,7 @@ function refreshVisibleLists(force=false){
   if(view==='tracked')requestTrackedLibrary(force);
   if(view!=='catalog'||catBusy||catHasError||!lastCatalogQuery||passiveCatalogId||$('dialog').open||
    !$('catGamePanel').hidden||Date.now()-lastPassiveCatalog<30000)return;
-  if($('catQuery').value!==lastCatalogQuery.term||$('catTagQuery').value!==lastCatalogQuery.tag)return;
+  if($('catQuery').value.trim().slice(0,100)!==lastCatalogQuery.term||$('catTagQuery').value!==lastCatalogQuery.tag)return;
   passiveCatalogId=String(++catalogRequest);lastPassiveCatalog=Date.now();
   catSend('catalogSearch',{value:passiveCatalogId,...lastCatalogQuery});
  },force?1800:350);
@@ -291,7 +369,7 @@ function drawCatalog(keepPosition=false){
   $('catStatus').textContent=t("Найдено: ")+catNum.format(catTotal);
   out.replaceChildren(...catRows.map(c=>catalogLayout==='list'?neatRow(c.mod,c):cardCatalog(c)));if(!catRows.length)out.append(el('div','empty',t("Моды не найдены. Попробуй изменить поиск или сбросить фильтры.")));
  }
- drawCatalogPages();restore();
+ drawCatalogPages();renderCatalogLinkStatus();restore();
 }
 
 
@@ -655,7 +733,8 @@ for(const bar of document.querySelectorAll('[data-catalog-pager]')){
   input.value=String(n);input.removeAttribute('aria-invalid');catalogPage(n-1);
  };
 }
-$('catQuery').oninput=()=>{authorSearchControls();saveCatalogPrefs();clearTimeout(catTimer);++catalogRequest;catBusy=true;drawCatalog();catTimer=setTimeout(()=>loadCatalog(0),380);};
+catalogLinkInput.oninput=()=>{clearCatalogLink();authorSearchControls();saveCatalogPrefs();clearTimeout(catTimer);++catalogRequest;catBusy=true;drawCatalog();catTimer=setTimeout(()=>loadCatalog(0),380);};
+catalogLinkInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();clearTimeout(catTimer);loadCatalog(0);}};
 $('catCategory').onchange=$('catSort').onchange=()=>loadCatalog(0);
 $('catTagQuery').onchange=applyCatalogTag;
 $('catTagQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyCatalogTag();}};
@@ -669,6 +748,7 @@ $('catRetry').onclick=()=>loadCatalog(catPage);
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){modSheet=null;closeGalleryViewer();}});
 window.chrome?.webview?.addEventListener('message',e=>{
  const d=e.data;
+ if(d.type==='catalogSearchLink'){acceptCatalogSearchLink(d);return;}
  if(d.type==='nexusSection'&&nativeSection?.id===d.id&&nativeSection.mod.uid===d.uid&&nativeSection.tab===d.tab&&nativeSection.root.isConnected){
   renderNativeSection(nativeSection,d.data);
  }

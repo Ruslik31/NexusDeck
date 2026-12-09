@@ -4,6 +4,8 @@
 
 **Для проверки обновлений, отслеживаемых модов и загрузок нужен персональный API-ключ Nexus Mods.** [Как получить и подключить ключ](#персональный-api-ключ-nexus-mods).
 
+[Скачать актуальный стабильный выпуск для Windows x64](https://github.com/Ruslik31/NexusDeck/releases/latest) · [English quick start](#english-quick-start)
+
 ## Установка на Windows
 
 1. Запусти файл `NexusDeck-<версия>-win-x64-Setup.exe` из раздела **Releases**. В том же релизе есть контрольная сумма SHA-256 и ZIP для запуска без установки. По умолчанию программа ставится в `%LOCALAPPDATA%\Programs\Nexus Deck` для текущего пользователя, без прав администратора.
@@ -24,10 +26,11 @@
 
 ## Возможности
 
-- Каталог Nexus Mods с поиском по автору, карточками пользователей и расширенными фильтрами.
+- Публичный каталог Nexus Mods: поиск по названию и автору, профили, вставка ссылки на мод, автора или игру, поиск по ID мода в выбранной игре.
+- Расширенные фильтры с несколькими категориями и тегами, языками, числовыми диапазонами и импортом настроек из ссылки на каталог Nexus.
 - Переводы с быстрым скачиванием, список модов, которым нужен этот мод, и коллекции, в которые он входит.
 - Импорт истории и проверка обновлений относительно последнего скачивания, а не установленных файлов.
-- Версии файлов, требования мода и фоновая очередь с прогрессом и отменой.
+- Список версий с описаниями отдельных файлов, требованиями и отметками скачивания. Обычная загрузка сохраняет архив, а «В менеджер модов» передаёт ссылку зарегистрированному менеджеру.
 - Отметки скачанных файлов: локальные загрузки и отметки с вкладки Files у того же аккаунта Nexus. Чтобы дополнить отметки с сайта, войди через «Импорт истории» и открой список файлов выбранного мода.
 - 18 языков интерфейса. По умолчанию используется язык интерфейса Windows, ручной выбор запоминается.
 
@@ -55,11 +58,26 @@
 ### Импорт истории и загрузки
 
 1. Нажми **Импорт истории** и отдельно войди на сайте Nexus Mods. API-ключ не заменяет этот вход. Если встроенный браузер не открывает историю, используй локальный помощник из папки `browser-helper` и импорт JSON.
-2. В карточке мода нажми **Скачать**, выбери файл, затем **Скачать в фоне**. Архив появится в папке `NexusDeck Mods` в «Загрузках».
+2. В карточке мода нажми **Скачать**. Если доступно несколько вариантов, выбери нужный файл. Во вкладке **Файлы** видны описания и даты, предоставленные Nexus. Архив появится в папке `NexusDeck Mods` в «Загрузках» (в portable-версии он остаётся в `portable-data`).
+3. Если хочешь передать скачивание внешнему менеджеру, нажми **В менеджер модов**. Для этого в Windows должен быть зарегистрирован обработчик NXM, например Vortex или Mod Organizer 2. Deck не меняет связанный с NXM менеджер.
 
 При сохранённом входе Deck может импортировать новые позиции истории в фоне. Проверка обновлений работает отдельно через API. Обе функции можно отключить в настройках.
 
 Это неофициальная версия для личного использования и тестирования. Для распространения приложения широкой аудитории нужна [регистрация по правилам Nexus Mods API](https://help.nexusmods.com/article/114-api-acceptable-use-policy). Импорт зависит от формата страницы истории Nexus.
+
+## Поиск по ссылке или ID
+
+Вставь ссылку Nexus Mods в поле поиска каталога. Deck откроет карточку мода, профиль автора или каталог выбранной игры. Для мода распознаётся поддерживаемая вкладка, например `?tab=files`. Параметры, не нужные для поиска, не мешают. Вставка ссылки не запускает скачивание и не переключает обработчик NXM.
+
+Если игра уже выбрана, введи только ID мода. Например, `117908` при выбранной Skyrim Special Edition откроет **NPCs Learn to Aim**. ID относится к конкретной игре.
+
+### Импорт фильтров с сайта
+
+1. Скопируй адрес **списка модов** Nexus Mods с выбранными фильтрами.
+2. В Deck открой **Расширенные фильтры**, вставь адрес и нажми **Загрузить из ссылки**.
+3. Проверь предварительный результат и нажми **Применить фильтры**. Импорт заменяет текущий набор фильтров каталога. Закрытие окна без применения ничего не меняет.
+
+Переносятся игра, несколько категорий и тегов, исключаемые теги, языки, поиск по отдельным полям, диапазоны размера, загрузок и одобрений, поддерживаемые периоды и сортировка. Если параметр не поддерживается (например, случайная сортировка), Deck укажет это в окне импорта. Номер страницы не переносится.
 
 ## Авторы в каталоге
 
@@ -97,6 +115,8 @@ Deck не разворачивает коллекции в игре сам. Дл
     dotnet build -c Release -o review-build
     .\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
 
+Для проверки публичного каталога на живых данных запусти собранный `NexusDeck.exe` с `--qa-deck-links` (поиск по ссылкам и ID) или `--qa-catalog-filters` (фильтры и их импорт). Эти проверки не скачивают моды и не используют личный аккаунт.
+
 ## Сборка установщика
 
 На Windows установите [Inno Setup](https://jrsoftware.org/isinfo.php), затем из корня репозитория запустите в PowerShell:
@@ -114,21 +134,14 @@ Deck не разворачивает коллекции в игре сам. Дл
 
 MIT. См. [LICENSE](LICENSE).
 
-*Unofficial Windows library for Nexus Mods: view your download history, track updates, and download a selected file version without installing it into a game.*
+## English quick start
+
+Nexus Deck is an unofficial Windows client for Nexus Mods. It browses the catalog, checks updates, and downloads archives without installing them into a game. Get the [latest stable installer or portable ZIP](https://github.com/Ruslik31/NexusDeck/releases/latest).
 
 A [Personal API Key](https://www.nexusmods.com/users/myaccount?tab=api) is required for update checks, tracked mods, and downloads. In Nexus Deck, open **Settings**, paste the key, then select **Connect API key**. Use the same Nexus Mods account for **Import history**, which requires separate website sign-in. The public catalog does not need a key.
 
 ## Online catalog
 
-Open **Каталог** to browse the public Nexus Mods catalog without importing history. Search
-mods or authors, look up games, select categories, tags and languages, and sort or page through results.
-A mod card shows the description and Nexus requirements, offers the same file/version
-picker and download queue as the library, and can be bookmarked locally.
-The app does not automatically install a mod or its dependencies. The app can display the mod's posts, activity, reported bugs, and other supported tabs. The catalog uses the official Nexus Mods GraphQL API. Adult results are hidden by default.
-
-Windows QA: run `NexusDeck.exe --qa-catalog` from the build directory to test live public
-catalog browsing and the file picker (no account access or downloads).
-
-### Testing the 1.6.3 Windows prerelease
-
-Install or extract 1.6.2 first. Close the app entirely and launch its existing executable as `NexusDeck.exe --test-update-1.6.3`. In **Settings**, choose **Check for application updates** and confirm the offer. This opt-in applies to that launch only and uses the same verified installer or portable package as a regular update. A normal launch checks stable releases only; 1.6.3 is not offered to stable users.
+- **Catalog search:** paste a Nexus Mods mod, author, or game URL. A supported tab such as `?tab=files` opens in Deck without starting a download. With a game selected, you can enter just the mod ID.
+- **Advanced filters → Load from link:** paste a Nexus mod-list URL to preview its game, categories, tags, languages, ranges, and sorting. Select **Apply filters** to replace the current filters. Unsupported parameters are reported.
+- **Files:** view the author's text for each file, download an archive, or hand the link to your configured mod manager. Collections can be downloaded as archives without installing or applying the collection's mod rules.

@@ -116,6 +116,36 @@ sealed partial class Deck
    if(await Is("document.querySelector('#mod-tab-files')?.getAttribute('aria-selected')==='true'")){checks["realPublicModFilesTab"]=true;break;}
   }
   checks.TryAdd("realPublicModFilesTab",false);
+  async Task Paste(string value,bool enter=false)
+  {
+   await core.ExecuteScriptAsync("(()=>{const input=$('catQuery');input.value="+JsonSerializer.Serialize(value)+
+    ";input.dispatchEvent(new Event('input',{bubbles:true}));"+
+    (enter?"input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));":"")+"})()");
+  }
+  async Task<bool> WaitFor(string expression)
+  {
+   for(var i=0;i<60;i++){if(await Is(expression))return true;await Task.Delay(250);}return false;
+  }
+  await core.ExecuteScriptAsync("$('dialog').close();selectView('catalog',true)");
+  await Paste("SkyUI",true);
+  checks["searchBoxOrdinaryText"]=await WaitFor("!catBusy&&!catHasError&&catRows.some(row=>row.mod.name==='SkyUI')");
+  await Paste(publicBase+"?unrelated="+new string('a',120)+"&tab=files&file_id=1234#anything");
+  checks["searchBoxPastedMod"]=await WaitFor("modSheet?.c.mod.modId===189092&&modSheet?.tab==='files'&&$('catQuery').value==='SkyUI'");
+  await core.ExecuteScriptAsync("$('dialog').close()");
+  await Paste("https://www.nexusmods.com/users/4613231?tab=user+files&utm_source=copy#mods",true);
+  checks["searchBoxPastedAuthor"]=await WaitFor("authorContext?.profile.memberId===4613231&&authorContext?.scope==='published'");
+  await core.ExecuteScriptAsync("leaveDeckAuthor()");
+  await Paste("nexusmods.com/games/skyrimspecialedition/mods/?utm_source=copy");
+  checks["searchBoxPastedGame"]=await WaitFor("catGame==='skyrimspecialedition'&&$('catQuery').value===''&&!catBusy&&!catHasError&&catRows.length>0");
+  await Paste("189092",true);
+  checks["searchBoxSelectedGameModId"]=await WaitFor("modSheet?.c.mod.modId===189092&&modSheet?.tab==='desc'&&catGame==='skyrimspecialedition'");
+  await core.ExecuteScriptAsync("$('dialog').close()");
+  await core.ExecuteScriptAsync("(()=>{const input=$('catQuery');const enter=value=>{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));};enter("+
+   JsonSerializer.Serialize(publicBase+"?tab=files")+");enter('SkyUI');})()");
+  checks["searchBoxStaleLinkIgnored"]=await WaitFor("!catBusy&&!catHasError&&$('catQuery').value==='SkyUI'&&!$('dialog').open");
+  await Task.Delay(500);
+  checks["searchBoxStaleLinkIgnored"]&=await Is("!$('dialog').open");
+
   checks["preservedOneWindow"]=Application.OpenForms.Count==1;
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-deck-links.json"),JsonSerializer.Serialize(checks));
  }

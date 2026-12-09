@@ -25,7 +25,7 @@ function authorQueryFields(){
 }
 function authorSearchControls(){
  const inProfile=!!authorContext, byAuthor=$('catSearchMode').value==='author';
- $('catQuery').placeholder=inProfile?t("Найти среди модов автора"):byAuthor?t("Например, sasnikol"):t("Например, SkyUI");
+ $('catQuery').placeholder=inProfile?t("Найти среди модов автора"):byAuthor?t("Например, sasnikol"):t("Название, ссылка Nexus или ID мода");
  $('catOpenAuthor').hidden=inProfile||!byAuthor||!authorName($('catQuery').value);
  const panel=$('catAuthorPanel');panel.hidden=!inProfile;
  $('catCatalogIntro').hidden=inProfile;

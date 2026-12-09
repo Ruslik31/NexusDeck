@@ -1,8 +1,8 @@
 const advancedKeys=['categories','includeTags','excludeTags','languages'];
 const advancedText=[['title',t("Название")],['description',t("Описание")],['author',t("Автор")],['uploader',t("Загрузил")]];
-const advancedRanges=[['size',t("Размер основного файла, МБ"),2147483],['downloads',t("Загрузки"),2147483647],['endorsements',t("Одобрения"),2147483647]];
+const advancedRanges=[['size',t("Размер основного файла, МБ"),2147483.647],['downloads',t("Загрузки"),2147483647],['endorsements',t("Одобрения"),2147483647]];
 const advancedFlags=[['hideTranslations',t("Скрыть переводы")],['vortex',t("Поддержка Vortex")],['updated',t("Только обновлявшиеся моды")]];
-let advancedFilters={},advancedFacets={},advancedDraft=null,advancedFacetLoading=false,advancedFacetError=false;
+let advancedFilters={},advancedFacets={},advancedDraft=null,advancedImport=null,advancedFacetLoading=false,advancedFacetError=false;
 const advancedFacetCache=new Map();
 function normalizeAdvanced(raw={}){
  const out={};
@@ -13,10 +13,12 @@ function normalizeAdvanced(raw={}){
  }
  for(const [k] of advancedText){const v=raw?.[k];if(typeof v==='string'&&v.trim())out[k]=v.trim().slice(0,100);}
  for(const [k,,max] of advancedRanges)for(const edge of ['Min','Max']){
-  const v=raw?.[k+edge];if(Number.isInteger(v)&&v>=0&&v<=max)out[k+edge]=v;
+  const v=raw?.[k+edge];if((k==='size'?typeof v==='number'&&Number.isFinite(v):Number.isInteger(v))&&v>=0&&v<=max)out[k+edge]=k==='size'?Math.round(v*1000)/1000:v;
  }
  for(const [k] of advancedFlags)if(raw?.[k]===true)out[k]=true;
  if(['any','only'].includes(raw?.adult))out.adult=raw.adult;
+ if(NexusFilterLink.days.includes(raw?.timeDays))out.timeDays=raw.timeDays;
+ if(['ASC','DESC'].includes(raw?.sortDirection))out.sortDirection=raw.sortDirection;
  return out;
 }
 function filtersForEditor(){
@@ -28,14 +30,18 @@ function filtersForEditor(){
 }
 function drawAdvancedSummary(){
  const out=$('catAdvancedSummary'),current=filtersForEditor(),items=[];
+ const number=new Intl.NumberFormat(DeckLocale.language,{maximumFractionDigits:3});
  const labels={categories:t("Категория"),includeTags:t("Тег +"),excludeTags:t("Тег −"),languages:t("Язык")};
  for(const k of advancedKeys)for(const v of current[k])items.push([labels[k]+': '+v,k,v]);
  for(const [k,label] of advancedText)if(current[k])items.push([label+': '+current[k],k]);
  for(const [k,label] of advancedFlags)if(current[k])items.push([label,k]);
+ if(current.timeDays)items.push([t("За последние {0} дн.",current.timeDays),'timeDays']);
+ if(current.sortDirection==='ASC'&&$('catSort').value!=='name'||current.sortDirection==='DESC'&&$('catSort').value==='name')
+  items.push([current.sortDirection==='ASC'?t("По возрастанию"):t("По убыванию"),'sortDirection']);
  if(current.adult)items.push([current.adult==='only'?t("Только для взрослых"):t("Любой возрастной рейтинг"),'adult']);
  for(const [k,label] of advancedRanges){
   const min=current[k+'Min'],max=current[k+'Max'];
-  if(min!=null||max!=null)items.push([label+': '+(min==null?t("любое"):catNum.format(min))+' — '+(max==null?t("любое"):catNum.format(max)),k,null,true]);
+  if(min!=null||max!=null)items.push([label+': '+(min==null?t("любое"):number.format(min))+' — '+(max==null?t("любое"):number.format(max)),k,null,true]);
  }
  $('catAdvanced').textContent=items.length?t("Фильтры · ")+items.length:t("Расширенные фильтры");
  out.hidden=!items.length;
@@ -69,7 +75,7 @@ function makeCatalogFilterChoices(k,title,facet,searchHint){
  const section=el('section','filter-section');section.append(el('h3','',title));
  const search=el('input');search.type='search';search.placeholder=searchHint;search.setAttribute('aria-label',searchHint);
  const selected=el('div','filter-selections'),list=el('div','filter-options');list.setAttribute('role','group');list.setAttribute('aria-label',title);
- const base=advancedFacets[facet]||[];
+ const base=(advancedImport&&advancedImport.game!==catGame?advancedFacetCache.get(advancedImport.game):advancedFacets)?.[facet]||[];
  function repaint(){
   const q=search.value.trim().toLocaleLowerCase();
   const values=advancedDraft[k];
@@ -115,7 +121,7 @@ function renderAdvancedInputs(){
  for(const [k,label,max] of advancedRanges){
   const row=el('div','filter-range');row.append(el('span','',label));
   for(const [suffix,caption] of [['Min',t("От")],['Max',t("До")]]){
-   const box=el('label','',caption),input=el('input');input.type='number';input.inputMode='numeric';input.min=0;input.max=max;input.step=1;input.name=k+suffix;
+   const box=el('label','',caption),input=el('input');input.type='number';input.inputMode='numeric';input.min=0;input.max=max;input.step=k==='size'?'0.001':'1';input.name=k+suffix;
    input.value=advancedDraft[k+suffix]??'';input.placeholder=t("Нет");
    input.oninput=()=>{advancedDraft[k+suffix]=input.value===''?null:input.valueAsNumber;$('catFilterError').hidden=true;};
    box.append(input);row.append(box);
@@ -131,11 +137,17 @@ function renderAdvancedInputs(){
  select.append(new Option(t("Скрыть"),'hide'),new Option(t("Любой"),'any'),new Option(t("Только для взрослых"),'only'));
  select.value=advancedDraft.adult||'hide';select.onchange=()=>advancedDraft.adult=select.value;
  age.append(select);attrs.append(age);
+ const period=el('label','filter-label',t("Период")),days=el('select');days.name='timeDays';
+ days.append(new Option(t("За всё время"),''),...NexusFilterLink.days.map(n=>new Option(t("За последние {0} дн.",n),String(n))));
+ days.value=advancedDraft.timeDays||'';days.onchange=()=>advancedDraft.timeDays=Number(days.value);period.append(days);attrs.append(period);
+ const dir=el('label','filter-label',t("Порядок сортировки")),direction=el('select');direction.name='sortDirection';
+ direction.append(new Option(t("По умолчанию"),''),new Option(t("По возрастанию"),'ASC'),new Option(t("По убыванию"),'DESC'));
+ direction.value=advancedDraft.sortDirection||'';direction.onchange=()=>advancedDraft.sortDirection=direction.value;dir.append(direction);attrs.append(dir);
  $('catFilterInputs').replaceChildren(text,limits,attrs);
 }
 function openAdvancedFilters(){
  closeGamePicker();
- advancedDraft=filtersForEditor();$('catFilterError').hidden=true;fillCatalogFilterChoices();renderAdvancedInputs();
+ advancedImport=null;advancedDraft=filtersForEditor();$('catFilterError').hidden=true;$('catFilterLink').value='';$('catFilterImportStatus').hidden=true;fillCatalogFilterChoices();renderAdvancedInputs();
  $('catFilterDialog').showModal();$('catFilterClose').focus();
 }
 function applyAdvancedDraft(){
@@ -148,13 +160,40 @@ function applyAdvancedDraft(){
    (bad||form.querySelector('[name="'+k+'Max"]')).focus();return;
   }
  }
- const next=normalizeAdvanced(advancedDraft);
- form.close();commitAdvanced(next);
+ const next=normalizeAdvanced(advancedDraft), imported=advancedImport;
+ form.close();
+ if(imported){
+  authorContext=authorReturn=null;
+  $('catQuery').value='';$('catSearchMode').value='all';$('catSort').value=imported.sort;
+  const target=imported.game;
+  if(catGame!==target){
+   catGame=target;catGameName=target?(catGameCachedNames.get(target)||label(target)):'';
+   drawGamePicker({keepScroll:true});loadCatalogCategories();
+  }
+ }
+ commitAdvanced(next);
 }
+function importAdvancedLink(){
+ const input=$('catFilterLink'),status=$('catFilterImportStatus'),parsed=NexusFilterLink.parse(input.value);
+ const warning=parsed?.ignored.length?t("Не перенесены параметры: {0}",parsed.ignored.join(', ')):'';
+ const ok=!!parsed?.applied;
+ status.dataset.error=String(!ok);status.hidden=false;
+ if(!ok){
+  status.textContent=parsed?t("В ссылке нет поддерживаемых фильтров.")+(warning?' '+warning:''):t("Нужна ссылка на список модов с nexusmods.com.");
+  input.focus();return;
+ }
+ advancedImport=parsed;advancedDraft=normalizeAdvanced(parsed.advanced);$('catFilterError').hidden=true;
+ fillCatalogFilterChoices();renderAdvancedInputs();
+ const game=parsed.game?(catGameCachedNames.get(parsed.game)||label(parsed.game)):t("Все игры");
+ const sort=[...$('catSort').options].find(o=>o.value===parsed.sort)?.textContent||'';
+ status.textContent=t("Загружено: {0} · {1}. Проверь фильтры и нажми «Применить фильтры».",game,sort)+(warning?' '+warning:'');
+}
+$('catFilterImport').onclick=importAdvancedLink;
+$('catFilterLink').oninput=()=>{$('catFilterImportStatus').hidden=true;};
 $('catAdvanced').onclick=openAdvancedFilters;
 $('catFilterClose').onclick=()=>$('catFilterDialog').close();
 $('catFilterRetry').onclick=loadCatalogCategories;
 $('catFilterApply').onclick=applyAdvancedDraft;
-$('catFilterReset').onclick=()=>{advancedDraft=normalizeAdvanced();$('catFilterError').hidden=true;fillCatalogFilterChoices();renderAdvancedInputs();};
-$('catFilterDialog').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.target.type!=='checkbox'){e.preventDefault();applyAdvancedDraft();}});
-$('catFilterDialog').addEventListener('close',()=>{advancedDraft=null;$('catAdvanced').focus({preventScroll:true});});
+$('catFilterReset').onclick=()=>{advancedImport=null;$('catFilterLink').value='';$('catFilterImportStatus').hidden=true;advancedDraft=normalizeAdvanced();$('catFilterError').hidden=true;fillCatalogFilterChoices();renderAdvancedInputs();};
+$('catFilterDialog').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.target.type!=='checkbox'){e.preventDefault();if(e.target.id==='catFilterLink')importAdvancedLink();else applyAdvancedDraft();}});
+$('catFilterDialog').addEventListener('close',()=>{advancedDraft=null;advancedImport=null;$('catAdvanced').focus({preventScroll:true});});

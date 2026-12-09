@@ -25,3 +25,8 @@
 .filter-range>span{grid-column:1/-1}
 .filter-range label{display:grid;gap:3px}
 #catFilterError{color:#ffa286;margin:0;flex:1}
+.filter-import{margin-bottom:10px}
+.filter-import-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filter-import-row input:not([type=checkbox]){flex:1 1 270px;width:auto}
+#catFilterImportStatus{margin:8px 0 0;overflow-wrap:anywhere}
+#catFilterImportStatus[data-error=true]{color:#ffa286}
