@@ -4,7 +4,7 @@ Nexus Deck targets Windows x64. Setup installs per user (no administrator rights
 
 ## Build locally
 
-From the repository root, use Windows x64, PowerShell 7 (`pwsh`), and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). For Setup, install [Inno Setup 6.7.4 or newer](https://jrsoftware.org/inno-setup/downloads); if the compiler isn't detected, pass `-CompilerPath 'C:\path\to\ISCC.exe'`. The portable ZIP does not use Inno Setup. Run the app and package smoke tests with [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) installed. Node.js 22 is for the [offline JavaScript tests](../README.md#тесты), not for packaging.
+From the repository root, use Windows x64, PowerShell 7 (`pwsh`), and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). For Setup, install [Inno Setup 6.7.4 or newer](https://jrsoftware.org/inno-setup/downloads); if the compiler isn't detected, pass `-CompilerPath 'C:\path\to\ISCC.exe'`. The portable ZIP does not use Inno Setup. Run the app and package smoke tests with [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) installed. Node.js 22 is for the [offline JavaScript tests](../README.md#tests), not for packaging.
 
 ```powershell
 dotnet publish NexusDeck.csproj -c Release -r win-x64 --self-contained true -o release/payload
@@ -59,4 +59,4 @@ For a branch test, go to **Actions → Build Windows test artifacts → Run work
 
 The installer from that artifact still shares the stable installer's identity; **use the portable ZIP in a fresh folder** to keep your installed copy and its settings untouched. This normal installer is distinct from the separate local `-QaBuild` package above.
 
-Stable packages are published through **Actions → Validate and release Windows** on the default branch. See the [release checklist](../README.md#стабильные-релизы).
+Stable packages are published through **Actions → Validate and release Windows** on the default branch. See the [release checklist](../README.md#publish-a-stable-release).

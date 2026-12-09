@@ -1,115 +1,121 @@
 # Nexus Deck
 
-Независимое приложение Windows для Nexus Mods: каталог, история скачиваний и просмотров, проверка обновлений и очередь загрузки. Deck сохраняет архивы, но не устанавливает моды в папки игр.
+**English** · [Русский](README.ru.md)
 
-**Для проверки обновлений, отслеживаемых модов и загрузок нужен персональный API-ключ Nexus Mods.** [Как получить и подключить ключ](#персональный-api-ключ-nexus-mods).
+Nexus Deck is an unofficial Windows app for Nexus Mods. Browse the catalog, keep track of downloads and recently viewed mods, check for updates, and queue downloads. Deck saves archives; it does not install mods into game folders.
 
-[Скачать актуальный стабильный выпуск для Windows x64](https://github.com/Ruslik31/NexusDeck/releases/latest) · [English quick start](#english-quick-start)
+[Download the latest stable release for Windows x64](https://github.com/Ruslik31/NexusDeck/releases/latest)
 
-## Установка на Windows
+**A personal Nexus Mods API key is required for update checks, tracked mods, and downloads.** The public catalog works without a key. See [how to connect your key](#personal-nexus-mods-api-key).
 
-1. Запусти файл `NexusDeck-<версия>-win-x64-Setup.exe` из раздела **Releases**. В том же релизе есть контрольная сумма SHA-256 и ZIP для запуска без установки. По умолчанию программа ставится в `%LOCALAPPDATA%\Programs\Nexus Deck` для текущего пользователя, без прав администратора.
-2. Запусти **Nexus Deck** из меню «Пуск». Удалить программу можно через **Параметры → Приложения → Установленные приложения** либо через удалятор в папке Nexus Deck. Удаление не очищает библиотеку и не удаляет скачанные архивы.
-3. .NET Desktop Runtime включён в установщик. Приложению нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+## Install on Windows
 
-**Данные и настройки.** Настройки записываются в `settings.json` рядом с программой, а библиотека, избранное, история и учётные данные хранятся в `%APPDATA%\NexusDeck`. Профили WebView2 и их кэш остаются в `%LOCALAPPDATA%\NexusDeck`. API-ключ защищён Windows DPAPI: простое копирование его файла на другой ПК не переносит доступ. При первом запуске нужные данные копируются из старого расположения, не перезаписывая уже перенесённые файлы. Скачивания по-прежнему лежат в `NexusDeck Mods` в папке «Загрузки».
+1. Download and run the Setup EXE from **Releases**. The same release provides a portable ZIP and SHA-256 checksums. Setup installs for the current user without administrator rights, by default in `%LOCALAPPDATA%\Programs\Nexus Deck`.
+2. Launch **Nexus Deck** from the Start menu. To uninstall, use **Settings → Apps → Installed apps** or run the uninstaller in the app folder. Uninstalling keeps your library and downloaded archives.
+3. The installer includes the .NET Desktop Runtime. The app also requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-**Portable ZIP.** Распакуй весь архив в папку, куда можно записывать, и запусти `NexusDeck.exe`. Установка не нужна, WebView2 Runtime нужен. Настройки, библиотека, локальная сессия и скачанные архивы остаются рядом, в `portable-data`. Установленная и portable версии используют разные данные. Защищённый API-ключ и веб-сеанс могут потребовать повторного входа при переносе на другой компьютер.
+**Data and settings.** Deck stores `settings.json` next to the executable, and your library, favorites, history, and credentials in `%APPDATA%\NexusDeck`. WebView2 profiles and cache stay in `%LOCALAPPDATA%\NexusDeck`. Windows DPAPI protects your API key, so copying the key file to a different PC does not transfer access. On first launch, Deck migrates data from the old location without overwriting files already migrated. Downloads go into `NexusDeck Mods` in your Downloads folder.
 
-## Обновление программы
+**Portable ZIP.** Extract the whole ZIP to a writable folder and run `NexusDeck.exe`. No installation is needed, but WebView2 Runtime is still required. Settings, library, local browser session, and downloaded archives stay in the adjacent `portable-data` folder, separate from the installed copy. If you move the portable version to another PC, you may need to re-enter your API key and sign in to Nexus Mods again.
 
-В **Настройках** рядом с номером версии нажми **Проверить обновление программы**. Nexus Deck также проверяет наличие стабильного релиза GitHub в фоне, не чаще одного раза за 12 часов. Скачивание и перезапуск требуют подтверждения. Файл скачивается только из этого репозитория и проверяется по SHA-256.
+## Update Nexus Deck
 
-- **Установленная версия:** Deck закрывается и запускает обычный Setup для уже выбранной папки установки.
-- **Portable:** Deck скачивает portable ZIP, сохраняет настройки, загрузки и другие файлы в папке, заменяет файлы программы и запускается заново. При ошибке восстанавливает прежние файлы. Если обновление оборвалось и запуск блокируется, не удаляй старую папку: распакуй проверенный portable ZIP в новую папку и перенеси только `portable-data`. Журнал и резервная копия файлов программы находятся в скрытой рабочей папке `.nexusdeck-update-*` рядом с программой.
-- **Сборка из исходников без установки:** Deck предлагает открыть страницу релиза, не заменяя файлы рабочей папки.
+In **Settings**, select **Check for app updates** next to the version number. Deck also checks for stable releases on GitHub in the background, at most once every 12 hours. It asks before downloading the update and restarting. Update files come only from this repository and are verified against their SHA-256 checksums.
 
-## Возможности
+- **Installed:** Deck closes and launches Setup for the existing installation folder.
+- **Portable:** Deck downloads the portable ZIP, replaces the app files, keeps your settings, downloads, and other data, then restarts. On failure it restores the previous files. If an interrupted update prevents launch, keep the old folder. Extract a verified ZIP to a new folder and copy only `portable-data`. The log and app-file backup live in a hidden `.nexusdeck-update-*` working folder next to the app.
+- **Uninstalled build from source:** Deck offers to open the release page rather than replacing files in your working folder.
 
-- Публичный каталог Nexus Mods: поиск по названию и автору, профили, вставка ссылки на мод, автора или игру, поиск по ID мода в выбранной игре.
-- Расширенные фильтры с несколькими категориями и тегами, языками, числовыми диапазонами и импортом настроек из ссылки на каталог Nexus.
-- Переводы с быстрым скачиванием, список модов, которым нужен этот мод, и коллекции, в которые он входит.
-- Импорт истории и проверка обновлений относительно последнего скачивания, а не установленных файлов.
-- Список версий с описаниями отдельных файлов, требованиями и отметками скачивания. Обычная загрузка сохраняет архив, а «В менеджер модов» передаёт ссылку зарегистрированному менеджеру.
-- Отметки скачанных файлов: локальные загрузки и отметки с вкладки Files у того же аккаунта Nexus. Чтобы дополнить отметки с сайта, войди через «Импорт истории» и открой список файлов выбранного мода.
-- 18 языков интерфейса. По умолчанию используется язык интерфейса Windows, ручной выбор запоминается.
+## Features
 
-## Запуск из исходников
+- Public Nexus Mods catalog with title and author search, author profiles, and direct lookup by Nexus URL or mod ID.
+- Advanced filters with multiple categories and tags, languages, numeric ranges, and import from a Nexus mod-list URL.
+- Mod translations with quick downloads, lists of mods that require the current mod, and collections that include it.
+- Download history import and update checks against your last download, not the files installed in your game.
+- Individual file descriptions, requirements, and download markers. **Download** saves the archive; **Mod manager download** hands the link to your configured manager.
+- Download markers from local downloads or the Nexus Files tab for the same account. To pick up website markers, sign in through **Import history** and open the mod's file list in Deck.
+- 18 interface languages. Deck follows the Windows display language by default and remembers manual selections.
 
-Нужны Windows, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+## Connect to Nexus Mods
 
-    dotnet run --project NexusDeck.csproj
+### Personal Nexus Mods API key
 
-Собрать переносимую папку для Windows x64:
+1. Sign in to Nexus Mods, open [API Access](https://www.nexusmods.com/users/myaccount?tab=api), and create or copy your **Personal API Key**.
+2. In Nexus Deck, open **Settings** or select **Connect Nexus**. Paste your key in the **Personal Nexus Mods API key** field and connect it. Use the same Nexus Mods account you use to import your history.
 
-    dotnet publish -c Release -r win-x64 --self-contained false -o release/NexusDeck
+The key is stored on this PC and protected by Windows DPAPI. Do not share it or publish it.
 
-На машине, где запускается собранная версия, нужен .NET Desktop Runtime 10. Запускайте NexusDeck.exe из папки с остальными файлами сборки.
+### Import history and download files
 
-## Подключение
+1. Select **Import history** and sign in separately on Nexus Mods. The API key does not replace the website sign-in. If the in-app browser cannot open your history, use the local helper in [`browser-helper`](browser-helper/) and import the JSON file.
+2. Select **Download** on a mod card and choose a file if prompted. The **Files** tab shows the author's descriptions and the dates provided by Nexus. Archives go to `NexusDeck Mods` in Downloads, or stay inside `portable-data` in the portable version.
+3. Use **Mod manager download** to hand a download to another app. Windows needs an NXM handler, such as Vortex or Mod Organizer 2. Deck does not change your default NXM handler.
 
-### Персональный API-ключ Nexus Mods
+With the website session saved, Deck can import new download history in the background. Update checks use the API separately. You can turn either feature off in Settings.
 
-1. Войди в свой аккаунт на Nexus Mods и открой [API Access](https://www.nexusmods.com/users/myaccount?tab=api). Создай или скопируй **Personal API Key**.
-2. В Nexus Deck открой **Настройки** или нажми **Подключить Nexus**, вставь ключ в поле **Личный API-ключ Nexus Mods** и нажми **Подключить ключ**. Используй ключ того же аккаунта, с которого импортируешь историю.
+Deck is an unofficial app for personal use and testing. Wider distribution requires registration under the [Nexus Mods API Acceptable Use Policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy). History import depends on the format of the Nexus history page.
 
-Ключ нужен для проверки обновлений, списка отслеживаемых модов и загрузок через Deck. Публичный каталог можно просматривать без ключа. Ключ хранится на этом ПК и защищён Windows DPAPI. Не публикуй его и не отправляй другим людям.
+## Search by link or ID
 
-### Импорт истории и загрузки
+Paste a Nexus Mods URL into catalog search to open a mod, an author profile, or the catalog for a game. On mod links, Deck recognizes supported tabs (for example, `?tab=files`) and ignores unrelated parameters. Pasting never starts a download or changes your NXM handler.
 
-1. Нажми **Импорт истории** и отдельно войди на сайте Nexus Mods. API-ключ не заменяет этот вход. Если встроенный браузер не открывает историю, используй локальный помощник из папки `browser-helper` и импорт JSON.
-2. В карточке мода нажми **Скачать**. Если доступно несколько вариантов, выбери нужный файл. Во вкладке **Файлы** видны описания и даты, предоставленные Nexus. Архив появится в папке `NexusDeck Mods` в «Загрузках» (в portable-версии он остаётся в `portable-data`).
-3. Если хочешь передать скачивание внешнему менеджеру, нажми **В менеджер модов**. Для этого в Windows должен быть зарегистрирован обработчик NXM, например Vortex или Mod Organizer 2. Deck не меняет связанный с NXM менеджер.
+If you have selected a game, you can enter just the mod ID. For example, `117908` opens **NPCs Learn to Aim** when Skyrim Special Edition is selected. Mod IDs are specific to each game.
 
-При сохранённом входе Deck может импортировать новые позиции истории в фоне. Проверка обновлений работает отдельно через API. Обе функции можно отключить в настройках.
+### Import filters from Nexus Mods
 
-Это неофициальная версия для личного использования и тестирования. Для распространения приложения широкой аудитории нужна [регистрация по правилам Nexus Mods API](https://help.nexusmods.com/article/114-api-acceptable-use-policy). Импорт зависит от формата страницы истории Nexus.
+1. Copy the URL of a Nexus Mods **mod list** with filters selected.
+2. In Deck, open **Advanced filters**, paste the URL, and select **Load from link**.
+3. Review the preview and select **Apply filters** to replace your current filters. Closing without applying leaves those filters unchanged.
 
-## Поиск по ссылке или ID
+Import supports the game, multiple categories and tags, excluded tags, languages, field-specific search, size, download and endorsement ranges, supported date ranges, and sorting. Deck reports unsupported filters, such as random sorting. Page numbers are not imported.
 
-Вставь ссылку Nexus Mods в поле поиска каталога. Deck откроет карточку мода, профиль автора или каталог выбранной игры. Для мода распознаётся поддерживаемая вкладка, например `?tab=files`. Параметры, не нужные для поиска, не мешают. Вставка ссылки не запускает скачивание и не переключает обработчик NXM.
+## Authors in the catalog
 
-Если игра уже выбрана, введи только ID мода. Например, `117908` при выбранной Skyrim Special Edition откроет **NPCs Learn to Aim**. ID относится к конкретной игре.
+You can restrict a search by author name. Selecting an author's name opens a profile in Deck with mods published by that account and a separate list of mods that credit the author. If the name is just a credit rather than a Nexus account, you can still search by that name.
 
-### Импорт фильтров с сайта
+## Links and dependencies
 
-1. Скопируй адрес **списка модов** Nexus Mods с выбранными фильтрами.
-2. В Deck открой **Расширенные фильтры**, вставь адрес и нажми **Загрузить из ссылки**.
-3. Проверь предварительный результат и нажми **Применить фильтры**. Импорт заменяет текущий набор фильтров каталога. Закрытие окна без применения ничего не меняет.
+For supported mod pages and tabs, Deck offers a choice between opening the link in the app and opening it in a browser. External links and links to a specific file, comment, or thread can be opened in a browser.
 
-Переносятся игра, несколько категорий и тегов, исключаемые теги, языки, поиск по отдельным полям, диапазоны размера, загрузок и одобрений, поддерживаемые периоды и сортировка. Если параметр не поддерживается (например, случайная сортировка), Deck укажет это в окне импорта. Номер страницы не переносится.
+Before downloading, Deck shows the requirements and author notes from Nexus. Queue the main file and selected dependencies together, or download them individually. Deck uses the latest main file for a dependency. If the author calls for a specific version, open **Versions on Nexus** and choose that file. Check external dependencies and DLC manually.
 
-## Авторы в каталоге
+## Nexus Mods Collections
 
-В каталоге можно ограничить поиск именем автора. Нажатие на имя открывает профиль в Deck с опубликованными этим аккаунтом модами и отдельным списком модов, где имя указано в авторстве. Если это подпись, а не аккаунт Nexus, остаётся поиск по авторству.
+In **Collections**, search for collections, select a game, sort results, and save local favorites. Collection details include the description, available revisions, changelog, instructions, required and optional mods, and external resources. Adult collections are hidden unless you enable them. Mod and collection links can open in Deck or in a browser.
 
-## Ссылки и зависимости
+Deck does not install or deploy collections. It can hand off a Vortex collection to Vortex when Windows has the matching handler registered; otherwise, it opens the selected revision on Nexus. Wabbajack collections open on Nexus. Deck does not change the usual NXM handler.
 
-Ссылка на поддерживаемую вкладку мода предлагает открыть её в Deck или в браузере. Внешние адреса и ссылки на конкретный файл, комментарий или тему можно открыть в браузере вручную.
+### Download collection archives
 
-Перед загрузкой Deck показывает требования и примечания автора из Nexus. Основной файл и выбранные зависимости можно поставить в одну очередь либо скачивать по отдельности. Для зависимостей берётся последний основной файл; если автор просит конкретную версию, открой «Версии на Nexus» и выбери файл. Внешние зависимости и DLC проверяются вручную. Deck сохраняет архивы, но не устанавливает их.
+Open a Vortex collection revision and select **Download collection**. Deck downloads Nexus archives one at a time in the revision's listed order, into a named folder under `NexusDeck Mods/Collections`. You can exclude optional mods. The collection view and **Downloads** show the count and percentage. Stopping keeps completed archives. If you restart the same revision, Deck skips completed files whose record and size still match.
 
-## Коллекции Nexus Mods
+For **exact** files, Deck uses the pinned file ID. For **prefer exact**, it looks for an update if the pinned file is unavailable. For **latest**, it follows Nexus's file update links rather than replacing the requested variant with whatever main file is newest. If Deck cannot identify the right file unambiguously, it flags the entry in the report. Open external resources manually. Archive downloads do not run Vortex, extract files, or apply FOMOD choices, plugin load order, or Vortex deployment steps.
 
-В разделе «Коллекции» можно искать подборки, выбрать игру, отсортировать результаты и сохранить их в локальное избранное. Карточка показывает описание, доступные версии, изменения, инструкции, обязательные и необязательные моды и внешние ресурсы. Коллекции 18+ скрыты, пока не включено их отображение. Ссылки на карточки модов и коллекций можно открывать внутри Deck или в браузере.
+## Viewing history and translation
 
-Deck не разворачивает коллекции в игре сам. Для коллекций Vortex используется установленный обработчик ссылок Windows, если им назначен Vortex; иначе открывается нужная версия на Nexus. Коллекции Wabbajack открываются на Nexus. Обработчик обычных NXM-ссылок приложение не меняет.
+**Viewing history** is local to this PC and separate from your Nexus download history. Reopening a mod moves it to the top and updates its last-viewed time. You can filter the list or clear it without touching your library.
 
-### Скачать архивы коллекции
+**Translate** sends only the text of the active description or comments tab to Google Translate. It does not send your Nexus API key, cookies, link destinations, or attachments. Auto-translation is off by default and can be enabled in the mod view or Settings. Deck groups paragraphs with markers using the approach of [TWP](https://github.com/FilipePS/Traduzir-paginas-web). Translation depends on Google's web service availability. The target language follows the Windows display language or your manually selected Deck language until you set a separate translation language. Select **Original** to switch back.
 
-Открой версию коллекции Vortex и нажми «Скачать коллекцию». Архивы из Nexus скачиваются по одному, в порядке списка ревизии, в папку коллекции внутри `NexusDeck Mods/Collections`. Необязательные моды можно исключить. Счётчик и процент видны в карточке и в «Загрузках». Остановка не удаляет готовые архивы: при повторном запуске той же ревизии они пропускаются, если совпадает запись об архиве и его размер.
+## Run from source
 
-Для точного файла используется закреплённый ID. Для «предпочитать точный» обновление ищется, если закреплённый файл недоступен; для «последний» Deck сверяет официальные связи обновлений и не подменяет вариант основным файлом мода. Если Nexus не даёт однозначно определить нужный файл, позиция отмечается в отчёте. Внешние ресурсы открываются вручную. Deck не запускает Vortex, не распаковывает архивы и не применяет настройки установки, FOMOD, порядок загрузки плагинов или фазы развёртывания Vortex.
+You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Run these commands from the repository root:
 
-## История просмотров и перевод
+```powershell
+dotnet run --project NexusDeck.csproj
+```
 
-Раздел «История просмотров» хранится на этом ПК, отдельно от скачиваний Nexus. Повторное открытие поднимает мод наверх и меняет время последнего просмотра. Список можно фильтровать или очистить отдельно от библиотеки.
+To publish a Windows x64 folder that uses the system's .NET runtime:
 
-«Перевести» в описании и обсуждениях отправляет в Google Translate только текст текущей вкладки, без ключа Nexus, cookies, адресов ссылок и вложений. Автоперевод по умолчанию выключен; его можно включить в карточке мода или в настройках. Текст группируется по абзацам с маркерами, по подходу [TWP](https://github.com/FilipePS/Traduzir-paginas-web). Используется веб-сервис перевода, доступность которого зависит от Google. Язык переводчика следует языку Windows или вручную выбранному языку Deck, пока отдельно не задана цель перевода. Кнопка «Оригинал» возвращает исходный текст.
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained false -o release/NexusDeck
+```
 
-## Тесты
+The target PC needs .NET Desktop Runtime 10. Run `NexusDeck.exe` from the output folder alongside the other published files.
 
-Нужны Windows x64, PowerShell 7, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) и [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) для запуска приложения и проверок интерфейса. Для офлайн-тестов JavaScript нужен Node.js 22. Запускай команды из корня репозитория в PowerShell 7 (`pwsh`):
+## Tests
+
+Use Windows x64, PowerShell 7, the .NET 10 SDK, and [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for app and UI checks. The offline JavaScript tests require Node.js 22. Run from the repository root in PowerShell 7 (`pwsh`):
 
 ```powershell
 $suites = @(Get-ChildItem -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
@@ -121,11 +127,11 @@ dotnet build NexusDeck.csproj -c Release -o review-build
 .\test-portable-apply.ps1
 ```
 
-Для проверки публичного каталога на живых данных запусти собранный `NexusDeck.exe` с `--qa-deck-links` (поиск по ссылкам и ID) или `--qa-catalog-filters` (фильтры и их импорт). Эти проверки не скачивают моды и не используют личный аккаунт.
+For live public catalog checks, run the built `NexusDeck.exe` with `--qa-deck-links` (URL and ID search) or `--qa-catalog-filters` (filters and import). These checks do not download mods or use a personal account.
 
-## Сборка установщика и portable ZIP
+## Build the installer and portable ZIP
 
-Оба пакета собираются из одной самодостаточной сборки Windows x64 и включают .NET Desktop Runtime, но не WebView2 и не пользовательские данные. Для EXE-установщика дополнительно нужен [Inno Setup 6.7.4 или новее](https://jrsoftware.org/inno-setup/downloads); для portable ZIP компилятор Inno Setup не нужен.
+Both packages use the same self-contained Windows x64 build. They include the .NET Desktop Runtime but not WebView2 or user data. Building the Setup EXE also requires [Inno Setup 6.7.4 or newer](https://jrsoftware.org/inno-setup/downloads). The portable ZIP needs no Inno Setup compiler.
 
 ```powershell
 dotnet publish NexusDeck.csproj -c Release -r win-x64 --self-contained true -o release/payload
@@ -133,34 +139,24 @@ dotnet publish NexusDeck.csproj -c Release -r win-x64 --self-contained true -o r
 .\installer\Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -Portable
 ```
 
-Для повторной сборки используй чистые каталоги вывода. Где взять версию пакета, как сверить SHA-256 и как запустить изолированные проверки — в [документации установщика](installer/README.md).
+Use clean output directories when rebuilding. See the [packaging guide](installer/README.md) for version selection, checksum verification, and isolated testing.
 
-## Тестовая сборка из ветки
+## Build test artifacts from a branch
 
-1. В GitHub открой **Actions → Build Windows test artifacts → Run workflow** и выбери ветку с нужными изменениями.
-2. Когда запуск завершится, открой его страницу и скачай **Artifacts → NexusDeck-test-windows-x64**. Внутри обычный EXE-установщик, portable ZIP и две контрольные суммы SHA-256. Логи упаковки и её проверок отдельно: `windows-package-logs`.
-3. Артефакты хранятся 14 дней. Сборка берёт версию из `NexusDeck.csproj` выбранной ветки; она не повышает версию, не создаёт тег или коммит и не публикуется в Releases или канале автообновления.
+1. On GitHub, open **Actions → Build Windows test artifacts → Run workflow** and select the branch you want to test.
+2. After the run finishes, download **Artifacts → NexusDeck-test-windows-x64** from the run page. It contains the standard Setup EXE, the portable ZIP, and both SHA-256 checksums. Packaging and validation logs are in `windows-package-logs`.
+3. Artifacts are kept for 14 days. The build uses the version in the branch's `NexusDeck.csproj`. It does not bump the version, create a commit or tag, publish a release, or appear in the app's update feed.
 
-**Безопаснее тестировать portable ZIP:** распакуй его в новую папку и не копируй туда рабочий `portable-data`. Тестовый EXE — обычный установщик с той же идентичностью, что у стабильного; он может обновить или заменить установленную копию. Он отличается от локального изолированного пакета `-QaBuild`.
+**For safer testing, use the portable ZIP.** Extract it to a new folder without copying in your existing `portable-data`. The Actions test installer uses the same app identity as the stable installer and can replace your installed copy. It is not the isolated local `-QaBuild` package.
 
-## Стабильные релизы
+## Publish a stable release
 
-Версия приложения хранится в `<Version>` в `NexusDeck.csproj`. Перед публикацией добавь в основную ветку `release-notes/v<следующая-версия>.md` по [шаблону](release-notes/template.md): сначала полный список изменений под `## English`, затем тот же список под `## Русский`. Версия повышается по десятичному циклу (например, `1.6.9 → 1.7.0`); уже занятые теги пропускаются. Без обоих разделов workflow не начнёт публикацию.
+The version is set in `<Version>` in `NexusDeck.csproj`. Before publishing, add `release-notes/v<next-version>.md` to the default branch using the [template](release-notes/template.md). Write the full notes under `## English`, then the matching Russian notes under `## Русский`. The workflow increments the version with decimal rollover (for example, `1.6.9 → 1.7.0`) and skips occupied tags. It will not publish if either language section is missing.
 
-В GitHub открой **Actions → Validate and release Windows → Run workflow** на основной ветке. Workflow прогонит проверки, поднимет версию и соберёт EXE-установщик и portable ZIP с обеими контрольными суммами. После успешной сборки он отправит коммит версии и тег и опубликует GitHub Release. При обычном push или pull request работают только проверки. Для запуска публикации нужны права на запись в репозиторий.
+On GitHub, open **Actions → Validate and release Windows → Run workflow** and select the default branch. The workflow runs the checks, bumps the version, and builds the Setup EXE and portable ZIP with their checksums. Once the build succeeds, it pushes the version commit and tag and publishes the GitHub Release. Normal pushes and pull requests run checks only. Publishing requires write access to the repository.
 
 ## License
 
-MIT. См. [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
-## English quick start
-
-Nexus Deck is an unofficial Windows client for Nexus Mods. It browses the catalog, checks updates, and downloads archives without installing them into a game. Get the [latest stable installer or portable ZIP](https://github.com/Ruslik31/NexusDeck/releases/latest).
-
-A [Personal API Key](https://www.nexusmods.com/users/myaccount?tab=api) is required for update checks, tracked mods, and downloads. In Nexus Deck, open **Settings**, paste the key, then select **Connect API key**. Use the same Nexus Mods account for **Import history**, which requires separate website sign-in. The public catalog does not need a key.
-
-## Online catalog
-
-- **Catalog search:** paste a Nexus Mods mod, author, or game URL. A supported tab such as `?tab=files` opens in Deck without starting a download. With a game selected, you can enter just the mod ID.
-- **Advanced filters → Load from link:** paste a Nexus mod-list URL to preview its game, categories, tags, languages, ranges, and sorting. Select **Apply filters** to replace the current filters. Unsupported parameters are reported.
-- **Files:** view the author's text for each file, download an archive, or hand the link to your configured mod manager. Collections can be downloaded as archives without installing or applying the collection's mod rules.
+<!-- Keep README.md and README.ru.md in sync when changing features or build instructions. -->
