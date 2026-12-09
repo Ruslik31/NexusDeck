@@ -223,6 +223,11 @@ function requestFileBadges(uid,scope){
  return id;
 }
 const categories=[['MAIN',t("Основные файлы")],['UPDATE',t("Патчи и обновления")],['OPTIONAL',t("Дополнительные")],['MISCELLANEOUS',t("Прочие")],['OLD_VERSION',t("Старые версии")]];
+function startManagerDownload(uid,fileId){
+ if(!fileId)return;
+ send('managerDownload',uid,String(fileId));
+ openDownloads();
+}
 function showFiles(mod){
  fileView={uid:mod.uid,mod};
  modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',mod.name),el('p','',t("Загружаю список файлов с Nexus Mods…"))]);
@@ -272,7 +277,8 @@ function renderFilePicker(model){
   window.chrome.webview.postMessage({action:(window.qaFileMode&&!window.qaNative)?'download':'nativeDownload',value:model.uid,tab:list.value,browser:browser.value});if(!window.qaFileMode)openDownloads();
  });
  download.id='download-selected';
- rows.append(download,site,btn(t("Вставить NXM"),'secondary',()=>authLink({uid:model.uid,fileId:Number(list.value),message:t("Если Nexus уже выдал ссылку на выбранный файл, можно использовать её.")})));
+ const manager=btn(t("В менеджер модов"),'secondary',()=>startManagerDownload(model.uid,list.value));
+ rows.append(download,manager,site,btn(t("Вставить NXM"),'secondary',()=>authLink({uid:model.uid,fileId:Number(list.value),message:t("Если Nexus уже выдал ссылку на выбранный файл, можно использовать её.")})));
  modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',model.title),desc,choose,meta,rows]);
  if(!window.qaFileMode)fileView.websiteId=requestFileBadges(model.uid,'library');
  if(window.qaFileMode){
@@ -318,13 +324,14 @@ function drawDownloads(){
  const node=$('downloadRows');if(!node)return;
  node.replaceChildren();
  if(!downloads.length){node.append(el('p','',t("Пока нет загрузок в этом сеансе.")));return;}
- const labels={queued:t("В очереди"),link:t("Получаю ссылку"),authorization:t("Нужно разрешение"),active:t("Скачивается"),complete:t("Готово"),cancelled:t("Отменено"),error:t("Ошибка")};
+ const labels={queued:t("В очереди"),link:t("Получаю ссылку"),authorization:t("Нужно разрешение"),active:t("Скачивается"),complete:t("Готово"),handedOff:t("Передано менеджеру"),cancelled:t("Отменено"),error:t("Ошибка")};
  for(const d of downloads){
   const item=el('div','transfer');const head=el('div','transfer-head');head.append(el('b','',d.name+(d.version?' · '+d.version:'')),el('span','tag',labels[d.status]||d.status));item.append(head);
   if(d.status==='active'){const bar=el('progress');if(d.expected){bar.max=d.expected;bar.value=d.loaded;}item.append(bar,el('small','',displayBytes(d.loaded)+(d.expected?t(" из ")+displayBytes(d.expected):'')));}
   if(d.queuedAt)item.append(el('small','',d.completedAt?t("Завершено ")+formatDate(d.completedAt):t("Добавлено ")+formatDate(d.queuedAt)));
   if(d.message)item.append(el('p','transfer-info',d.message));
   if(['queued','link','active'].includes(d.status))item.append(btn(t("Отменить"),'secondary',()=>send('cancelDownload',d.id)));
+  if(d.manager&&d.status==='error')item.append(btn(t("Открыть файл на Nexus"),'secondary',()=>send('managerWebsite',d.modUid,String(d.fileId))));
   node.append(item);
  }
 }

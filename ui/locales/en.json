@@ -658,5 +658,10 @@
   "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.": "Could not update Nexus Deck. You can download the new release from GitHub.",
   "Обновление portable не завершено. Проверь резервную копию рядом с программой.": "The portable update did not finish. Check the backup next to the app.",
   "Проверить обновление программы": "Check for app updates",
-  "Обновить Nexus Deck до {0}": "Update Nexus Deck to {0}"
+  "Обновить Nexus Deck до {0}": "Update Nexus Deck to {0}",
+  "В менеджер модов": "Download with Manager",
+  "Передано менеджеру": "Sent to manager",
+  "В Windows не настроено приложение для ссылок NXM.": "Set a default app for NXM links in Windows.",
+  "Ссылка передана менеджеру модов.": "The link was sent to the mod manager.",
+  "Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods.": "Nexus did not provide a manager link. Open the selected file on Nexus Mods."
 }

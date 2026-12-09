@@ -146,6 +146,13 @@ sealed partial class Deck : Form {
     case "nativeDownload":
      if(int.TryParse(S(p,"tab"),out var localId))await StartBackground(value,localId,S(p,"link"));
      break;
+    case "managerDownload":
+     if(int.TryParse(S(p,"tab"),out var managerId))await StartBackground(value,managerId,"",manager:true);
+     break;
+    case "managerWebsite":
+     if(FindMod(value) is Entry managerMod&&int.TryParse(S(p,"tab"),out var managerFile))
+      StartNexusDownload(managerMod,managerFile,preferFirefox,true);
+     break;
     case "cancelDownload": CancelTransfer(value);break;
     case "downloadsFolder": OpenTransfersFolder();break;
     case "download":
@@ -561,10 +568,10 @@ sealed partial class Deck : Form {
   }
   return files.DistinctBy(x=>x.id).OrderByDescending(x=>x.date).ThenByDescending(x=>x.id).ToList();
  }
- void StartNexusDownload(Entry mod,int fileId,bool firefox){
+ void StartNexusDownload(Entry mod,int fileId,bool firefox,bool manager=false){
   if(!fileCache.TryGetValue(mod.uid,out var known)||!known.data.files.Any(f=>f.id==fileId)||!ValidGame(mod.game)||mod.modId<=0)
    throw new InvalidOperationException(L("Список файлов устарел. Открой его заново."));
-  string url=$"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files&file_id={fileId}";
+  string url=$"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files&file_id={fileId}"+(manager?"&nmm=1":"");
   if(QaFiles){Send(new{type="downloadQa",url});return;}
   var path=firefox?FirefoxPath():null;
   if(path is not null){

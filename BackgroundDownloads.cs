@@ -14,6 +14,7 @@ sealed partial class Deck {
   public string Id{get;}=id;
   public string ModUid{get;init;}="";
   public int FileId{get;init;}
+  public bool Manager{get;init;}
   public string Name{get;}=name;
   public string Version{get;}=version;
   public DateTimeOffset QueuedAt{get;}=DateTimeOffset.UtcNow;
@@ -24,11 +25,12 @@ sealed partial class Deck {
   public long Loaded{get;set;}
   public CancellationTokenSource Cancel{get;}=new();
  }
- static bool TryNxm(string text,out Nxm? link){
+ static bool TryNxm(string text,out Nxm? link,bool requireAuthorization=true){
   link=null;
   if(text.Length>2048||!Uri.TryCreate(text.Trim(),UriKind.Absolute,out var u)||u.Scheme!="nxm"||!ValidGame(u.Host)||u.UserInfo!=""||!u.IsDefaultPort||u.Fragment!="")return false;
   var m=Regex.Match(u.AbsolutePath,@"^/mods/(\d+)/files/(\d+)$");
   if(!m.Success||!int.TryParse(m.Groups[1].Value,out int mod)||!int.TryParse(m.Groups[2].Value,out int file)||mod<=0||file<=0)return false;
+  if(!requireAuthorization&&u.Query.Length==0){link=new Nxm(u.Host,mod,file,"",0);return true;}
   var parameters=System.Web.HttpUtility.ParseQueryString(u.Query);
   var token=parameters["key"]??"";
   if(!Regex.IsMatch(token,@"^[A-Za-z0-9_=-]{8,500}$")||!long.TryParse(parameters["expires"],out long expires)||expires<=DateTimeOffset.UtcNow.ToUnixTimeSeconds())return false;
@@ -44,7 +46,7 @@ sealed partial class Deck {
   var dir=string.IsNullOrWhiteSpace(raw)?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"):Environment.ExpandEnvironmentVariables(raw);
   return Path.Combine(dir,"NexusDeck Mods");
  }
- void BroadcastDownloads()=>Send(new {type="transfers",rows=transfers.Select(x=>new {x.Id,x.Name,x.Version,x.Status,x.Message,x.Expected,x.Loaded,x.QueuedAt,x.CompletedAt}).ToArray()});
+ void BroadcastDownloads()=>Send(new {type="transfers",rows=transfers.Select(x=>new {x.Id,x.Name,x.Version,x.Status,x.Message,x.Expected,x.Loaded,x.QueuedAt,x.CompletedAt,x.Manager,x.ModUid,x.FileId}).ToArray()});
  void CancelTransfer(string id)=>transfers.FirstOrDefault(x=>x.Id==id&&x.Status is ("queued" or "link" or "active"))?.Cancel.Cancel();
  void OpenTransfersFolder(){var path=TargetFolder();Directory.CreateDirectory(path);Open(path);}
  static string SafeArchiveName(string raw,string fallback){
@@ -114,9 +116,9 @@ sealed partial class Deck {
    if(part!=null)try{File.Delete(part);}catch{}
   }
  }
- async Task StartBackground(string uid,int fileId,string rawLink,int queueLimit=8){
+ async Task StartBackground(string uid,int fileId,string rawLink,int queueLimit=8,bool manager=false){
   if(nativeTesting){Send(new{type="nativeQa",uid,fileId,linkRequired=rawLink==""});return;}
-  if(key.Length==0){Notice(L("Для скачивания подключи API-ключ в настройках."));return;}
+  if(!manager&&key.Length==0){Notice(L("Для скачивания подключи API-ключ в настройках."));return;}
   var mod=FindMod(uid);
   if(mod is null||mod.modId<=0||!ValidGame(mod.game)||!fileCache.TryGetValue(uid,out var known)||known.data.files.FirstOrDefault(x=>x.id==fileId) is not NexusFile file){
    Notice(L("Сначала выбери конкретный файл в карточке мода."));return;
@@ -128,7 +130,7 @@ sealed partial class Deck {
   if(transfers.Any(t=>t.ModUid==uid&&t.FileId==fileId&&t.Status is "queued" or "link" or "active")){Notice(L("Этот файл уже в очереди."));return;}
   if(transfers.Count(x=>x.Status is "queued" or "link" or "active")>=queueLimit){Notice(L("Очередь уже заполнена. Дождись окончания или отмени одну загрузку."));return;}
   transfers.RemoveAll(x=>x.Status=="authorization"&&x.Name==file.name);
-  var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId};
+  var job=new Transfer(Guid.NewGuid().ToString("N"),file.name,file.version){Expected=file.bytes,ModUid=uid,FileId=fileId,Manager=manager};
   transfers.Insert(0,job);
   if(transfers.Count>50){int prior=transfers.FindLastIndex(t=>!QueueActive(t));if(prior>=0)transfers.RemoveAt(prior);}
   BroadcastDownloads();
@@ -136,6 +138,9 @@ sealed partial class Deck {
   try{
    await oneTransfer.WaitAsync(job.Cancel.Token);entered=true;job.Cancel.CancelAfter(TimeSpan.FromHours(12));var cancel=job.Cancel.Token;
    job.Status="link";BroadcastDownloads();
+   if(manager){
+    await DownloadStandardFree(mod,file,job,cancel,true);return;
+   }
    if(link is null){
     var account=await Request(ApiRoot+"users/validate.json",key,null,cancel);
     if(!account.TryGetProperty("is_premium",out var premium)||premium.ValueKind!=JsonValueKind.True){
@@ -158,9 +163,12 @@ sealed partial class Deck {
   var ex=DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds();
   var good=TryNxm($"nxm://skyrimspecialedition/mods/12604/files/12345?key=TEST_SAMPLE_KEY&expires={ex}",out var parsed)&&parsed is {mod:12604,file:12345};
   var rejects=!TryNxm("https://nexusmods.com/mods/1",out _)&&!TryNxm("nxm://evil@skyrimspecialedition/mods/1/files/1?key=TEST_SAMPLE_KEY&expires=1",out _)&&!CdnAllowed(new Uri("https://nexusmods.com.evil.example/a"))&&!CdnAllowed(new Uri("http://cdn.nexusmods.com/a"));
+  var unsignedUrl="nxm://skyrimspecialedition/mods/12604/files/12345";
+  var managerLinks=TryNxm(unsignedUrl,out var managerLink,false)&&managerLink is {mod:12604,file:12345}&&
+   !TryNxm(unsignedUrl,out _)&&!TryNxm(unsignedUrl+"?key=EXPIRED_TEST_KEY&expires=1",out _,false);
   using var source=new MemoryStream(new byte[296192]);using var destination=new MemoryStream();
   var total=await CopyDownload(source,destination,296192,_=>{},CancellationToken.None);
   bool shortRejected=false;try{await CopyDownload(new MemoryStream([1,2]),new MemoryStream(),3,_=>{},CancellationToken.None);}catch(IOException){shortRejected=true;}
-  File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-native-io.json"),JsonSerializer.Serialize(new{good,rejects,bytes=total,shortRejected,filename=SafeArchiveName("..\\..\\CON.exe","asset")}));
+  File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-native-io.json"),JsonSerializer.Serialize(new{good,rejects,managerLinks,bytes=total,shortRejected,filename=SafeArchiveName("..\\..\\CON.exe","asset")}));
  }
 }

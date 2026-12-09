@@ -15,13 +15,13 @@ sealed partial class Deck {
   if(raw!=$"/{mod.game}/mods/{mod.modId}"&&raw!=$"/games/{mod.game}/mods/{mod.modId}")return false;
   return System.Web.HttpUtility.ParseQueryString(url.Query)["file_id"]==fileId.ToString();
  }
- async Task DownloadStandardFree(Entry mod,NexusFile file,Transfer job,CancellationToken cancel){
+ async Task DownloadStandardFree(Entry mod,NexusFile file,Transfer job,CancellationToken cancel,bool manager=false){
   int fileId=file.id;
   string gameId="";
-  try{gameId=await ResolveGameId(mod,cancel);}catch(Exception ex) when(ex is not OperationCanceledException){}
-  var dir=TargetFolder();
-  Directory.CreateDirectory(dir);
-  var temp=Path.Combine(dir,"."+job.Id+".part");
+  try{if(!manager)gameId=await ResolveGameId(mod,cancel);}catch(Exception ex) when(ex is not OperationCanceledException){}
+  var dir=manager?"":TargetFolder();
+  if(!manager)Directory.CreateDirectory(dir);
+  var temp=manager?"":Path.Combine(dir,"."+job.Id+".part");
   WebView2? hidden=new(){Bounds=new Rectangle(0,0,Math.Max(900,ClientSize.Width),Math.Max(650,ClientSize.Height))};
   CoreWebView2DownloadOperation? operation=null;
   var finished=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -44,6 +44,7 @@ sealed partial class Deck {
    web.Settings.AreDefaultContextMenusEnabled=false;
    web.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
    web.NewWindowRequested+=(_,e)=>e.Handled=true;
+   if(manager)web.LaunchingExternalUriScheme+=(_,e)=>e.Cancel=true;
    web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Image);
    web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Media);
    web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.Font);
@@ -66,7 +67,7 @@ sealed partial class Deck {
    };
    web.DownloadStarting+=(_,e)=>{
     e.Handled=true;
-    if(!(clicked||directWebDownload)||started||!Uri.TryCreate(e.DownloadOperation.Uri,UriKind.Absolute,out var u)||!CdnAllowed(u)){e.Cancel=true;return;}
+    if(manager||!(clicked||directWebDownload)||started||!Uri.TryCreate(e.DownloadOperation.Uri,UriKind.Absolute,out var u)||!CdnAllowed(u)){e.Cancel=true;return;}
     started=true;operation=e.DownloadOperation;
     string name=SafeArchiveName(Path.GetFileName(e.ResultFilePath),job.Name+(job.Version.Length>0?" "+job.Version:""));
     e.ResultFilePath=temp;
@@ -81,10 +82,10 @@ sealed partial class Deck {
     operation.StateChanged+=(_,_)=>Report();Report();
    };
    using var budget=CancellationTokenSource.CreateLinkedTokenSource(cancel);
-   budget.CancelAfter(TimeSpan.FromSeconds(50));
-   web.Navigate($"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files&file_id={fileId}");
+   budget.CancelAfter(TimeSpan.FromSeconds(manager?18:50));
+   web.Navigate($"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files&file_id={fileId}"+(manager?"&nmm=1":""));
    var instantScript=LoadInstantScript();
-   var slowScript=LoadSlowScript();
+   var slowScript=manager?"":LoadSlowScript();
    job.Message=L("Получаю прямую ссылку в фоновом режиме…");BroadcastDownloads();
    Uri? directUri=null;
    Stopwatch? challengeWatch=null;
@@ -97,7 +98,7 @@ sealed partial class Deck {
      int currentGen=navGen;
      InstantResult? instant=null;
      try{
-      var expr=$"({instantScript})({fileId}, {JsonSerializer.Serialize(gameId)})";
+      var expr=$"({instantScript})({fileId}, {JsonSerializer.Serialize(gameId)}{(manager?", true":"")})";
       var raw=await web.CallDevToolsProtocolMethodAsync("Runtime.evaluate",JsonSerializer.Serialize(new{expression=expr,awaitPromise=true,returnByValue=true})).WaitAsync(budget.Token);
       using var doc=JsonDocument.Parse(raw);
       if(!doc.RootElement.TryGetProperty("exceptionDetails",out _)&&doc.RootElement.TryGetProperty("result",out var resEl)&&resEl.TryGetProperty("value",out var valEl))
@@ -112,6 +113,17 @@ sealed partial class Deck {
       continue;
      }
      challengeWatch=null;
+     if(manager){
+      if(instant is {status:"ok",url:{ } raw}&&TryNxm(raw,out var nxm,false)&&
+         nxm is not null&&string.Equals(nxm.game,mod.game,StringComparison.OrdinalIgnoreCase)&&nxm.mod==mod.modId&&nxm.file==fileId){
+       try{Open(raw);}catch(System.ComponentModel.Win32Exception){
+        throw new InvalidOperationException(L("В Windows не настроено приложение для ссылок NXM."));
+       }
+       job.Status="handedOff";job.Message=L("Ссылка передана менеджеру модов.");Notice(job.Message);return;
+      }
+      await Task.Delay(350,budget.Token);
+      continue;
+     }
      if(instant?.status=="ok"&&Uri.TryCreate(instant.url,UriKind.Absolute,out var candidate)&&CdnAllowed(candidate)){
       directUri=candidate;linkResolved=true;break;
      }
@@ -154,11 +166,12 @@ sealed partial class Deck {
    for(int suffix=2;File.Exists(path);suffix++)path=Path.Combine(dir,$"{Path.GetFileNameWithoutExtension(filename)} ({suffix}){Path.GetExtension(filename)}");
    File.Move(temp,path);job.Status="complete";job.Message=Path.GetFileName(path);Notice(L("Скачано: {0}",job.Message));
   }catch(OperationCanceledException) when(!cancel.IsCancellationRequested){
+   if(manager)throw new InvalidOperationException(L("Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods."));
    throw new InvalidOperationException(L("Nexus не начал скачивание. Если нужно, войди через «Импорт истории». Можно использовать NXM-ссылку."));
   }finally{
    if(operation?.State==CoreWebView2DownloadState.InProgress)operation.Cancel();
    DisposeHidden();
-   if(File.Exists(temp))try{File.Delete(temp);}catch{}
+   if(!manager&&File.Exists(temp))try{File.Delete(temp);}catch{}
   }
  }
 }

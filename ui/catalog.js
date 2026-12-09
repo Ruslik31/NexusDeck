@@ -559,7 +559,10 @@ function renderModPane(){
     row.dataset.fileId=String(f.id);
     renderFileReceipt(info,f);
     const action=btn(t("↓ Скачать"),'secondary',()=>DeckDependencies.prompt(m.uid,f.id));
-    action.setAttribute('aria-label',t("Скачать ")+f.name);row.append(info,action);section.append(row);
+    action.setAttribute('aria-label',t("Скачать ")+f.name);
+    const manager=btn(t("В менеджер модов"),'secondary',()=>startManagerDownload(m.uid,f.id));
+    const actions=el('div','mod-file-actions');actions.append(action,manager);
+    row.append(info,actions);section.append(row);
    }pane.append(section);
   }
   const fileActions=el('div','row');fileActions.append(website(t("Файлы на Nexus ↗"),'files'),btn(t("Открыть очередь"),'secondary',openDownloads));pane.append(fileActions);

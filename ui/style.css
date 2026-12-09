@@ -167,3 +167,5 @@ body.library-list .hero p{margin:8px 0 11px}body.library-list .hero-art{display:
 .nd-log-event{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:9px;padding:8px 0 11px}
 .nd-log-event:before{content:'';position:absolute;top:14px;left:-18px;width:7px;height:7px;background:#d3a68e;border-radius:50%}
 .nd-log-event small{font-size:12px;color:#a8afb4}.nd-log-event .cat-text{grid-column:1/-1;color:#cbd0d3;padding:0}
+
+.mod-file-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;min-width:0}

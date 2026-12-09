@@ -1,4 +1,4 @@
-(async (fileId, gameId) => {
+(async (fileId, gameId, manager = false) => {
   if (location.hostname !== 'www.nexusmods.com') {
     return { status: 'login' };
   }
@@ -7,6 +7,17 @@
   }
   if (document.querySelector('input[type="password"]')) {
     return { status: 'login' };
+  }
+  if (manager) {
+    for (const node of document.querySelectorAll('[data-download-url]')) {
+      const url = node.getAttribute('data-download-url')?.trim() || '';
+      if (/^nxm:\/\//i.test(url)) return { status: 'ok', url };
+    }
+    for (const node of document.querySelectorAll('#dl_link')) {
+      const url = (node.value || node.getAttribute('value') || '').trim();
+      if (/^nxm:\/\//i.test(url)) return { status: 'ok', url };
+    }
+    return { status: 'no_url' };
   }
   const resolvedGameId = String(gameId || document.querySelector('#section.modpage')?.getAttribute('data-game-id') || '').trim();
   if (!/^\d+$/.test(resolvedGameId)) {

@@ -103,3 +103,19 @@ test('supports exact Runtime.evaluate IIFE call form', async () => {
   })));
   assert.deepEqual(res, { status: 'ok', url: 'https://cf-files.nexusmods.com/a.7z' });
 });
+
+test('manager reads the NXM already issued in the page without requesting a CDN URL', async () => {
+  const link = 'nxm://skyrimspecialedition/mods/12604/files/54321?key=test&expires=9999999999&user_id=1';
+  for (const selector of ['[data-download-url]', '#dl_link']) {
+    const fn = vm.runInNewContext(src, makeEnv({
+      document: { querySelectorAll: q => q === selector ? [{ value: link, getAttribute: () => link }] : [] }
+    }));
+    assert.deepEqual(plain(await fn(54321, '', true)), { status: 'ok', url: link });
+  }
+});
+test('manager does not fetch or turn a CDN link into an NXM', async () => {
+  const fn = vm.runInNewContext(src, makeEnv({
+    document: { querySelectorAll: () => [{ getAttribute: () => 'https://cf-files.nexusmods.com/file.zip' }] }
+  }));
+  assert.deepEqual(plain(await fn(54321, '', true)), { status: 'no_url' });
+});
