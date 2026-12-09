@@ -376,9 +376,11 @@ sealed partial class Deck : Form {
       // Do not turn a recent optional/old-file receipt into evidence of the latest version.
       var entry=library[idx];
       bool? exact=null;
-      if(TryReceiptFiles(entry,out var known))exact=CompareDownloadedMain(known,local);
-      else pendingReceipts.Add(entry);
-      library[idx]=entry with {changed=exact??(current.changed==true?true:null)};
+      var hasFiles=TryReceiptFiles(entry,out var known);
+      if(hasFiles)exact=CompareDownloadedMain(known,local);
+      var reconciled=ReconcileReceiptRefreshStatus(exact,current.changed,local,d,status);
+      if(!hasFiles||reconciled is null)pendingReceipts.Add(entry);
+      library[idx]=entry with {changed=reconciled};
      }
      checkedCount++;
     }

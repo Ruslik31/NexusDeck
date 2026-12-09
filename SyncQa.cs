@@ -25,6 +25,25 @@ sealed partial class Deck{
   checks["previousLatestStaysCurrentAfterOptionalDownload"]=CompareDownloadedMain([latestMain,optional],exactReceipt)==false;
   checks["otherCurrentMainDoesNotImplyUpdate"]=CompareDownloadedMain([otherMain,latestMain],new(markWhen,44,true,"9.0"))==null;
   checks["explicitAuthorPrimaryBeatsNewerAlternate"]=PrimaryMain([otherMain,latestMain])?.id==42;
+  var eleriumOld=new NexusFile(852552,"EleriumUI 0.6.0","0.6.0","MAIN",1796676550,100,false);
+  var eleriumNew=new NexusFile(853768,"EleriumUI 0.6.1 for 1.6.1170","0.6.1","MAIN",1796850174,100,false);
+  var eleriumReceipt=new LocalModReceipt("2026-12-07T20:56:44Z",852552,true,"0.6.0");
+  var eleriumExact=CompareDownloadedMain([eleriumOld,eleriumNew],eleriumReceipt);
+  checks["sameMainDownloadKeepsPositiveNexusStatus"]=eleriumExact==null&&ReconcileReceiptRefreshStatus(eleriumExact,null,eleriumReceipt,"2026-12-07T20:56:31Z",true)==true;
+  checks["optionalOrStaleViewerDoesNotChooseAnotherVariant"]=ReconcileReceiptRefreshStatus(null,null,eleriumReceipt with {main=false},"2026-12-07T20:56:31Z",true)==null
+   &&ReconcileReceiptRefreshStatus(null,null,eleriumReceipt,"2026-12-07T19:56:31Z",true)==null;
+  checks["exactMainReceiptOverridesViewerFlag"]=ReconcileReceiptRefreshStatus(false,null,eleriumReceipt,"2026-12-07T20:56:31Z",true)==false;
+  using var linked=JsonDocument.Parse("""
+    {"files":[{"file_id":41,"category_name":"MAIN"},{"file_id":42,"category_name":"MAIN"},{"file_id":44,"category_name":"MAIN"}],
+     "file_updates":[{"old_file_id":41,"new_file_id":42}]}
+   """);
+  using var branches=JsonDocument.Parse("""
+    {"files":[{"file_id":41,"category_name":"MAIN"},{"file_id":42,"category_name":"MAIN"},{"file_id":44,"category_name":"MAIN"}],
+     "file_updates":[{"old_file_id":41,"new_file_id":42},{"old_file_id":41,"new_file_id":44}]}
+   """);
+  checks["linkedMainBeatsUnrelatedNewestFile"]=CompareLinkedMainUpdates([oldMain,latestMain,otherMain],oldReceipt,linked.RootElement)==true;
+  checks["parallelWithoutUniqueLinkStaysUnknown"]=CompareLinkedMainUpdates([oldMain,latestMain,otherMain],oldReceipt,branches.RootElement)==null
+   &&CompareLinkedMainUpdates([oldMain,latestMain,otherMain],new(markWhen,44,true,"9.0"),linked.RootElement)==null;
   checks["fallbackDoesNotClearUpdateFromLocalDate"]=ChooseRefreshBaseline(known,"","2025-03-07T01:00:00Z",null).changed==true;
   var picker=new FilePicker(known.uid,known.name,42,[oldMain,latestMain,optional],false,false);
   catalogReceipts[known.uid]=exactReceipt;

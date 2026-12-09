@@ -49,12 +49,39 @@ sealed partial class Deck {
   return fileCache.TryGetValue(mod.uid,out var pick)&&pick.until>DateTime.UtcNow
    ?CompareDownloadedMain(pick.data.files,receipt):null;
  }
+ static bool? ReconcileReceiptRefreshStatus(bool? exact,bool? previous,LocalModReceipt receipt,string viewerDate,bool? viewerStatus){
+  if(exact.HasValue)return exact;
+  // Nexus may round its download event differently from our saved receipt.
+  // An optional file or an unrelated older download must not supply this fallback.
+  if(viewerStatus==true&&receipt.main&&receipt.fileId>0&&
+   DateTimeOffset.TryParse(viewerDate,out var reported)&&DateTimeOffset.TryParse(receipt.downloaded,out var local)&&
+   (reported-local).Duration()<=TimeSpan.FromMinutes(2))return true;
+  return previous==true?true:null;
+ }
+ static bool? CompareLinkedMainUpdates(IReadOnlyCollection<NexusFile> files,LocalModReceipt receipt,JsonElement manifest){
+  var mains=ConfirmedFiles(receipt).Where(f=>f.id>0&&f.main).Select(f=>f.id).ToHashSet();
+  var links=ArrayOf(Child(manifest,"file_updates")).ToArray();
+  if(mains.Count==0||links.Length==0)return null;
+  foreach(var id in mains){
+   // An empty name disables CollectionNextFile's same-name fallback. Only explicit edges count here.
+   var target=CollectionNextFile(id,"",manifest);
+   if(target<=0||target==id||mains.Contains(target))continue;
+   var candidate=files.FirstOrDefault(f=>f.id==target&&f.category is "MAIN" or "UPDATE");
+   if(candidate is null)continue;
+   var prior=files.FirstOrDefault(f=>f.id==id);
+   if(prior?.date>0&&candidate.date<=prior.date)continue;
+   return true;
+  }
+  return null;
+ }
  readonly Dictionary<string,DateTime> receiptFileAttempts=new();
+ readonly Dictionary<string,(string? revision,DateTime until)> receiptChainAttempts=new();
  async Task VerifyPendingReceiptStatuses(IEnumerable<Entry> pending){
   // A bulk update may include many mods. Request a bounded number of small metadata batches
   // (without changelogs) and give still-unchecked files priority on the next sync.
   var candidates=pending.Where(m=>IsCatalogId(m.uid)&&m.modId>0&&ValidGame(m.game))
    .DistinctBy(m=>m.uid).OrderBy(m=>receiptFileAttempts.GetValueOrDefault(m.uid)).Take(32).ToArray();
+  int chainBudget=8;
   foreach(var batch in candidates.Chunk(8)){
    var fields=new List<string>();
    var vars=new Dictionary<string,string>();
@@ -87,6 +114,14 @@ sealed partial class Deck {
      latestReceiptFiles[mod.uid]=(mod.updated,DateTime.UtcNow.AddHours(24),files);
      var current=library[idx];
      var exact=CompareDownloadedMain(files,receipt);
+     if(!exact.HasValue&&current.changed!=true&&chainBudget>0&&key.Length>0&&ConfirmedFiles(receipt).Any(f=>f.main&&f.id>0)&&
+      (!receiptChainAttempts.TryGetValue(mod.uid,out var attempted)||attempted.revision!=mod.updated||attempted.until<=DateTime.UtcNow)){
+      chainBudget--;
+      var manifest=await Request($"https://api.nexusmods.com/v1/games/{mod.game}/mods/{mod.modId}/files.json",key);
+      if(receiptChainAttempts.Count>=2500&&!receiptChainAttempts.ContainsKey(mod.uid))receiptChainAttempts.Remove(receiptChainAttempts.Keys.First());
+      receiptChainAttempts[mod.uid]=(mod.updated,DateTime.UtcNow.AddHours(6));
+      exact=CompareLinkedMainUpdates(files,receipt,manifest);
+     }
      if(exact.HasValue)library[idx]=current with {changed=exact};
     }
    }catch(Exception e) when(e is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException){
