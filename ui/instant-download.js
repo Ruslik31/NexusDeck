@@ -9,6 +9,14 @@
     return { status: 'login' };
   }
   if (manager) {
+    // The current Nexus manager page publishes the issued URI on its download component.
+    // Read only the requested manager file; no CDN request or click is needed.
+    for (const node of document.querySelectorAll('mod-file-download[is-nmm-download][file-id][download-url]')) {
+      const mode = node.getAttribute('is-nmm-download')?.trim().toLowerCase();
+      if ((mode !== '' && mode !== 'true' && mode !== '1') || node.getAttribute('file-id') !== String(fileId)) continue;
+      const url = node.getAttribute('download-url')?.trim() || '';
+      if (/^nxm:\/\//i.test(url)) return { status: 'ok', url };
+    }
     for (const node of document.querySelectorAll('[data-download-url]')) {
       const url = node.getAttribute('data-download-url')?.trim() || '';
       if (/^nxm:\/\//i.test(url)) return { status: 'ok', url };

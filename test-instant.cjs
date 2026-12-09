@@ -119,3 +119,15 @@ test('manager does not fetch or turn a CDN link into an NXM', async () => {
   }));
   assert.deepEqual(plain(await fn(54321, '', true)), { status: 'no_url' });
 });
+
+test('manager reads the current download component before any click and ignores other files', async () => {
+  const url = 'nxm://skyrimspecialedition/mods/202257/files/852922?key=TEST_SAMPLE_KEY&expires=9999999999&user_id=1';
+  const node = (id, link, manager = 'true') => ({
+    getAttribute: name => ({ 'file-id': id, 'download-url': link, 'is-nmm-download': manager })[name] ?? null
+  });
+  const doc = { querySelectorAll: q => q === 'mod-file-download[is-nmm-download][file-id][download-url]' ?
+    [node('852923', url), node('852922', url, 'false'), node('852922', 'https://cf-files.nexusmods.com/file.zip'), node('852922', url)] : [] };
+  const fn = vm.runInNewContext(src, makeEnv({ document: doc }));
+  assert.deepEqual(plain(await fn(852922, '', true)), { status: 'ok', url });
+  assert.equal((await fn(1234, '', true)).status, 'no_url');
+});
