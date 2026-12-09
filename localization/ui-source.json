@@ -3001,5 +3001,18 @@
     "locations": [
       "deck.js:192"
     ]
+  },
+  {
+    "source": "В менеджер модов",
+    "locations": [
+      "deck.js:280",
+      "catalog.js:563"
+    ]
+  },
+  {
+    "source": "Передано менеджеру",
+    "locations": [
+      "deck.js:327"
+    ]
   }
 ]

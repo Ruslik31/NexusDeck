@@ -658,5 +658,10 @@
   "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.": "Impossible de mettre à jour Nexus Deck. La nouvelle version est disponible sur GitHub.",
   "Обновление portable не завершено. Проверь резервную копию рядом с программой.": "La mise à jour portable n’a pas abouti. Vérifie la sauvegarde à côté de l’application.",
   "Проверить обновление программы": "Rechercher les mises à jour de l’application",
-  "Обновить Nexus Deck до {0}": "Mettre Nexus Deck à jour vers {0}"
+  "Обновить Nexus Deck до {0}": "Mettre Nexus Deck à jour vers {0}",
+  "В менеджер модов": "Télécharger avec le gestionnaire",
+  "Передано менеджеру": "Envoyé au gestionnaire",
+  "В Windows не настроено приложение для ссылок NXM.": "Aucune application Windows n’est configurée pour les liens NXM.",
+  "Ссылка передана менеджеру модов.": "Le lien a été envoyé au gestionnaire de mods.",
+  "Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods.": "Nexus n’a fourni aucun lien pour le gestionnaire. Ouvrez le fichier sélectionné sur Nexus Mods."
 }

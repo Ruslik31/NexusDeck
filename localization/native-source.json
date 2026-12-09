@@ -484,5 +484,14 @@
   ],
   "Отмена": [
     "AppUpdate.cs:147"
+  ],
+  "В Windows не настроено приложение для ссылок NXM.": [
+    "FreeSlowDownload.cs:120"
+  ],
+  "Ссылка передана менеджеру модов.": [
+    "FreeSlowDownload.cs:122"
+  ],
+  "Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods.": [
+    "FreeSlowDownload.cs:169"
   ]
 }
