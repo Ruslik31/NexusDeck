@@ -1,50 +1,62 @@
-# Windows installer
+# Windows installer and portable ZIP
 
-This installer is for the current Windows user. It defaults to
-%LOCALAPPDATA%\Programs\Nexus Deck, creates a Start menu shortcut (and a
-desktop shortcut if selected), and registers Nexus Deck in Installed Apps.
-Uninstall from Windows Settings or with unins000.exe in the program folder.
-The uninstaller removes installed components, the registered entries and its
-shortcuts, not user-created settings, browsing data, or downloaded mods.
+Nexus Deck targets Windows x64. Setup installs per user (no administrator rights required), normally under `%LOCALAPPDATA%\Programs\Nexus Deck`. It creates a Start menu shortcut, offers a desktop shortcut, and registers the app in Installed Apps. Uninstall from Windows Settings or with `unins000.exe` in the program folder. Uninstall keeps user settings, browser data, and downloaded mods.
 
 ## Build locally
 
-Requires the .NET 10 SDK and Inno Setup 6.7.4 or newer. Use the official
-[Inno Setup download](https://jrsoftware.org/inno-setup/downloads);
-the build script also accepts -CompilerPath for a portable or CI compiler.
+From the repository root, use Windows x64, PowerShell 7 (`pwsh`), and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). For Setup, install [Inno Setup 6.7.4 or newer](https://jrsoftware.org/inno-setup/downloads); if the compiler isn't detected, pass `-CompilerPath 'C:\path\to\ISCC.exe'`. The portable ZIP does not use Inno Setup. Run the app and package smoke tests with [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) installed. Node.js 22 is for the [offline JavaScript tests](../README.md#тесты), not for packaging.
 
-~~~powershell
-dotnet publish NexusDeck.csproj -c Release -r win-x64 --self-contained true -o release/app
-.\installer\Build-Installer.ps1 -PublishDirectory release/app -OutputDirectory release/setup
-~~~
+```powershell
+dotnet publish NexusDeck.csproj -c Release -r win-x64 --self-contained true -o release/payload
+.\installer\Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist
+.\installer\Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -Portable
+```
 
-The build script stages program files from the self-contained publish output
-and adds the license and optional browser export helper. It does not import local
-settings, local histories, credentials, or browser profiles. The installer and its
-SHA-256 file are produced in the output directory. .NET is already in the
-installer; Microsoft Edge WebView2 Evergreen Runtime is still required. If it is
-missing, Setup explains how to install the official Microsoft runtime; it does not
-install it automatically. Running Nexus Deck must be closed before replacing or
-removing the installed files; Setup never force-closes the program.
+Use clean output directories. The scripts use the published executable's product version, which comes from `<Version>` in [NexusDeck.csproj](../NexusDeck.csproj). Expect these four output files:
 
-## Isolated test
+- `NexusDeck-<version>-win-x64-Setup.exe` and `NexusDeck-<version>-win-x64-Setup.sha256`
+- `NexusDeck-<version>-win-x64-Portable.zip` and `NexusDeck-<version>-win-x64-Portable.zip.sha256`
 
-~~~powershell
-.\installer\Build-Installer.ps1 -PublishDirectory release/app -OutputDirectory release/setup -QaBuild
-.\installer\Test-Installer.ps1 -SetupPath release/setup/NexusDeck-InstallerQA-1.6.0-win-x64-Setup.exe
-~~~
+Both packages include the .NET runtime, the license and browser export helper, but no local settings, history, credentials or profiles. They do not include WebView2. If WebView2 is missing, Setup explains how to install the official runtime; it does not install it automatically. Close Nexus Deck before installing or uninstalling; Setup does not force it closed. For portable use, extract to a writable folder and run `NexusDeck.exe`. The app stores portable settings, profile and downloads in `portable-data` next to the executable.
 
-The test installer uses a distinct application identity, temporary directory,
-registry entries and shortcuts. The test verifies its startup, reinstallation,
-uninstallation and retention of settings. Never publish the QA installer.
+## Checksums
 
-## Portable package
+Compare the SHA-256 of each downloaded file to the first field of its accompanying checksum file. For example, from the repository root after a local build:
 
-Use the same self-contained publish output. The portable ZIP needs WebView2 but
-doesn't need an installer or a separate .NET Desktop Runtime. It stores its data,
-profile, settings and downloads under portable-data next to NexusDeck.exe.
+```powershell
+$version = ([xml](Get-Content -LiteralPath NexusDeck.csproj -Raw)).Project.PropertyGroup.Version
+$dist = 'release/dist'
+$setup = Join-Path $dist "NexusDeck-$version-win-x64-Setup.exe"
+$portable = Join-Path $dist "NexusDeck-$version-win-x64-Portable.zip"
+$checks = @(
+    @{ File = $setup; HashFile = [IO.Path]::ChangeExtension($setup, '.sha256') }
+    @{ File = $portable; HashFile = "$portable.sha256" }
+)
+foreach ($check in $checks) {
+    $expected = ((Get-Content -LiteralPath $check.HashFile -Raw).Trim() -split '\s+')[0]
+    $actual = (Get-FileHash -LiteralPath $check.File -Algorithm SHA256).Hash
+    if ($expected -notmatch '^[0-9a-f]{64}$' -or $actual -ne $expected) {
+        throw "SHA-256 mismatch: $($check.File)"
+    }
+}
+```
 
-~~~powershell
-.installerBuild-Installer.ps1 -PublishDirectory release/app -OutputDirectory release/setup -Portable
-.installerTest-Portable.ps1 -Archive release/setup/NexusDeck-1.6.1-win-x64-Portable.zip
-~~~
+## Isolated package tests
+
+After building the portable package, use the paths from the checksum example:
+
+```powershell
+.\installer\Test-Portable.ps1 -Archive $portable
+.\installer\Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/qa -QaBuild
+.\installer\Test-Installer.ps1 -SetupPath "release/qa/NexusDeck-InstallerQA-$version-win-x64-Setup.exe"
+```
+
+Portable QA checks the archive, checksum, launch, and separate storage. Installer QA exercises startup, reinstallation, uninstallation and preservation of user files using a separate application identity, temporary directory, registry entries and shortcuts. Do not publish the `-QaBuild` installer.
+
+## GitHub builds
+
+For a branch test, go to **Actions → Build Windows test artifacts → Run workflow** and select the branch. Download `NexusDeck-test-windows-x64` from the completed run and check `windows-package-logs` for packaging logs. The packages are available for 14 days; the workflow does not bump the version, tag the branch, or publish a release.
+
+The installer from that artifact still shares the stable installer's identity; **use the portable ZIP in a fresh folder** to keep your installed copy and its settings untouched. This normal installer is distinct from the separate local `-QaBuild` package above.
+
+Stable packages are published through **Actions → Validate and release Windows** on the default branch. See the [release checklist](../README.md#стабильные-релизы).

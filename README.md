@@ -109,28 +109,45 @@ Deck не разворачивает коллекции в игре сам. Дл
 
 ## Тесты
 
-    $suites = @(Get-ChildItem -File -Filter "test-*.cjs"; Get-ChildItem localization -File -Filter "test-*.cjs")
-    $paths = $suites.FullName
-    node --test @paths
-    dotnet build -c Release -o review-build
-    .\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
+Нужны Windows x64, PowerShell 7, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) и [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) для запуска приложения и проверок интерфейса. Для офлайн-тестов JavaScript нужен Node.js 22. Запускай команды из корня репозитория в PowerShell 7 (`pwsh`):
+
+```powershell
+$suites = @(Get-ChildItem -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
+$paths = $suites.FullName
+node --test @paths
+dotnet build NexusDeck.csproj -c Release -o review-build
+.\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
+.\test-app-update-feed.ps1
+.\test-portable-apply.ps1
+```
 
 Для проверки публичного каталога на живых данных запусти собранный `NexusDeck.exe` с `--qa-deck-links` (поиск по ссылкам и ID) или `--qa-catalog-filters` (фильтры и их импорт). Эти проверки не скачивают моды и не используют личный аккаунт.
 
-## Сборка установщика
+## Сборка установщика и portable ZIP
 
-На Windows установите [Inno Setup](https://jrsoftware.org/isinfo.php), затем из корня репозитория запустите в PowerShell:
+Оба пакета собираются из одной самодостаточной сборки Windows x64 и включают .NET Desktop Runtime, но не WebView2 и не пользовательские данные. Для EXE-установщика дополнительно нужен [Inno Setup 6.7.4 или новее](https://jrsoftware.org/inno-setup/downloads); для portable ZIP компилятор Inno Setup не нужен.
 
-    dotnet publish -c Release -r win-x64 --self-contained true -o release/payload
-    .\installer\Build-Installer.ps1 -PublishDirectory .\release\payload -OutputDirectory .\release\installer
+```powershell
+dotnet publish NexusDeck.csproj -c Release -r win-x64 --self-contained true -o release/payload
+.\installer\Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist
+.\installer\Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -Portable
+```
 
-При необходимости передайте путь к `ISCC.exe` параметром `-CompilerPath`. Скрипт собирает EXE-установщик и файл SHA-256, не добавляя пользовательские настройки, кэш и результаты тестов в пакет.
+Для повторной сборки используй чистые каталоги вывода. Где взять версию пакета, как сверить SHA-256 и как запустить изолированные проверки — в [документации установщика](installer/README.md).
 
-## Релизы
+## Тестовая сборка из ветки
 
-Перед публикацией добавь в основную ветку `release-notes/v<версия>.md` (например, `release-notes/v1.7.0.md`) по [шаблону](release-notes/template.md). Сначала полный список изменений на английском под `## English`, ниже тот же список на русском под `## Русский`. Без обоих разделов workflow остановится до создания коммита версии или тега.
+1. В GitHub открой **Actions → Build Windows test artifacts → Run workflow** и выбери ветку с нужными изменениями.
+2. Когда запуск завершится, открой его страницу и скачай **Artifacts → NexusDeck-test-windows-x64**. Внутри обычный EXE-установщик, portable ZIP и две контрольные суммы SHA-256. Логи упаковки и её проверок отдельно: `windows-package-logs`.
+3. Артефакты хранятся 14 дней. Сборка берёт версию из `NexusDeck.csproj` выбранной ветки; она не повышает версию, не создаёт тег или коммит и не публикуется в Releases или канале автообновления.
 
-В GitHub открой **Actions → Validate and release Windows → Run workflow** на основной ветке. Workflow прогонит тесты и соберёт самодостаточные пакеты Windows x64: установщик как основной файл и portable ZIP с отдельными контрольными суммами SHA-256. После сборки добавит коммит версии и тег и опубликует файлы в GitHub Release. При обычном push или pull request выполняются только проверки; логи доступны в артефактах запуска. Версия увеличивается по десятичному циклу: например, `1.0.8 → 1.0.9 → 1.1.0 → 1.1.1`. Для публикации нужны права на запись в репозиторий.
+**Безопаснее тестировать portable ZIP:** распакуй его в новую папку и не копируй туда рабочий `portable-data`. Тестовый EXE — обычный установщик с той же идентичностью, что у стабильного; он может обновить или заменить установленную копию. Он отличается от локального изолированного пакета `-QaBuild`.
+
+## Стабильные релизы
+
+Версия приложения хранится в `<Version>` в `NexusDeck.csproj`. Перед публикацией добавь в основную ветку `release-notes/v<следующая-версия>.md` по [шаблону](release-notes/template.md): сначала полный список изменений под `## English`, затем тот же список под `## Русский`. Версия повышается по десятичному циклу (например, `1.6.9 → 1.7.0`); уже занятые теги пропускаются. Без обоих разделов workflow не начнёт публикацию.
+
+В GitHub открой **Actions → Validate and release Windows → Run workflow** на основной ветке. Workflow прогонит проверки, поднимет версию и соберёт EXE-установщик и portable ZIP с обеими контрольными суммами. После успешной сборки он отправит коммит версии и тег и опубликует GitHub Release. При обычном push или pull request работают только проверки. Для запуска публикации нужны права на запись в репозиторий.
 
 ## License
 

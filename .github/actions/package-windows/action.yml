@@ -1,0 +1,53 @@
+name: Package Nexus Deck for Windows
+description: Build a self-contained Windows x64 installer and portable ZIP, verify them, and write SHA-256 files.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Set up pinned Inno Setup
+      id: inno
+      shell: pwsh
+      run: |
+        $uri = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+        $sha256 = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+        $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+        $target = Join-Path $env:RUNNER_TEMP 'Inno-6.7.4'
+        Invoke-WebRequest -Uri $uri -OutFile $installer
+        if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $sha256) {
+          throw 'Inno Setup installer SHA-256 mismatch.'
+        }
+        $flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR="{0}"' -f $target
+        $setup = Start-Process -FilePath $installer -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
+        if ($setup.ExitCode -ne 0) { throw "Inno Setup installation failed ($($setup.ExitCode))." }
+        $compiler = Join-Path $target 'ISCC.exe'
+        if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'Inno Setup compiler not found.' }
+        "compiler=$compiler" >> $env:GITHUB_OUTPUT
+
+    - name: Publish self-contained Windows x64 payload
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force review-logs | Out-Null
+        dotnet publish NexusDeck.csproj --configuration Release --runtime win-x64 --self-contained true --output release/payload 2>&1 |
+          Tee-Object -FilePath review-logs/dotnet-publish.log
+        if ($LASTEXITCODE -ne 0) { throw "Windows publish failed ($LASTEXITCODE)." }
+
+    - name: Build installer and portable archive
+      shell: pwsh
+      env:
+        INNO_COMPILER: ${{ steps.inno.outputs.compiler }}
+      run: |
+        [xml]$project = Get-Content -LiteralPath NexusDeck.csproj -Raw
+        $version = $project.Project.PropertyGroup.Version
+        & ./installer/Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -CompilerPath $env:INNO_COMPILER |
+          Tee-Object -FilePath review-logs/inno-build.log
+        $base = "NexusDeck-$version-win-x64-Setup"
+        $hash = (Get-Content -LiteralPath "release/dist/$base.sha256" -Raw).Trim().Split(' ')[0]
+        if ((Get-FileHash -LiteralPath "release/dist/$base.exe" -Algorithm SHA256).Hash -ne $hash) {
+          throw 'Nexus Deck installer checksum does not match.'
+        }
+        & ./installer/Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -Portable
+        & ./installer/Test-Portable.ps1 -Archive "release/dist/NexusDeck-$version-win-x64-Portable.zip" |
+          Tee-Object -FilePath review-logs/portable-test.log

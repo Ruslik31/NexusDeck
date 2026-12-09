@@ -1,0 +1,37 @@
+name: Build Windows test artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout selected revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Build Windows packages
+        uses: ./.github/actions/package-windows
+
+      - name: Upload packages for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusDeck-test-windows-x64
+          path: release/dist/*
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload package logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package-logs
+          path: review-logs/*.log
+          retention-days: 14
+          if-no-files-found: warn
