@@ -673,7 +673,7 @@
   "Open the release page?": "Open the release page?",
   "Finish your downloads and close the sign-in window first.": "Finish your downloads and close the sign-in window first.",
   "Download the ZIP, update the app files, and restart?": "Download the ZIP, update the app files, and restart?",
-  "Download the update and close Nexus Deck to run Setup?": "Download the update and close Nexus Deck to run Setup?",
+  "Download the update and restart Nexus Deck?": "Download the update and restart Nexus Deck?",
   "Downloading and verifying the update…": "Downloading and verifying the update…",
   "Update canceled.": "Update canceled.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Could not update Nexus Deck. You can download the new release from GitHub.",
@@ -753,5 +753,6 @@
   "Open your download history on Nexus Mods.": "Open your download history on Nexus Mods.",
   "Open your download history first. Sign in if needed.": "Open your download history first. Sign in if needed.",
   "File saved. In Nexus Deck, select Import history → From file.": "File saved. In Nexus Deck, select Import history → From file.",
-  "Could not read the history. Check that the page is open and shows your downloads.": "Could not read the history. Check that the page is open and shows your downloads."
+  "Could not read the history. Check that the page is open and shows your downloads.": "Could not read the history. Check that the page is open and shows your downloads.",
+  "Toggle sidebar": "Toggle sidebar"
 }

@@ -3382,5 +3382,11 @@
     "locations": [
       "collection-downloads.js:67"
     ]
+  },
+  {
+    "source": "Toggle sidebar",
+    "locations": [
+      "index.html:3"
+    ]
   }
 ]

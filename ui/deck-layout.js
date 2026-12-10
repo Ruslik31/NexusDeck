@@ -1,11 +1,12 @@
 'use strict';
 const zoomLevels=[70,80,90,100,110,125,140,150,160];
 const layoutStorage='deckViewPreferences';
-let layoutPrefs={zoom:100,scaleModWindow:false,modWidth:920,modHeight:760};
+let layoutPrefs={zoom:100,scaleModWindow:false,modWidth:920,modHeight:760,sidebarMode:"auto"};
 try{
  const saved=JSON.parse(DeckDiskStorage.preferences.getItem(layoutStorage)||'{}');
  if(zoomLevels.includes(saved.zoom))layoutPrefs.zoom=saved.zoom;
  layoutPrefs.scaleModWindow=saved.scaleModWindow===true;
+ if(["compact","expanded"].includes(saved.sidebarMode))layoutPrefs.sidebarMode=saved.sidebarMode;
  if(Number.isFinite(saved.modWidth))layoutPrefs.modWidth=Math.min(3000,Math.max(320,saved.modWidth));
  if(Number.isFinite(saved.modHeight))layoutPrefs.modHeight=Math.min(2200,Math.max(300,saved.modHeight));
 }catch{}

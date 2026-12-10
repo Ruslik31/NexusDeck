@@ -96,7 +96,7 @@ sealed partial class Deck
    checks["updateDoesNotInterruptActiveWork"]=AppUpdatePolicy.MayApply(false,false,false,false)&&!AppUpdatePolicy.MayApply(true,false,false,false)&&!AppUpdatePolicy.MayApply(false,true,false,false)&&!AppUpdatePolicy.MayApply(false,false,true,false)&&!AppUpdatePolicy.MayApply(false,false,false,true);
    var fakeSetup=Path.Combine(temp,"NexusDeck-9.9.9-win-x64-Setup.exe");
    Put(fakeSetup,"not a real installer");
-   try{AppUpdatePolicy.StartVerifiedSetup(fakeSetup,new string('0',64),app);checks["setupRejectsChangedBytes"]=false;}
+   try{AppUpdatePolicy.StartVerifiedSetup(fakeSetup,new string('0',64),app,"en");checks["setupRejectsChangedBytes"]=false;}
    catch(InvalidDataException){checks["setupRejectsChangedBytes"]=true;}
    var blocked=Path.Combine(temp,"not-a-directory");
    File.WriteAllText(blocked,"occupied");

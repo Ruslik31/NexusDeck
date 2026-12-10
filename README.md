@@ -22,8 +22,8 @@ Nexus Deck is an unofficial Windows app for Nexus Mods. Browse the catalog, keep
 
 In **Settings**, select **Check for app updates** next to the version number. Deck also checks for stable releases on GitHub in the background, at most once every 12 hours. It asks before downloading the update and restarting. Update files come only from this repository and are verified against their SHA-256 checksums.
 
-- **Installed:** Deck closes and launches Setup for the existing installation folder.
-- **Portable:** Deck downloads the portable ZIP, replaces the app files, keeps your settings, downloads, and other data, then restarts. On failure it restores the previous files. If an interrupted update prevents launch, keep the old folder. Extract a verified ZIP to a new folder and copy only `portable-data`. The log and app-file backup live in a hidden `.nexusdeck-update-*` working folder next to the app.
+- **Installed:** Deck closes and switches to an update progress window, without the setup wizard. When the update completes, Deck reopens in the same installation. Settings, shortcuts, and the Windows app registration are kept.
+- **Portable:** Deck downloads the portable ZIP, closes, replaces only changed program files, and restarts. Settings, downloads, and other data are kept. On failure it restores the previous files. If an interrupted update prevents launch, keep the old folder. Extract a verified ZIP to a new folder and copy only `portable-data`. The log and app-file backup live in a hidden `.nexusdeck-update-*` working folder next to the app.
 - **Uninstalled build from source:** Deck offers to open the release page rather than replacing files in your working folder.
 
 ## Features

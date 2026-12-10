@@ -652,7 +652,7 @@
   "Open the release page?": "Release-Seite öffnen?",
   "Finish your downloads and close the sign-in window first.": "Beende zuerst die Downloads und schließe das Anmeldefenster.",
   "Download the ZIP, update the app files, and restart?": "ZIP herunterladen, Programmdateien aktualisieren und neu starten?",
-  "Download the update and close Nexus Deck to run Setup?": "Update herunterladen und Nexus Deck schließen, um das Setup zu starten?",
+  "Download the update and restart Nexus Deck?": "Update herunterladen und Nexus Deck neu starten?",
   "Downloading and verifying the update…": "Update wird heruntergeladen und geprüft…",
   "Update canceled.": "Update abgebrochen.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Nexus Deck konnte nicht aktualisiert werden. Die neue Version ist auf GitHub verfügbar.",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "Übersprungene Dateien und Fehler",
   "Include optional mods": "Optionale Mods einschließen",
   "Download collection": "Sammlung herunterladen",
-  "Resume download": "Download fortsetzen"
+  "Resume download": "Download fortsetzen",
+  "Toggle sidebar": "Seitenleiste ein- oder ausklappen"
 }

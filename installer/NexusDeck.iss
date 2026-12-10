@@ -58,12 +58,12 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
 english.DesktopShortcut=Create a &desktop shortcut
-russian.DesktopShortcut=Создать ярлык на &рабочем столе
 english.LaunchDeck=Launch Nexus Deck
-russian.LaunchDeck=Запустить Nexus Deck
+english.UpdateTitle=Updating Nexus Deck
+english.UpdateDescription=The app will reopen when the update finishes.
+english.UpdateInvalidTarget=This update must be run from an existing Nexus Deck installation.
 english.MissingWebView2=Nexus Deck requires the Microsoft Edge WebView2 Runtime. Install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/ and then run Setup again.
 #include "locales\ru.iss"
-russian.MissingWebView2=Для Nexus Deck нужна среда выполнения Microsoft Edge WebView2. Установите Evergreen Runtime с сайта https://developer.microsoft.com/microsoft-edge/webview2/ и снова запустите установщик.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
@@ -80,10 +80,48 @@ Name: "{autoprograms}\{#DeckName}"; Filename: "{app}\NexusDeck.exe"; WorkingDir:
 Name: "{autodesktop}\{#DeckName}"; Filename: "{app}\NexusDeck.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
+#ifndef QaBuild
+Filename: "{app}\NexusDeck.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser skipifnotsilent; Check: IsDeckUpdate
+#else
+Filename: "{app}\NexusDeck.exe"; Parameters: "--qa-startup-window"; WorkingDir: "{app}"; Flags: runasoriginaluser skipifnotsilent; Check: IsDeckUpdate
+#endif
 Filename: "{app}\NexusDeck.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchDeck}"; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
 const WebViewRegistryPath = 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+
+function IsDeckUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if not WizardSilent then Exit;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/DECKUPDATE') = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if IsDeckUpdate and (CurPageID = wpInstalling) then
+  begin
+    WizardForm.Caption := CustomMessage('UpdateTitle');
+    WizardForm.PageNameLabel.Caption := CustomMessage('UpdateTitle');
+    WizardForm.PageDescriptionLabel.Caption := CustomMessage('UpdateDescription');
+    WizardForm.FilenameLabel.Visible := False;
+    Log('Nexus Deck update progress opened.');
+  end;
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+begin
+  if IsDeckUpdate and (MaxProgress > 0) then
+    WizardForm.StatusLabel.Caption := CustomMessage('UpdateTitle') + '  ' +
+      IntToStr(Round(100.0 * CurProgress / MaxProgress)) + '%';
+end;
 
 function HasWebView2Version(RootKey: Integer): Boolean;
 var
@@ -97,8 +135,17 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  RegisteredDir: String;
 begin
   Result := '';
+  if IsDeckUpdate and ((not RegQueryStringValue(HKCU, 'Software\{#DeckName}', 'InstallLocation', RegisteredDir)) or
+    (CompareText(RemoveBackslashUnlessRoot(RegisteredDir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) <> 0) or
+    (not FileExists(ExpandConstant('{app}\NexusDeck.exe')))) then
+  begin
+    Result := CustomMessage('UpdateInvalidTarget');
+    Exit;
+  end;
   { WebView2 Runtime uses the 32-bit EdgeUpdate registry view on 64-bit Windows. }
   if not (HasWebView2Version(HKLM32) or HasWebView2Version(HKCU32) or HasWebView2Version(HKCU64)) then
     Result := CustomMessage('MissingWebView2');

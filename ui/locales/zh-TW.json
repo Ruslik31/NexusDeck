@@ -652,7 +652,7 @@
   "Open the release page?": "開啟版本發布頁面？",
   "Finish your downloads and close the sign-in window first.": "請先完成下載並關閉登入視窗。",
   "Download the ZIP, update the app files, and restart?": "下載 ZIP、更新應用程式檔案並重新啟動？",
-  "Download the update and close Nexus Deck to run Setup?": "下載更新並關閉 Nexus Deck 以執行安裝程式？",
+  "Download the update and restart Nexus Deck?": "下載更新並重新啟動 Nexus Deck？",
   "Downloading and verifying the update…": "正在下載並驗證更新…",
   "Update canceled.": "已取消更新。",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "無法更新 Nexus Deck。你可以從 GitHub 下載新版。",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "略過的檔案和錯誤",
   "Include optional mods": "包含選用模組",
   "Download collection": "下載合集",
-  "Resume download": "繼續下載"
+  "Resume download": "繼續下載",
+  "Toggle sidebar": "收合或展開側邊欄"
 }

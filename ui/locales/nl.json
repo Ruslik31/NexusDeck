@@ -652,7 +652,7 @@
   "Open the release page?": "De releasepagina openen?",
   "Finish your downloads and close the sign-in window first.": "Rond je downloads af en sluit eerst het inlogvenster.",
   "Download the ZIP, update the app files, and restart?": "De ZIP downloaden, programmabestanden bijwerken en opnieuw starten?",
-  "Download the update and close Nexus Deck to run Setup?": "De update downloaden en Nexus Deck sluiten om het installatieprogramma te starten?",
+  "Download the update and restart Nexus Deck?": "De update downloaden en Nexus Deck opnieuw starten?",
   "Downloading and verifying the update…": "Update downloaden en controleren…",
   "Update canceled.": "Update geannuleerd.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Nexus Deck kon niet worden bijgewerkt. Download de nieuwe versie op GitHub.",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "Overgeslagen bestanden en fouten",
   "Include optional mods": "Optionele mods opnemen",
   "Download collection": "Collectie downloaden",
-  "Resume download": "Download hervatten"
+  "Resume download": "Download hervatten",
+  "Toggle sidebar": "Zijbalk in- of uitklappen"
 }

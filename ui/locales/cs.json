@@ -652,7 +652,7 @@
   "Open the release page?": "Otevřít stránku vydání?",
   "Finish your downloads and close the sign-in window first.": "Nejprve dokonči stahování a zavři přihlašovací okno.",
   "Download the ZIP, update the app files, and restart?": "Stáhnout ZIP, aktualizovat soubory a restartovat aplikaci?",
-  "Download the update and close Nexus Deck to run Setup?": "Stáhnout aktualizaci a zavřít Nexus Deck, aby se spustil instalátor?",
+  "Download the update and restart Nexus Deck?": "Stáhnout aktualizaci a restartovat Nexus Deck?",
   "Downloading and verifying the update…": "Stahování a ověřování aktualizace…",
   "Update canceled.": "Aktualizace zrušena.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Nexus Deck se nepodařilo aktualizovat. Novou verzi lze stáhnout z GitHubu.",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "Přeskočené soubory a chyby",
   "Include optional mods": "Zahrnout volitelné mody",
   "Download collection": "Stáhnout kolekci",
-  "Resume download": "Pokračovat ve stahování"
+  "Resume download": "Pokračovat ve stahování",
+  "Toggle sidebar": "Sbalit nebo rozbalit postranní panel"
 }

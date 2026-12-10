@@ -20,7 +20,7 @@ internal static class AppUpdatePolicy
  }
  internal static bool MayApply(bool busy,bool synchronizing,bool sessionOpen,bool transferActive)=>
   !busy&&!synchronizing&&!sessionOpen&&!transferActive;
- internal static void StartVerifiedSetup(string file,string sha256,string application)
+ internal static void StartVerifiedSetup(string file,string sha256,string application,string locale)
  {
   if(!Path.IsPathFullyQualified(file)||!file.EndsWith("-win-x64-Setup.exe",StringComparison.Ordinal)
      ||sha256.Length!=64||!Path.IsPathFullyQualified(application))throw new InvalidDataException();
@@ -29,7 +29,8 @@ internal static class AppUpdatePolicy
    throw new InvalidDataException();
   var start=new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file)!};
   // Keep the installed destination (including a non-default directory).
-  start.ArgumentList.Add("/DIR="+Path.TrimEndingDirectorySeparator(application));
+  foreach(var flag in new[]{"/SP-","/SILENT","/NOCANCEL","/NORESTART","/DECKUPDATE",
+   "/LANG="+(locale=="ru"?"russian":"english"),"/DIR="+Path.TrimEndingDirectorySeparator(application)})start.ArgumentList.Add(flag);
   using var installer=Process.Start(start)??throw new InvalidOperationException();
  }
 }
@@ -49,7 +50,8 @@ sealed partial class Deck
   if(pendingSetup is not { } item)return null;
   pendingSetup=null;
   var folder=AppContext.BaseDirectory;
-  return ()=>AppUpdatePolicy.StartVerifiedSetup(item.Path,item.Sha256,folder);
+  var locale=InterfaceCulture.Name;
+  return ()=>AppUpdatePolicy.StartVerifiedSetup(item.Path,item.Sha256,folder,locale);
  }
  AppUpdateMode CurrentAppUpdateMode()
  {
@@ -140,7 +142,7 @@ sealed partial class Deck
     return;
    }
    if(!CanApplyAppUpdate()){Notice(L("Finish your downloads and close the sign-in window first."));return;}
-   var question=mode==AppUpdateMode.Portable?L("Download the ZIP, update the app files, and restart?"):L("Download the update and close Nexus Deck to run Setup?");
+   var question=mode==AppUpdateMode.Portable?L("Download the ZIP, update the app files, and restart?"):L("Download the update and restart Nexus Deck?");
    if(MessageBox.Show(this,available+"\n\n"+question,title,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
    using var cancel=CancellationTokenSource.CreateLinkedTokenSource(lifetime);
    using var progress=new Form{Text=title,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,ClientSize=new(430,115),MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false,BackColor=BackColor,ForeColor=Color.Gainsboro};

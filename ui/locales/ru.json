@@ -673,7 +673,7 @@
   "Open the release page?": "Открыть страницу релиза?",
   "Finish your downloads and close the sign-in window first.": "Сначала заверши загрузки и закрой окно входа.",
   "Download the ZIP, update the app files, and restart?": "Скачать ZIP, обновить файлы программы и перезапустить?",
-  "Download the update and close Nexus Deck to run Setup?": "Скачать обновление и закрыть Nexus Deck для запуска установщика?",
+  "Download the update and restart Nexus Deck?": "Скачать обновление и перезапустить Nexus Deck?",
   "Downloading and verifying the update…": "Скачиваю и проверяю обновление…",
   "Update canceled.": "Обновление отменено.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.",
@@ -753,5 +753,6 @@
   "Open your download history on Nexus Mods.": "Открой историю на сайте Nexus Mods.",
   "Open your download history first. Sign in if needed.": "Сначала открой историю загрузок. Если нужно, войди на сайте.",
   "File saved. In Nexus Deck, select Import history → From file.": "Файл сохранён. В Nexus Deck нажми «Импорт истории» → «Из файла».",
-  "Could not read the history. Check that the page is open and shows your downloads.": "Не удалось прочитать историю. Проверь, что она открыта и сайт показывает загрузки."
+  "Could not read the history. Check that the page is open and shows your downloads.": "Не удалось прочитать историю. Проверь, что она открыта и сайт показывает загрузки.",
+  "Toggle sidebar": "Свернуть или развернуть боковую панель"
 }

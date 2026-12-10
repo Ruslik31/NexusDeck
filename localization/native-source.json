@@ -466,7 +466,7 @@
   "Download the ZIP, update the app files, and restart?": [
     "src/Updates/AppUpdate.cs:141"
   ],
-  "Download the update and close Nexus Deck to run Setup?": [
+  "Download the update and restart Nexus Deck?": [
     "src/Updates/AppUpdate.cs:141"
   ],
   "Downloading and verifying the update…": [

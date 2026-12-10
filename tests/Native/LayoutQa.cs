@@ -101,6 +101,44 @@ sealed partial class Deck
       &&document.documentElement.scrollWidth<=window.innerWidth+1;
     }finally{collections.hidden=true;catalog.hidden=false;}})()
    """);
+  checks["sidebarNoHorizontalScroll"]=await Is("""
+   (()=>{const panel=document.querySelector('.rail'),scroll=document.getElementById('railScroll');
+    const ids=Array.from({length:14},(_,i)=>'sidebar-qa-'+i);
+    for(const id of ids){sidebarRequested.add(id);games[id]='A very long game title for the Nexus Deck sidebar preview '+id;}
+    drawSidebarGames(ids);
+    scroll.scrollTop=70;
+    return scroll.scrollTop>0&&scroll.scrollWidth===scroll.clientWidth&&panel.scrollWidth===panel.clientWidth&&
+     getComputedStyle(scroll).scrollbarWidth==='none'&&document.getElementById('settings').getBoundingClientRect().bottom<=innerHeight+1;})()
+   """);
+  checks["sidebarLongNameMovesOnlyOnHover"]=await Is("""
+   (()=>{const row=document.querySelector('#games button'),name=row.querySelector('.game-name-text');
+    const initiallyStill=name.getAnimations().length===0;
+    row.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+    const moves=name.getAnimations().length===1&&row.classList.contains('name-scrolling');
+    row.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,pointerType:'mouse'}));
+    return initiallyStill&&moves&&name.getAnimations().length===0&&!row.classList.contains('name-scrolling');})()
+   """);
+  checks["sidebarCompactKeepsGameIconsAndNames"]=await Is("""
+   (()=>{const toggle=document.getElementById('railToggle'),before=document.querySelector('.rail').clientWidth;
+    const row=document.querySelector('#games button');toggle.click();
+    return toggle.getAttribute('aria-expanded')==='false'&&document.querySelector('.rail').clientWidth<before
+      &&row.querySelector('.rail-game-icon').getBoundingClientRect().width>0&&row.getAttribute('aria-label')===row.title
+      &&row.getAttribute('aria-label').startsWith('A very long game title')
+      &&JSON.parse(DeckDiskStorage.preferences.getItem('deckViewPreferences')).sidebarMode==='compact';})()
+   """);
+  checks["sidebarExpandsAndSaves"]=await Is("""
+   (()=>{const toggle=document.getElementById('railToggle');toggle.click();
+    return toggle.getAttribute('aria-expanded')==='true'&&!document.body.classList.contains('rail-compact')
+      &&JSON.parse(DeckDiskStorage.preferences.getItem('deckViewPreferences')).sidebarMode==='expanded';})()
+   """);
+  await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia","{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}");
+  for(int i=0;i<20&&!await Is("matchMedia('(prefers-reduced-motion: reduce)').matches");i++)await Task.Delay(30);
+  await Task.Delay(100);
+  checks["sidebarReducedMotionShowsFullTitle"]=await Is("""
+   (()=>{const row=document.querySelector('#games button');row.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+    return matchMedia('(prefers-reduced-motion: reduce)').matches&&row.title===row.getAttribute('aria-label')&&
+     row.querySelector('.game-name-text').getAnimations().length===0;})()
+   """);
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-layout.json"),JsonSerializer.Serialize(checks));
  }
 }

@@ -80,11 +80,25 @@ sealed partial class Deck
   }
 
   checks["appUpdateSettingsEntry"]=await Is("(()=>{settings();const exists=[...$('modal').querySelectorAll('button')].some(b=>b.textContent===t('Check for app updates'));$('dialog').close();return exists;})()");
+  checks["settingsShowsVersionBadge"]=await Is("""
+   (()=>{settings();const badge=document.querySelector(".settings-update-version"),button=document.querySelector(".settings-update-action");
+    const good=badge?.textContent==="v"+state.programVersion&&badge?.closest(".settings-update")&&button?.classList.contains("secondary");
+    $("dialog").close();return !!good;})()
+   """);
   Send(new{type="appUpdate",version="9.8.7"});
   await Task.Delay(150);
   checks["appUpdateNotifiesSeparately"]=await Is("!$('appUpgrade').hidden&&$('appUpgrade').textContent===t('Update Nexus Deck to {0}','9.8.7')");
+  checks["settingsHighlightsAvailableUpdate"]=await Is("""
+   (()=>{settings();const button=document.querySelector(".settings-update-action");
+    return button?.classList.contains("primary")&&button.textContent===t("Update Nexus Deck to {0}","9.8.7");})()
+   """);
   Send(new{type="appUpdate",version=(string?)null});
   await Task.Delay(150);
+  checks["settingsRestoresCheckButton"]=await Is("""
+   (()=>{const button=document.querySelector(".settings-update-action");
+    const good=button?.classList.contains("secondary")&&button.textContent===t("Check for app updates");
+    $("dialog").close();return good;})()
+   """);
   checks["appUpdateHidesWithoutOffer"]=await Is("$('appUpgrade').hidden");
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-localization.json"),JsonSerializer.Serialize(checks));
  }

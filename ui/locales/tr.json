@@ -652,7 +652,7 @@
   "Open the release page?": "Sürüm sayfası açılsın mı?",
   "Finish your downloads and close the sign-in window first.": "Önce indirmeleri bitir ve oturum açma penceresini kapat.",
   "Download the ZIP, update the app files, and restart?": "ZIP indirilsin, dosyalar güncellensin ve uygulama yeniden başlatılsın mı?",
-  "Download the update and close Nexus Deck to run Setup?": "Güncelleme indirilip yükleyiciyi çalıştırmak için Nexus Deck kapatılsın mı?",
+  "Download the update and restart Nexus Deck?": "Güncelleme indirilsin ve Nexus Deck yeniden başlatılsın mı?",
   "Downloading and verifying the update…": "Güncelleme indiriliyor ve doğrulanıyor…",
   "Update canceled.": "Güncelleme iptal edildi.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Nexus Deck güncellenemedi. Yeni sürümü GitHub’dan indirebilirsin.",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "Atlanan dosyalar ve hatalar",
   "Include optional mods": "İsteğe bağlı modları dahil et",
   "Download collection": "Koleksiyonu indir",
-  "Resume download": "İndirmeye devam et"
+  "Resume download": "İndirmeye devam et",
+  "Toggle sidebar": "Kenar çubuğunu daralt veya genişlet"
 }

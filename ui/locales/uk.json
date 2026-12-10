@@ -652,7 +652,7 @@
   "Open the release page?": "Відкрити сторінку випуску?",
   "Finish your downloads and close the sign-in window first.": "Спочатку заверши завантаження й закрий вікно входу.",
   "Download the ZIP, update the app files, and restart?": "Завантажити ZIP, оновити файли програми та перезапустити?",
-  "Download the update and close Nexus Deck to run Setup?": "Завантажити оновлення й закрити Nexus Deck, щоб запустити інсталятор?",
+  "Download the update and restart Nexus Deck?": "Завантажити оновлення й перезапустити Nexus Deck?",
   "Downloading and verifying the update…": "Завантажую та перевіряю оновлення…",
   "Update canceled.": "Оновлення скасовано.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Не вдалося оновити Nexus Deck. Новий випуск можна завантажити з GitHub.",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "Пропущені файли й помилки",
   "Include optional mods": "Включити необов’язкові моди",
   "Download collection": "Завантажити колекцію",
-  "Resume download": "Продовжити завантаження"
+  "Resume download": "Продовжити завантаження",
+  "Toggle sidebar": "Згорнути або розгорнути бічну панель"
 }

@@ -332,6 +332,12 @@ internal static class PortableAppUpdate
   }
   return files;
  }
+ static bool SameContents(string source,string target)
+ {
+  using var have=File.OpenRead(target);
+  using var next=File.OpenRead(source);
+  return have.Length==next.Length&&SHA256.HashData(have).AsSpan().SequenceEqual(SHA256.HashData(next));
+ }
  sealed record Change(string source,string target,string backup,bool existed);
  sealed class RolledBackUpdateException(Exception cause):IOException("The portable update could not be completed. All changed program files were restored.",cause);
  static void Apply(string root,string stage)
@@ -352,12 +358,15 @@ internal static class PortableAppUpdate
    {
     var target=Inside(root,name);
     CheckPath(target,false,missingOk:true);
+    var bundleFile=Inside(payload,name);
+    bool exists=File.Exists(target);
+    if(exists&&SameContents(bundleFile,target))continue;
     var source=Inside(incoming,name);
     var saved=Inside(backup,name);
     Directory.CreateDirectory(Path.GetDirectoryName(source)!);
     Directory.CreateDirectory(Path.GetDirectoryName(saved)!);
-    File.Copy(Inside(payload,name),source);
-    changes.Add(new(source,target,saved,File.Exists(target)));
+    File.Copy(bundleFile,source);
+    changes.Add(new(source,target,saved,exists));
    }
    foreach(var change in changes)
    {

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$SetupPath)
+param([Parameter(Mandatory)][string]$SetupPath, [string]$UpdateSetupPath)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -62,6 +62,25 @@ try {
     $checks.ReinstallKeepsSettings = $again.ExitCode -eq 0 -and
         (Test-Path -LiteralPath $preference) -and [IO.File]::ReadAllText($preference) -eq '{"language":"ru"}'
 
+    if ($UpdateSetupPath) {
+        $updateSetup = (Resolve-Path -LiteralPath $UpdateSetupPath).ProviderPath
+        if ((Split-Path -Leaf $updateSetup) -notmatch '^NexusDeck-InstallerQA-(\d+\.\d+\.\d+(?:\.\d+)?)-win-x64-Setup\.exe$') { throw 'Expected an isolated QA update package.' }
+        $nextVersion = $Matches[1]
+        if ([version]$nextVersion -le [version]$version) { throw 'Expected a newer QA update.' }
+        $wrong = Join-Path $base 'Unregistered app'
+        $badArgs = '/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCANCEL /DECKUPDATE /LANG=english /DIR="{0}"' -f $wrong
+        $result = Start-Process -FilePath $updateSetup -ArgumentList $badArgs -WindowStyle Hidden -Wait -PassThru
+        $checks.RejectsUnregisteredUpdateTarget = $result.ExitCode -ne 0 -and !(Test-Path -LiteralPath (Join-Path $wrong 'NexusDeck.exe'))
+        $updateLog = Join-Path $base 'update.log'
+        $upgradeArgs = '/SP- /SILENT /NORESTART /NOCANCEL /DECKUPDATE /LANG=english /DIR="{0}" /LOG="{1}"' -f $dest,$updateLog
+        $updated = Start-Process -FilePath $updateSetup -ArgumentList $upgradeArgs -WindowStyle Hidden -Wait -PassThru
+        $checks.AppUpdateCompleted = $updated.ExitCode -eq 0 -and ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -split '\+',2)[0] -eq $nextVersion
+        $checks.AppUpdateUsedProgressWindow = Select-String -Quiet -SimpleMatch 'Nexus Deck update progress opened.' -LiteralPath $updateLog
+        $checks.AppUpdateRelaunched = (Test-Path -LiteralPath $qaReport -PathType Leaf) -and ((Get-Content -LiteralPath $qaReport -Raw | ConvertFrom-Json).passed -eq $true)
+        $checks.AppUpdateRefreshedRegistration = (Get-ItemProperty -LiteralPath $uninstallKey).DisplayVersion -eq $nextVersion -and (Get-ItemProperty -LiteralPath $metadata).Version -eq $nextVersion
+        $checks.AppUpdateKeepsSettings = [IO.File]::ReadAllText($preference) -eq '{"language":"ru"}'
+        $checks.AppUpdateKeepsShortcuts = (Test-Path -LiteralPath $start -PathType Leaf) -and (Test-Path -LiteralPath $desktop -PathType Leaf)
+    }
     $removeArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="{0}"' -f $uninstallLog
     $un = Start-Process -FilePath $uninstaller -ArgumentList $removeArgs -WindowStyle Hidden -Wait -PassThru
     for ($i=0; $i -lt 50 -and ((Test-Path -LiteralPath $uninstallKey) -or (Test-Path -LiteralPath $exe)); $i++) {

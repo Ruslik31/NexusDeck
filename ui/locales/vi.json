@@ -652,7 +652,7 @@
   "Open the release page?": "Mở trang phát hành?",
   "Finish your downloads and close the sign-in window first.": "Hãy hoàn tất các lượt tải xuống và đóng cửa sổ đăng nhập trước.",
   "Download the ZIP, update the app files, and restart?": "Tải ZIP, cập nhật tệp ứng dụng rồi khởi động lại?",
-  "Download the update and close Nexus Deck to run Setup?": "Tải bản cập nhật và đóng Nexus Deck để chạy trình cài đặt?",
+  "Download the update and restart Nexus Deck?": "Tải bản cập nhật và khởi động lại Nexus Deck?",
   "Downloading and verifying the update…": "Đang tải và xác minh bản cập nhật…",
   "Update canceled.": "Đã hủy cập nhật.",
   "Could not update Nexus Deck. You can download the new release from GitHub.": "Không thể cập nhật Nexus Deck. Bạn có thể tải bản mới từ GitHub.",
@@ -718,5 +718,6 @@
   "Skipped files and errors": "Tệp bị bỏ qua và lỗi",
   "Include optional mods": "Bao gồm các bản mod tùy chọn",
   "Download collection": "Tải bộ sưu tập",
-  "Resume download": "Tiếp tục tải"
+  "Resume download": "Tiếp tục tải",
+  "Toggle sidebar": "Thu gọn hoặc mở rộng thanh bên"
 }

@@ -147,6 +147,9 @@ function Run-Update($digest){
  Get-Content -LiteralPath (Join-Path $old 'handoff.txt') -Raw
 }
 if((Run-Update ('a'*64)) -notmatch 'checksum'){throw 'Modified archive hash was not rejected.'}
+$unchanged=Join-Path $old 'ui\locales\available.json'
+$originalTimestamp=[DateTime]::new(2001,1,1,0,0,0,[DateTimeKind]::Utc)
+[IO.File]::SetLastWriteTimeUtc($unchanged,$originalTimestamp)
 $handoff=Run-Update $hash
 if($handoff -ne 'ready'){throw "Could not hand off portable update in $root : $handoff"}
 $restarted=Join-Path $old 'restarted.txt'
@@ -159,6 +162,7 @@ $checks=[ordered]@{
  NewUi=(Get-Content -LiteralPath (Join-Path $old 'ui\index.html') -Raw) -eq 'App 2.0.0'
  PreservedDownloads=(Get-Content -LiteralPath (Join-Path $old 'portable-data\downloads\personal.zip') -Raw) -eq 'preserved'
  PreservedSettings=(Get-Content -LiteralPath (Join-Path $old 'portable-data\settings.json') -Raw) -eq 'saved'
+ UnchangedFileNotReplaced=([IO.File]::GetLastWriteTimeUtc($unchanged) -eq $originalTimestamp)
  PreservedUnrelatedFile=(Get-Content -LiteralPath (Join-Path $old 'personal.txt') -Raw) -eq 'untouched'
  RemovedPendingMarker=!(Test-Path -LiteralPath (Join-Path $old 'NexusDeck.update-pending'))
  RemovedPrivateStage=@(Get-ChildItem -LiteralPath $old -Directory -Force -Filter '.nexusdeck-update-*').Count -eq 0

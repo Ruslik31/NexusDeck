@@ -173,15 +173,26 @@ function details(m){ if(m.modId&&typeof showModFromLibrary==="function"){showMod
  if(m.modId){row.append(btn(t("Nexus page ↗"),'primary',()=>send('open',m.uid)),btn(t("Download"),'primary',()=>showFiles(m)),btn(t("Changes ↗"),'secondary',()=>send('open',m.uid,'logs')));}
  modal([el('div','caption',label(m.game)),el('h2','',m.name),el('p','',m.summary||t("Description not loaded.")),el('p','',t("Downloaded: ")+formatDate(m.downloaded)+t(" · Last updated: ")+formatDate(m.updated)),el('p','',m.version?t("Nexus version: ")+m.version+t(" · Endorsements: ")+m.endorsements:t("Nexus version: unknown")),row]);
 }
+let availableAppVersion="";
+function refreshSettingsUpdate(){
+ const action=document.querySelector(".settings-update-action");if(!action)return;
+ action.classList.toggle("primary",!!availableAppVersion);action.classList.toggle("secondary",!availableAppVersion);
+ action.textContent=availableAppVersion?t("Update Nexus Deck to {0}",availableAppVersion):t("Check for app updates");
+}
 function settings(){ fileView=null;
- const appUpdateRow=el('div','row');
- appUpdateRow.append(el('span','tag','Nexus Deck '+(state.programVersion||'')),btn(t("Check for app updates"),'secondary',()=>send('appUpdateCheck')));
+ const appUpdateRow=el("section","settings-update"),info=el("div","settings-update-info");
+ const emblem=el("span","settings-update-emblem","N");emblem.setAttribute("aria-hidden","true");
+ const product=el("div","settings-update-product");product.append(el("strong","","Nexus Deck"));
+ if(state.programVersion)product.append(el("span","settings-update-version","v"+state.programVersion));
+ info.append(emblem,product);
+ appUpdateRow.append(info,btn("","settings-update-action secondary",()=>send("appUpdateCheck")));
  const key=el('input');key.type='password';key.autocomplete='off';key.spellcheck=false;key.placeholder=t("Personal Nexus Mods API key");key.setAttribute('aria-label',key.placeholder);
  const keyHelp=el('p','',t("Use the button below to open API Access. Create or copy your Personal API Key in your Nexus Mods account, paste it here, and select “Connect API key”."));keyHelp.id='nexus-api-key-help';key.setAttribute('aria-describedby',keyHelp.id);
  const a=el('div','row'),b=el('div','row');
  a.append(btn(t("Open API access ↗"),'secondary',()=>send('keypage')),btn(t("Connect API key"),'primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
  b.append(btn(t("Show demo"),'secondary',()=>{$('dialog').close();send('demo');}),btn(t("My library"),'secondary',()=>{$('dialog').close();send('showlibrary');}),btn(t("Disconnect and clear data"),'secondary',()=>{$('dialog').close();send('disconnect');}));
  modal([el('div','caption',t("SETTINGS")),el('h2','',state.connected?t("Account: ")+state.user:t("Connect to Nexus Mods")),keyHelp,key,a,el('p','',t("The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.")),el('p','',t("Update status compares with your last Nexus download, not with the files installed in your game.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Sync")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Translation")),DeckTranslation.settings()]:[]),el('h3','',t("Appearance")),deckLayoutSettings(),el('p','',t("Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0."))]);
+ refreshSettingsUpdate();
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
 $('account').onclick=$('settings').onclick=settings;
@@ -190,7 +201,9 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data?.type!=='appUpdate')return;
  const control=$('appUpgrade'),version=String(e.data.version||'');
  control.hidden=!/^\d+\.\d+\.\d+$/.test(version);
- control.textContent=control.hidden?'':t("Update Nexus Deck to {0}",version);
+ availableAppVersion=control.hidden?"":version;
+ control.textContent=availableAppVersion?t("Update Nexus Deck to {0}",availableAppVersion):"";
+ refreshSettingsUpdate();
 });
 $('import').onclick=()=>send('history');$('refresh').onclick=()=>send('refresh');$('exports').onclick=()=>send('export');
 $('close').onclick=()=>$('dialog').close();
@@ -386,8 +399,11 @@ function drawSidebarGames(xgames){
   if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}
    game=game===g?'':g;shown=48;paint();
   });
-  b.title=label(g);b.classList.toggle('selected',g===(view==='catalog'?catGame:game));
-  b.append(sidebarBadge(g),el('span','game-name',label(g)));rack.append(b);
+  const name=label(g),labelBox=el('span','game-name');
+  b.setAttribute('aria-label',name);
+  b.classList.toggle('selected',g===(view==='catalog'?catGame:game));
+  labelBox.append(el('span','game-name-text',name));
+  b.append(sidebarBadge(g),labelBox);rack.append(b);
  }
 }
 window.chrome?.webview?.addEventListener('message',e=>{
