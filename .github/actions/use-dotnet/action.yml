@@ -1,0 +1,29 @@
+name: Use .NET 10 SDK
+description: Use the runner SDK selected by global.json, or install .NET 10 when unavailable.
+runs:
+  using: composite
+  steps:
+    - name: Check preinstalled .NET SDK
+      id: sdk
+      shell: pwsh
+      run: |
+        $sdk = if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet --version 2>$null }
+        if ($sdk -match '^10\.0\.\d+$' -and $LASTEXITCODE -eq 0) {
+          Write-Host "Using preinstalled .NET SDK $sdk."
+          'available=true' >> $env:GITHUB_OUTPUT
+        }
+
+    - name: Install .NET 10 fallback
+      if: steps.sdk.outputs.available != 'true'
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Verify selected .NET SDK
+      shell: pwsh
+      run: |
+        $sdk = dotnet --version
+        if ($LASTEXITCODE -ne 0 -or $sdk -notmatch '^10\.0\.\d+$') {
+          throw "Expected a stable .NET 10 SDK but got '$sdk'."
+        }
+        Write-Host ".NET SDK: $sdk"

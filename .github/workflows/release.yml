@@ -4,12 +4,17 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Build the release packages and run checks without committing, tagging, or publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  validate-node:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,13 +35,27 @@ jobs:
           node --test @paths 2>&1 | Tee-Object -FilePath review-logs/node-tests.log
           if ($LASTEXITCODE -ne 0) { throw "Node test suites failed ($LASTEXITCODE)." }
 
-      - uses: actions/setup-dotnet@v4
+      - name: Save Node test output
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          dotnet-version: 10.0.x
+          name: node-test-results
+          path: review-logs/node-tests.log
+          if-no-files-found: warn
+
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/use-dotnet
 
       - name: Build Windows app and verify instance locking
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force review-logs | Out-Null
           dotnet build NexusDeck.csproj --configuration Release --output review-build 2>&1 |
             Tee-Object -FilePath review-logs/dotnet-build.log
           if ($LASTEXITCODE -ne 0) { throw "Windows build failed ($LASTEXITCODE)." }
@@ -53,9 +72,49 @@ jobs:
           path: review-logs/*.log
           if-no-files-found: warn
 
+  package:
+    if: github.event_name == 'workflow_dispatch' && (inputs.rehearsal || github.ref_name == github.event.repository.default_branch)
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout selected revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Prepare versioned build files
+        id: version
+        shell: pwsh
+        env:
+          REHEARSAL: ${{ inputs.rehearsal }}
+        run: |
+          $version = & ./.github/Set-NextReleaseVersion.ps1 -Rehearsal:($env:REHEARSAL -eq 'true')
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build Windows packages
+        uses: ./.github/actions/package-windows
+
+      - name: Save versioned packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusDeck-windows-x64
+          path: release/dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Save build output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package-logs
+          path: review-logs/*.log
+          if-no-files-found: warn
+
   release:
-    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
-    needs: validate
+    if: github.event_name == 'workflow_dispatch' && !inputs.rehearsal && github.ref_name == github.event.repository.default_branch
+    needs: [validate-node, validate, package]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -68,72 +127,55 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - name: Prepare versioned build commit locally
-        id: version
+      - name: Recheck branch head and prepare the version bump
         shell: pwsh
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SOURCE_SHA: ${{ github.sha }}
         run: |
-          [xml]$project = Get-Content NexusDeck.csproj
-          $version = $project.Project.PropertyGroup.Version
-          $parsed = [regex]::Match($version, '^(\d+)\.(\d+)\.(\d+)$')
-          if (!$parsed.Success) { throw "Expected a three-part version; got '$version'." }
-          $major = [int]$parsed.Groups[1].Value
-          $minor = [int]$parsed.Groups[2].Value
-          $patch = [int]$parsed.Groups[3].Value
-          do {
-            $patch++
-            if ($patch -ge 10) { $patch = 0; $minor++ }
-            if ($minor -ge 10) { $minor = 0; $major++ }
-            $nextVersion = "$major.$minor.$patch"
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Missing or invalid package version.' }
+          $remoteHead = git ls-remote --heads origin "refs/heads/$env:DEFAULT_BRANCH"
+          if ($LASTEXITCODE -ne 0 -or ($remoteHead -split '\s+')[0] -cne $env:SOURCE_SHA) {
+            throw 'The default branch has advanced or cannot be read. Run the workflow again.'
+          }
+          & ./.github/Set-NextReleaseVersion.ps1 -ExpectedVersion $env:VERSION
 
-            # A public test release can reserve a version without advancing main.
-            $existingTag = git ls-remote origin "refs/tags/v$nextVersion"
-            if ($LASTEXITCODE -ne 0) {
-              throw "Could not check whether v$nextVersion is already tagged."
-            }
-          } while ($existingTag)
-
-          $notes = "release-notes/v$nextVersion.md"
-          & ./release-notes/Test-ReleaseNotes.ps1 -Path $notes
-
-          $path = 'NexusDeck.csproj'
-          $content = Get-Content -LiteralPath $path -Raw
-          $updated = ([regex]'<Version>\d+\.\d+\.\d+</Version>').Replace($content, "<Version>$nextVersion</Version>", 1)
-          if ($updated -eq $content) { throw 'Could not update the project version.' }
-          Set-Content -LiteralPath $path -Value $updated -Encoding utf8NoBOM -NoNewline
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- $path
-          if ($LASTEXITCODE -ne 0) { throw 'Could not stage version change.' }
-          git commit -m "chore: release v$nextVersion"
-          if ($LASTEXITCODE -ne 0) { throw 'Could not commit new version.' }
-          git tag "v$nextVersion"
-          if ($LASTEXITCODE -ne 0) { throw 'Could not create release tag.' }
-          "version=$nextVersion" >> $env:GITHUB_OUTPUT
-
-      - name: Build Windows packages
-        uses: ./.github/actions/package-windows
-
-      - name: Save release artifacts
-        uses: actions/upload-artifact@v4
+      - name: Download packages from this run
+        uses: actions/download-artifact@v4
         with:
           name: NexusDeck-windows-x64
-          path: release/dist/*
-          if-no-files-found: error
+          path: release/dist
 
-      - name: Save build output
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-package-logs
-          path: review-logs/*.log
-          if-no-files-found: warn
+      - name: Verify the exact packages to be released
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          $setup = "release/dist/NexusDeck-$env:VERSION-win-x64-Setup"
+          $portable = "release/dist/NexusDeck-$env:VERSION-win-x64-Portable.zip"
+          $files = @{ "$setup.exe" = "$setup.sha256"; "$portable" = "$portable.sha256" }
+          foreach ($file in $files.Keys) {
+            $checksum = (Get-Content -LiteralPath $files[$file] -Raw).Trim().Split(' ')[0]
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $checksum) {
+              throw "SHA-256 mismatch for $file."
+            }
+          }
 
       - name: Push version commit and tag together
         shell: pwsh
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.package.outputs.version }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- NexusDeck.csproj
+          if ($LASTEXITCODE -ne 0) { throw 'Could not stage version change.' }
+          git commit -m "chore: release v$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit new version.' }
+          git tag "v$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create release tag.' }
           git push --atomic origin "HEAD:refs/heads/$env:DEFAULT_BRANCH" "refs/tags/v$env:VERSION"
           if ($LASTEXITCODE -ne 0) { throw 'Release push rejected. No branch or tag was updated.' }
 
@@ -141,7 +183,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.package.outputs.version }}
         run: |
           $base = "release/dist/NexusDeck-$env:VERSION-win-x64-Setup"
           $portable = "release/dist/NexusDeck-$env:VERSION-win-x64-Portable.zip"

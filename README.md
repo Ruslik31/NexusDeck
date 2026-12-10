@@ -163,7 +163,9 @@ Use clean output directories when rebuilding. See the [packaging guide](installe
 
 The version is set in `<Version>` in `NexusDeck.csproj`. Before publishing, add `release-notes/v<next-version>.md` to the default branch using the [template](release-notes/template.md). Write the full notes under `## English`, then the matching Russian notes under `## Русский`. The workflow increments the version with decimal rollover (for example, `1.6.9 → 1.7.0`) and skips occupied tags. It will not publish if either language section is missing.
 
-On GitHub, open **Actions → Validate and release Windows → Run workflow** and select the default branch. The workflow runs the checks, bumps the version, and builds the Setup EXE and portable ZIP with their checksums. Once the build succeeds, it pushes the version commit and tag and publishes the GitHub Release. Normal pushes and pull requests run checks only. Publishing requires write access to the repository.
+On GitHub, open **Actions → Validate and release Windows → Run workflow** and select the default branch. The Node checks, Windows checks, and packaging run in parallel. Once all three jobs succeed, the workflow verifies the Setup EXE and portable ZIP against their checksums, pushes the version bump and tag together, and publishes the GitHub Release. Normal pushes and pull requests run checks only. Publishing requires write access to the repository.
+
+Turn on **rehearsal** to run all three jobs and download next-version packages from the workflow run without pushing a version commit, creating a tag, or publishing a release. Rehearsals can use any branch and do not require completed release notes.
 
 ## License
 

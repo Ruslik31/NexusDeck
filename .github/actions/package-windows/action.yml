@@ -3,9 +3,7 @@ description: Build a self-contained Windows x64 installer and portable ZIP, veri
 runs:
   using: composite
   steps:
-    - uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 10.0.x
+    - uses: ./.github/actions/use-dotnet
 
     - name: Set up pinned Inno Setup
       id: inno
