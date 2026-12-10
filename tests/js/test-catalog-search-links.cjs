@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const code=fs.readFileSync(require('node:path').join(__dirname,'ui','catalog.js'),'utf8');
+const code=fs.readFileSync(require('node:path').join(__dirname,'..','..','ui','catalog.js'),'utf8');
 const read=code.slice(code.indexOf('function catalogLinkTarget('),code.indexOf('let catalogLinkSerial'));
 const context={URL};
 assert.ok(read.includes('function catalogLinkTarget('),'search-link parser is present');

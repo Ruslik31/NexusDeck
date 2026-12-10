@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parse}=require('./ui/nexus-filter-link');
+const {parse}=require('../../ui/nexus-filter-link');
 test('Nexus game catalog filters: repeated names are values, commas are not separators',()=>{
  const f=parse('https://www.nexusmods.com/games/skyrimspecialedition/mods?title=fire&categoryName=Alchemy&categoryName=Animation&categoryName=Body%2C+Face%2C+and+Hair&tag=User+Interface&excludedTag=Translation&languageName=Russian&utm_source=source&page=3#mainContent');
  assert.equal(f.game,'skyrimspecialedition');

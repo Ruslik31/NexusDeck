@@ -17,7 +17,7 @@ if (!exe) throw Error('Set NEXUS_CHROMIUM to a Chromium browser executable.');
 
 async function main(){
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-description-test-'));
-  const src = fs.readFileSync(path.join(__dirname, 'ui/nexus-description.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../../ui/nexus-description.js'), 'utf8');
   const cases = [{id:'mixed',text:'[center]<strong>Intro</strong><br />[line]<br />[left][line][/line][/left][/center][spoiler=List][list][*]One[/*][*]Two[/*][/list][/spoiler]<hr><code>[line]</code><script>window.injected=true</script>[url=javascript:alert(1)]unsafe link[/url]'}];
   if (process.argv.includes('--live')){
     const response = await fetch('https://api.nexusmods.com/v2/graphql',{

@@ -35,3 +35,5 @@ catalog-favorites.json
 viewing-history.json
 portable-data/
 app-update-check.json
+/review-build/
+/review-logs/

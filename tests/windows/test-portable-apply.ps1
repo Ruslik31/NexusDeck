@@ -12,7 +12,7 @@ $zip=Join-Path $root 'update.zip'
 <AssemblyName>NexusDeck</AssemblyName><TargetFramework>net10.0-windows</TargetFramework>
 <UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
 "@ | Set-Content -LiteralPath (Join-Path $src 'Fixture.csproj')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'PortableAppUpdate.cs'),(Join-Path $PSScriptRoot 'DeckInstance.cs') -Destination $src
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../src/Updates/PortableAppUpdate.cs'),(Join-Path $PSScriptRoot '../../src/App/DeckInstance.cs') -Destination $src
 @"
 using System.IO.Compression;
 using System.Reflection;

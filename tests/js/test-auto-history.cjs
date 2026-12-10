@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const script=fs.readFileSync(path.join(__dirname,'ui','auto-history.js'),'utf8');
+const script=fs.readFileSync(path.join(__dirname,'..','..','ui','auto-history.js'),'utf8');
 const tuple=(mod,game='skyrimspecialedition',last=1750000000,name='SkyUI')=>
   ['',name,last,'Author','Category',1740000000,'',0,mod,game,0,0,0,0,String((1704n<<32n)|BigInt(mod))];
 async function run(rows,tableExists=true) {

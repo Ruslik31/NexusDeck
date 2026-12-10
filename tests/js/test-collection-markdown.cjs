@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path');
-const markup=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'ui','collection-markdown.js'),'utf8')+'\nCollectionMarkdown.markup',{markdownit:require('./ui/vendor/markdown-it-15.0.3.min.js')});
+const markup=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','..','ui','collection-markdown.js'),'utf8')+'\nCollectionMarkdown.markup',{markdownit:require('../../ui/vendor/markdown-it-15.0.3.min.js')});
 const input=[
  '# Heading','',
  '<details><summary>View **content**</summary>',

@@ -36,6 +36,16 @@
 - Отметки скачанных файлов: локальные загрузки и отметки с вкладки Files у того же аккаунта Nexus. Чтобы дополнить отметки с сайта, войди через «Импорт истории» и открой список файлов выбранного мода.
 - 18 языков интерфейса. По умолчанию используется язык интерфейса Windows, ручной выбор запоминается.
 
+## Структура репозитория
+
+- [src/](src/) — код приложения Windows, сгруппированный по функциям.
+- [ui/](ui/) — интерфейс WebView и его ресурсы; [assets/](assets/) — графика приложения.
+- [tests/](tests/) — встроенные QA-проверки, офлайн-тесты JavaScript и проверки запуска на Windows.
+- [installer/](installer/) — упаковка установщика и portable ZIP; [release-notes/](release-notes/) — заметки к релизам.
+- [localization/](localization/) — исходные строки переводов и проверки; [browser-helper/](browser-helper/) — помощник импорта истории из браузера.
+
+Файл проекта остался в корне: через него по-прежнему запускаются локальная сборка .NET и сборка в CI.
+
 ## Запуск из исходников
 
 Нужны Windows, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
@@ -114,13 +124,13 @@ Deck не разворачивает коллекции в игре сам. Дл
 Нужны Windows x64, PowerShell 7, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) и [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) для запуска приложения и проверок интерфейса. Для офлайн-тестов JavaScript нужен Node.js 22. Запускай команды из корня репозитория в PowerShell 7 (`pwsh`):
 
 ```powershell
-$suites = @(Get-ChildItem -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
+$suites = @(Get-ChildItem tests/js -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
 $paths = $suites.FullName
 node --test @paths
 dotnet build NexusDeck.csproj -c Release -o review-build
-.\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
-.\test-app-update-feed.ps1
-.\test-portable-apply.ps1
+.\tests\windows\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
+.\tests\windows\test-app-update-feed.ps1
+.\tests\windows\test-portable-apply.ps1
 ```
 
 Для проверки публичного каталога на живых данных запусти собранный `NexusDeck.exe` с `--qa-deck-links` (поиск по ссылкам и ID) или `--qa-catalog-filters` (фильтры и их импорт). Эти проверки не скачивают моды и не используют личный аккаунт.

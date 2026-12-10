@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const code=['deck-locale.js','deck-translation.js'].map(x=>fs.readFileSync(path.join(__dirname,'ui',x),'utf8')).join('\n');
+const code=['deck-locale.js','deck-translation.js'].map(x=>fs.readFileSync(path.join(__dirname,'..','..','ui',x),'utf8')).join('\n');
 const en={'Язык интерфейса':'Interface language','Язык перевода':'Translation language','Пример {0}':'Example {0}','Пара {name}':'Pair {name}','По умолчанию':'Default'};
 class Node {
  constructor(tag){this.tagName=tag;this.children=[];this.attrs=new Map();this.events={};this.textContent='';this.value='';this.isConnected=true;}

@@ -3,10 +3,10 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const root=path.resolve(__dirname,'..');
+const root=path.resolve(__dirname,'..','src');
 const inventory=JSON.parse(fs.readFileSync(path.join(__dirname,'native-source.json'),'utf8'));
 const strings=new Set();
-for(const name of fs.readdirSync(root).filter(name=>name.endsWith('.cs')&&!name.includes('Qa'))){
+for(const name of fs.readdirSync(root,{recursive:true}).filter(name=>name.endsWith('.cs'))){
  const code=fs.readFileSync(path.join(root,name),'utf8');
  for(const match of code.matchAll(/\bL\(("(?:[^"\\]|\\.)*")/g))strings.add(JSON.parse(match[1]));
 }

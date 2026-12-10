@@ -15,7 +15,7 @@ const exe=[
 if(!exe)throw Error('Set NEXUS_CHROMIUM to a Chromium browser executable.');
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'deck-translation-test-'));
 try{
- const file=path.join(temp,'translation.html'),code=fs.readFileSync(path.join(__dirname,'ui','deck-translation.js'),'utf8');
+ const file=path.join(temp,'translation.html'),code=fs.readFileSync(path.join(__dirname,'..','..','ui','deck-translation.js'),'utf8');
  function setup(){
   window.testBridge=new EventTarget();
   window.messages=[];

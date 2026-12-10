@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'ui','nexus-extract.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'..','..','ui','nexus-extract.js'),'utf8');
 const selector=':scope > .tab-description > .accordionitems > dl.accordion > dd > .tabbed-block > table.translation-table';
 const node=(props={})=>({textContent:'',getAttribute(){return null;},querySelector(){return null;},querySelectorAll(){return [];},...props});
 

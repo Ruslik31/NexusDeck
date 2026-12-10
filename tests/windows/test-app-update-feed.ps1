@@ -6,8 +6,8 @@ $root = Join-Path ([IO.Path]::GetTempPath()) ('NexusDeck-FeedQA-' + [Guid]::NewG
 [void][IO.Directory]::CreateDirectory($root)
 try {
     $project = Join-Path $root 'FeedQa.csproj'
-    $source = [Security.SecurityElement]::Escape((Join-Path $PSScriptRoot 'AppUpdateFeed.cs'))
-    $test = [Security.SecurityElement]::Escape((Join-Path $PSScriptRoot 'AppUpdateFeedQa.cs'))
+    $source = [Security.SecurityElement]::Escape((Join-Path $PSScriptRoot '../../src/Updates/AppUpdateFeed.cs'))
+    $test = [Security.SecurityElement]::Escape((Join-Path $PSScriptRoot '../Native/AppUpdateFeedQa.cs'))
     @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

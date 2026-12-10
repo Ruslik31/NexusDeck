@@ -97,6 +97,16 @@ For **exact** files, Deck uses the pinned file ID. For **prefer exact**, it look
 
 **Translate** sends only the text of the active description or comments tab to Google Translate. It does not send your Nexus API key, cookies, link destinations, or attachments. Auto-translation is off by default and can be enabled in the mod view or Settings. Deck groups paragraphs with markers using the approach of [TWP](https://github.com/FilipePS/Traduzir-paginas-web). Translation depends on Google's web service availability. The target language follows the Windows display language or your manually selected Deck language until you set a separate translation language. Select **Original** to switch back.
 
+## Repository layout
+
+- [src/](src/) — Windows application code, grouped by feature.
+- [ui/](ui/) — WebView interface and its runtime resources; [assets/](assets/) — application artwork.
+- [tests/](tests/) — native QA entry points, offline JavaScript tests, and Windows smoke tests.
+- [installer/](installer/) — installer and portable ZIP packaging; [release-notes/](release-notes/) — release notes.
+- [localization/](localization/) — translation sources and checks; [browser-helper/](browser-helper/) — optional history import helper.
+
+The root project file remains the entry point for .NET builds and CI.
+
 ## Run from source
 
 You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Run these commands from the repository root:
@@ -118,13 +128,13 @@ The target PC needs .NET Desktop Runtime 10. Run `NexusDeck.exe` from the output
 Use Windows x64, PowerShell 7, the .NET 10 SDK, and [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for app and UI checks. The offline JavaScript tests require Node.js 22. Run from the repository root in PowerShell 7 (`pwsh`):
 
 ```powershell
-$suites = @(Get-ChildItem -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
+$suites = @(Get-ChildItem tests/js -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
 $paths = $suites.FullName
 node --test @paths
 dotnet build NexusDeck.csproj -c Release -o review-build
-.\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
-.\test-app-update-feed.ps1
-.\test-portable-apply.ps1
+.\tests\windows\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
+.\tests\windows\test-app-update-feed.ps1
+.\tests\windows\test-portable-apply.ps1
 ```
 
 For live public catalog checks, run the built `NexusDeck.exe` with `--qa-deck-links` (URL and ID search) or `--qa-catalog-filters` (filters and import). These checks do not download mods or use a personal account.
