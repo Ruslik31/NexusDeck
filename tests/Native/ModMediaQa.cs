@@ -20,6 +20,20 @@ sealed partial class Deck {
      gameName:'Skyrim',category:'Interface',picture:'https://staticdelivery.nexusmods.com/mods/qa-wide.png'});
    })()
    """);
+  checks["modTabOrder"]=await Is("""
+   [...modSheet.tabs.querySelectorAll('[role=tab]')].map(tab=>tab.dataset.modTab).join(',')===
+    'desc,translations,files,req,posts,bugs,images,videos,logs,activity,dependents,collections,forum,articles,docs,stats'
+   """);
+  checks["modTabKeyboardOrder"]=await Is("""
+   (()=>{const key=(tab,value)=>document.getElementById('mod-tab-'+tab)
+     .dispatchEvent(new KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true}));
+    const selected=tab=>modSheet.tab===tab&&document.activeElement?.id==='mod-tab-'+tab&&
+      modSheet.pane.getAttribute('aria-labelledby')==='mod-tab-'+tab;
+    key('desc','ArrowRight');const next=selected('translations');
+    key(modSheet.tab,'End');const last=selected('stats');
+    key(modSheet.tab,'Home');return next&&last&&selected('desc');
+   })()
+   """);
   for(int i=0;i<45&&!await Is("!!document.querySelector('.mod-cover img')?.naturalWidth");i++)await Task.Delay(100);
   checks["wideCoverPreservesAspect"]=await Is("""
    (()=>{const img=document.querySelector('.mod-cover img'),title=document.querySelector('.mod-sheet-head h2');

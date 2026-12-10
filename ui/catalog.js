@@ -494,7 +494,16 @@ function showGalleryViewer(images,index,anchor){
 }
 let modSheet=null,modFilesSerial=0,modLatestSerial=0;
 const downloadMarks=new Map();
-const modTabs=[['desc',t("Description")],['files',t("Downloads")],['req',t("Requirements")],['translations',t("Translations")],['dependents',t("Mods using this mod")],['collections',t("Collections containing this mod")],['images',t("Images")],['videos',t("Videos")],['logs',t("Versions")],['activity',t("Log")],['posts',t("Posts")],['bugs',t("Bugs")],['docs',t("Documentation")],['articles',t("Articles")],['forum',t("Forum")],['stats',t("Statistics")]];
+const modTabs=[
+ ['desc',t("Description")],['translations',t("Translations")],
+ ['files',t("Downloads")],['req',t("Requirements")],
+ ['posts',t("Posts")],['bugs',t("Bugs")],
+ ['images',t("Images")],['videos',t("Videos")],
+ ['logs',t("Versions")],['activity',t("Log")],
+ ['dependents',t("Mods using this mod")],['collections',t("Collections containing this mod")],
+ ['forum',t("Forum")],['articles',t("Articles")],
+ ['docs',t("Documentation")],['stats',t("Statistics")]
+];
 function statusOfMod(c){
  const m=c.mod,mark=downloadMarks.get(m.uid)||c.mark;
  if(mark&&(mark.kind!=='unknown'||!m.downloaded))return mark;
