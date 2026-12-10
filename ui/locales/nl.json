@@ -720,5 +720,9 @@
   "Include optional mods": "Optionele mods opnemen",
   "Download collection": "Collectie downloaden",
   "Resume download": "Download hervatten",
-  "Toggle sidebar": "Zijbalk in- of uitklappen"
+  "Toggle sidebar": "Zijbalk in- of uitklappen",
+  "Most downloaded": "Meeste downloads",
+  "Most downloaded in the last 30 days": "Meeste downloads in de afgelopen 30 dagen",
+  "Same as sidebar": "Zoals in de zijbalk",
+  "Uses your download history. Each mod counts once, by its latest download.": "Gebruikt je downloadgeschiedenis. Elke mod telt één keer, op basis van de laatste download."
 }

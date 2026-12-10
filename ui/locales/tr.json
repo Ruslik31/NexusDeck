@@ -720,5 +720,9 @@
   "Include optional mods": "İsteğe bağlı modları dahil et",
   "Download collection": "Koleksiyonu indir",
   "Resume download": "İndirmeye devam et",
-  "Toggle sidebar": "Kenar çubuğunu daralt veya genişlet"
+  "Toggle sidebar": "Kenar çubuğunu daralt veya genişlet",
+  "Most downloaded": "En çok indirilenler",
+  "Most downloaded in the last 30 days": "Son 30 günde en çok indirilenler",
+  "Same as sidebar": "Kenar çubuğuyla aynı",
+  "Uses your download history. Each mod counts once, by its latest download.": "İndirme geçmişine göre sıralanır. Her mod, son indirilme tarihine göre bir kez sayılır."
 }

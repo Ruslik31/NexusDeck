@@ -8,7 +8,7 @@ sealed class DeckStorage(string machine, string roaming, string settingsDirector
  const string MigrationMarker = ".migrated-local-v1";
  readonly string[] dataFiles=["mods.json","stars.json","catalog-favorites.json","catalog-downloads.json","sync-times.json","user.json","key.dat"];
  readonly string[] settingsFiles=["interface-locale.json","prefer-firefox.json","sync-preferences.json"];
- internal static readonly string[] WebKeys=["deckLayout","deckCatalogLayout","deckViewPreferences","nexusDeck.catalog.v1","nexusDeck.translation.target","nexusDeck.translation.auto"];
+ internal static readonly string[] WebKeys=["deckLayout","deckCatalogLayout","deckViewPreferences","nexusDeck.gameOrder.v1","nexusDeck.catalog.v1","nexusDeck.translation.target","nexusDeck.translation.auto"];
  readonly JsonSerializerOptions json=new(JsonSerializerDefaults.Web);
  sealed record Preferences(Dictionary<string,JsonElement> Native,Dictionary<string,string?> Web);
  Preferences settings=new(new(StringComparer.Ordinal),new(StringComparer.Ordinal));

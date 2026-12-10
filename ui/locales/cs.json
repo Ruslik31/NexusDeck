@@ -720,5 +720,9 @@
   "Include optional mods": "Zahrnout volitelné mody",
   "Download collection": "Stáhnout kolekci",
   "Resume download": "Pokračovat ve stahování",
-  "Toggle sidebar": "Sbalit nebo rozbalit postranní panel"
+  "Toggle sidebar": "Sbalit nebo rozbalit postranní panel",
+  "Most downloaded": "Nejvíc stažení",
+  "Most downloaded in the last 30 days": "Nejvíc stažení za posledních 30 dní",
+  "Same as sidebar": "Stejně jako na postranním panelu",
+  "Uses your download history. Each mod counts once, by its latest download.": "Podle historie stahování. Každý mod se počítá jednou podle posledního stažení."
 }

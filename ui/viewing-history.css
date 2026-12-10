@@ -2,7 +2,7 @@
 .view-history-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .view-history-head h1{margin:6px 0}
 .view-history-head p{margin:0;color:var(--muted)}
-.view-history-filters{display:grid;grid-template-columns: minmax(170px,1.3fr) repeat(2,minmax(125px,1fr)) repeat(2,minmax(120px,0.75fr));gap:10px;margin:18px 0 10px}
+.view-history-filters{display:grid;grid-template-columns: minmax(170px,1.3fr) repeat(3,minmax(105px,1fr)) repeat(2,minmax(108px,0.75fr));gap:10px;margin:18px 0 10px}
 .view-history-filters label{min-width:0}
 .view-history-filters input,.view-history-filters select{width:100%;max-width:none}
 .view-history-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}

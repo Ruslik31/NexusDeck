@@ -32,7 +32,7 @@ function formatDate(raw,fallback='—'){
 function status(m){return m.changed===true?[t("Update available"),'yes']:m.changed===false?[t("Up to date"),'no']:[t("Not checked"),''];}
 function selectView(v,reset=false){if(reset&&typeof leaveDeckAuthor==='function'&&authorContext){leaveDeckAuthor(v);return;}view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='collections')$('deckCollections').scrollIntoView({block:'start'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
-function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),DeckLocale.language));}
+function names(xs){return [...new Set(xs.map(m=>m.game))];}
 
 let trackedLibrary=[],trackedLibraryState='idle',trackedLibraryId=0,trackedLibraryAt=0,lastSection='';
 function libraryBaseRows(){
@@ -191,7 +191,7 @@ function settings(){ fileView=null;
  const a=el('div','row'),b=el('div','row');
  a.append(btn(t("Open API access ↗"),'secondary',()=>send('keypage')),btn(t("Connect API key"),'primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
  b.append(btn(t("Show demo"),'secondary',()=>{$('dialog').close();send('demo');}),btn(t("My library"),'secondary',()=>{$('dialog').close();send('showlibrary');}),btn(t("Disconnect and clear data"),'secondary',()=>{$('dialog').close();send('disconnect');}));
- modal([el('div','caption',t("SETTINGS")),el('h2','',state.connected?t("Account: ")+state.user:t("Connect to Nexus Mods")),keyHelp,key,a,el('p','',t("The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.")),el('p','',t("Update status compares with your last Nexus download, not with the files installed in your game.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Sync")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Translation")),DeckTranslation.settings()]:[]),el('h3','',t("Appearance")),deckLayoutSettings(),el('p','',t("Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0."))]);
+ modal([el('div','caption',t("SETTINGS")),el('h2','',state.connected?t("Account: ")+state.user:t("Connect to Nexus Mods")),keyHelp,key,a,el('p','',t("The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.")),el('p','',t("Update status compares with your last Nexus download, not with the files installed in your game.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Sync")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Translation")),DeckTranslation.settings()]:[]),el('h3','',t("Appearance")),deckLayoutSettings(),DeckGameOrder.settings(),el('p','',t("Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0."))]);
  refreshSettingsUpdate();
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>DeckNavigation.section(button.dataset.view);
@@ -392,7 +392,7 @@ function requestSidebarArtwork(domains){
 }
 function drawSidebarGames(xgames){
  const rack=$('games');rack.replaceChildren();
- const visible=xgames.slice(0,14);if(view!=='history')requestSidebarArtwork(visible);
+ const visible=DeckGameOrder.sorted(xgames.map(domain=>({domain,name:label(domain)})),'default').slice(0,14).map(row=>row.domain);if(view!=='history')requestSidebarArtwork(visible);
  for(const g of visible){
   const b=btn('','',()=>{
    if(view==='collections'){window.DeckCollections?.browseForGame(g);return;}
@@ -400,7 +400,7 @@ function drawSidebarGames(xgames){
    DeckNavigation.remember();game=game===g?'':g;shown=48;paint();
   });
   const name=label(g),labelBox=el('span','game-name');
-  b.setAttribute('aria-label',name);
+  b.setAttribute('aria-label',name);b.dataset.domain=g;
   b.classList.toggle('selected',g===(view==='catalog'?catGame:game));
   labelBox.append(el('span','game-name-text',name));
   b.append(sidebarBadge(g),labelBox);rack.append(b);

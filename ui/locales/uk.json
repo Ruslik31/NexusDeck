@@ -720,5 +720,9 @@
   "Include optional mods": "Включити необов’язкові моди",
   "Download collection": "Завантажити колекцію",
   "Resume download": "Продовжити завантаження",
-  "Toggle sidebar": "Згорнути або розгорнути бічну панель"
+  "Toggle sidebar": "Згорнути або розгорнути бічну панель",
+  "Most downloaded": "Найбільше завантажень",
+  "Most downloaded in the last 30 days": "Найбільше завантажень за 30 днів",
+  "Same as sidebar": "Як на бічній панелі",
+  "Uses your download history. Each mod counts once, by its latest download.": "За історією завантажень. Кожен мод враховується один раз, за останнім завантаженням."
 }

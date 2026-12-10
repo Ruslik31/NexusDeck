@@ -720,5 +720,9 @@
   "Include optional mods": "Inclure les mods facultatifs",
   "Download collection": "Télécharger la collection",
   "Resume download": "Reprendre le téléchargement",
-  "Toggle sidebar": "Réduire ou développer la barre latérale"
+  "Toggle sidebar": "Réduire ou développer la barre latérale",
+  "Most downloaded": "Les plus téléchargés",
+  "Most downloaded in the last 30 days": "Les plus téléchargés sur les 30 derniers jours",
+  "Same as sidebar": "Comme dans la barre latérale",
+  "Uses your download history. Each mod counts once, by its latest download.": "D’après votre historique de téléchargement. Chaque mod compte une fois, selon son dernier téléchargement."
 }

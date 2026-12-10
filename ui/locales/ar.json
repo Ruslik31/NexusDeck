@@ -720,5 +720,9 @@
   "Include optional mods": "تضمين التعديلات الاختيارية",
   "Download collection": "تنزيل المجموعة",
   "Resume download": "استئناف التنزيل",
-  "Toggle sidebar": "طي الشريط الجانبي أو توسيعه"
+  "Toggle sidebar": "طي الشريط الجانبي أو توسيعه",
+  "Most downloaded": "الأكثر تنزيلًا",
+  "Most downloaded in the last 30 days": "الأكثر تنزيلًا خلال آخر 30 يومًا",
+  "Same as sidebar": "مثل الشريط الجانبي",
+  "Uses your download history. Each mod counts once, by its latest download.": "يُستخدم سجل التنزيلات. يُحتسب كل تعديل مرة واحدة، حسب آخر تنزيل له."
 }

@@ -720,5 +720,9 @@
   "Include optional mods": "任意の MOD も含める",
   "Download collection": "コレクションをダウンロード",
   "Resume download": "ダウンロードを再開",
-  "Toggle sidebar": "サイドバーを折りたたむ／展開する"
+  "Toggle sidebar": "サイドバーを折りたたむ／展開する",
+  "Most downloaded": "ダウンロード数順",
+  "Most downloaded in the last 30 days": "過去30日間のダウンロード数順",
+  "Same as sidebar": "サイドバーと同じ",
+  "Uses your download history. Each mod counts once, by its latest download.": "ダウンロード履歴を使用します。各MODは最後のダウンロードを基準に1回だけ数えます。"
 }

@@ -756,5 +756,9 @@
   "Open your download history first. Sign in if needed.": "Сначала открой историю загрузок. Если нужно, войди на сайте.",
   "File saved. In Nexus Deck, select Import history → From file.": "Файл сохранён. В Nexus Deck нажми «Импорт истории» → «Из файла».",
   "Could not read the history. Check that the page is open and shows your downloads.": "Не удалось прочитать историю. Проверь, что она открыта и сайт показывает загрузки.",
-  "Toggle sidebar": "Свернуть или развернуть боковую панель"
+  "Toggle sidebar": "Свернуть или развернуть боковую панель",
+  "Most downloaded": "Больше всего скачано",
+  "Most downloaded in the last 30 days": "Больше всего скачано за 30 дней",
+  "Same as sidebar": "Как в боковой панели",
+  "Uses your download history. Each mod counts once, by its latest download.": "По истории скачиваний. Каждый мод учитывается один раз, по последней загрузке."
 }

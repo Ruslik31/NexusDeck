@@ -1,6 +1,7 @@
 'use strict';
 window.DeckCollections=(()=>{
  const web=window.chrome?.webview, jobs=new Map(), seen=new WeakMap();
+ let availableGames=[];
  let seq=0, root, list, status, top, bottom, detail, filter, form, gameWords, gameSelect, query, sort, savedOnly, active=false, started=false;
  let listRev=0, gameRev=0, detailRev=0, owner=null, detailCard=null, detailState=null, detailAdult='';
  const validGame=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9_-]{0,80}$/.test(value);
@@ -136,7 +137,9 @@ window.DeckCollections=(()=>{
    if(version===listRev)drawList(result);
   }catch{if(version===listRev)status.replaceChildren(t("Could not load collections."),' ',button(t("Retry"),'secondary',()=>load(n)));}
  }
- function drawGameRows(rows){
+ function drawGameRows(rows=availableGames){
+  availableGames=rows;
+  rows=DeckGameOrder.combine(rows,gameWords.value,DeckGameOrder.current('collections'));
   const previous=gameSelect.selectedOptions[0];gameSelect.replaceChildren(new Option(t("All games"),''));
   if(previous?.value&&!rows.some(x=>x.domain===previous.value))gameSelect.append(previous);
   for(const item of rows)if(validGame(item.domain))gameSelect.append(new Option(item.name||label(item.domain),item.domain));
@@ -150,6 +153,7 @@ window.DeckCollections=(()=>{
   if(root)return;
   root=$('deckCollections');list=$('ndcList');status=$('ndcStatus');top=$('ndcTop');bottom=$('ndcBottom');detail=$('ndcDetail');filter=$('ndcCatalog');form=$('ndcFilters');
   query=$('ndcQuery');gameWords=$('ndcGameWords');gameSelect=$('ndcGame');sort=$('ndcSort');savedOnly=$('ndcSaved');
+  gameSelect.closest('label').after(DeckGameOrder.control('collectionGameSort','collections',()=>drawGameRows()));
   drawGameRows(['skyrimspecialedition','cyberpunk2077','baldursgate3','fallout4','stardewvalley'].map(domain=>({domain,name:label(domain)})));
   form.onsubmit=e=>{e.preventDefault();load(0);};
   gameSelect.onchange=sort.onchange=savedOnly.onchange=$('ndcAdult').onchange=()=>load(0);
@@ -332,5 +336,7 @@ window.DeckCollections=(()=>{
   const same=previous&&key(row)===key(previous);
   show(row,row.revision||0,v!=='collections'?()=>selectView(v):previous&&!same?()=>show(previous,previous.revision||0,previousOwner,true,previousState,previousAdult):previousOwner,true,null,same?previousAdult:undefined);
  }
- return {sync,renderModPane,browseForGame,collectionLink,openLink};
+ function refreshGameOrder(){if(gameSelect)drawGameRows();}
+ window.chrome?.webview?.addEventListener('message',e=>{if(e.data?.type==='state')refreshGameOrder();});
+ return {sync,renderModPane,browseForGame,collectionLink,openLink,refreshGameOrder};
 })();

@@ -720,5 +720,9 @@
   "Include optional mods": "Uwzględnij opcjonalne mody",
   "Download collection": "Pobierz kolekcję",
   "Resume download": "Wznów pobieranie",
-  "Toggle sidebar": "Zwiń lub rozwiń pasek boczny"
+  "Toggle sidebar": "Zwiń lub rozwiń pasek boczny",
+  "Most downloaded": "Najwięcej pobrań",
+  "Most downloaded in the last 30 days": "Najwięcej pobrań w ostatnich 30 dniach",
+  "Same as sidebar": "Jak na pasku bocznym",
+  "Uses your download history. Each mod counts once, by its latest download.": "Na podstawie historii pobrań. Każdy mod liczy się raz, według ostatniego pobrania."
 }

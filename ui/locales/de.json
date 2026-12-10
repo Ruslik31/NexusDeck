@@ -720,5 +720,9 @@
   "Include optional mods": "Optionale Mods einschließen",
   "Download collection": "Sammlung herunterladen",
   "Resume download": "Download fortsetzen",
-  "Toggle sidebar": "Seitenleiste ein- oder ausklappen"
+  "Toggle sidebar": "Seitenleiste ein- oder ausklappen",
+  "Most downloaded": "Meiste Downloads",
+  "Most downloaded in the last 30 days": "Meiste Downloads in den letzten 30 Tagen",
+  "Same as sidebar": "Wie in der Seitenleiste",
+  "Uses your download history. Each mod counts once, by its latest download.": "Basiert auf deinem Downloadverlauf. Jede Mod zählt einmal, mit ihrem letzten Download."
 }

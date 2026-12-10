@@ -720,5 +720,9 @@
   "Include optional mods": "包含選用模組",
   "Download collection": "下載合集",
   "Resume download": "繼續下載",
-  "Toggle sidebar": "收合或展開側邊欄"
+  "Toggle sidebar": "收合或展開側邊欄",
+  "Most downloaded": "下載最多",
+  "Most downloaded in the last 30 days": "過去 30 天下載最多",
+  "Same as sidebar": "與側邊欄相同",
+  "Uses your download history. Each mod counts once, by its latest download.": "根據下載記錄排序。每個模組只按最近一次下載計入一次。"
 }

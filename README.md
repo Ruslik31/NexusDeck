@@ -47,6 +47,8 @@ The key is stored on this PC and protected by Windows DPAPI. Do not share it or 
 
 ### Import history and download files
 
+The sidebar lists games by the number of mods last downloaded in the past 30 days by default. Change it in **Settings → Game list** to all-time downloads or A–Z. Game pickers in the catalog, library, collections, and browsing history can follow the sidebar or use their own order. Each mod counts once, by its most recent recorded download.
+
 1. Select **Import history** and sign in separately on Nexus Mods. The API key does not replace the website sign-in. If the in-app browser cannot open your history, use the local helper in [`browser-helper`](browser-helper/) and import the JSON file.
 2. Select **Download** on a mod card and choose a file if prompted. The **Files** tab shows the author's descriptions and the dates provided by Nexus. Archives go to `NexusDeck Mods` in Downloads, or stay inside `portable-data` in the portable version.
 3. Use **Mod manager download** to hand a download to another app. Windows needs an NXM handler, such as Vortex or Mod Organizer 2. Deck does not change your default NXM handler.

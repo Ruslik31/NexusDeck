@@ -720,5 +720,9 @@
   "Include optional mods": "선택 모드 포함",
   "Download collection": "컬렉션 다운로드",
   "Resume download": "다운로드 계속",
-  "Toggle sidebar": "사이드바 접기 또는 펼치기"
+  "Toggle sidebar": "사이드바 접기 또는 펼치기",
+  "Most downloaded": "다운로드가 많은 순",
+  "Most downloaded in the last 30 days": "최근 30일간 다운로드가 많은 순",
+  "Same as sidebar": "사이드바와 동일",
+  "Uses your download history. Each mod counts once, by its latest download.": "다운로드 기록을 사용합니다. 각 모드는 마지막 다운로드를 기준으로 한 번만 집계합니다."
 }

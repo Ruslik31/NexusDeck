@@ -3394,5 +3394,29 @@
     "locations": [
       "index.html:3"
     ]
+  },
+  {
+    "source": "Most downloaded",
+    "locations": [
+      "deck-game-order.js"
+    ]
+  },
+  {
+    "source": "Most downloaded in the last 30 days",
+    "locations": [
+      "deck-game-order.js"
+    ]
+  },
+  {
+    "source": "Same as sidebar",
+    "locations": [
+      "deck-game-order.js"
+    ]
+  },
+  {
+    "source": "Uses your download history. Each mod counts once, by its latest download.",
+    "locations": [
+      "deck-game-order.js"
+    ]
   }
 ]

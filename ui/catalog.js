@@ -79,7 +79,7 @@ function acceptCatalogSearchLink(d){
  showCatalogDetails(d.card,d.tab||'desc');
 }
 
-let pickerContext='catalog',libraryGameQuery='',catalogGameQuery='',libraryGameSort='popular',catalogGameSort='popular';
+let pickerContext='catalog',libraryGameQuery='',catalogGameQuery='',libraryGameSort=DeckGameOrder.current('library'),catalogGameSort='default';
 let catalogLayout='grid';
 try{catalogLayout=DeckDiskStorage.preferences.getItem('deckCatalogLayout')==='list'?'list':'grid';}catch{}
 const catalogLayouts=[['catGridBtn','grid'],['catListBtn','list']];
@@ -109,13 +109,11 @@ function observeGameArtwork(){
  for(const node of $('catGameRows').querySelectorAll('[data-domain]'))if(node.dataset.domain)pickerArtObserver.observe(node);
 }
 function pickerRows(){
- if(pickerContext==='catalog')return catGameRows;
+ if(pickerContext==='catalog')return catGameScope==='all'&&DeckGameOrder.personal($('catGameSort').value)?DeckGameOrder.combine(catGameRows,$('catGameQuery').value,$('catGameSort').value,g=>catGameCachedNames.get(g)||label(g)):DeckGameOrder.sorted(catGameRows,$('catGameSort').value);
  const counts=new Map();
  for(const m of libraryBaseRows())counts.set(m.game,(counts.get(m.game)||0)+1);
  const q=$('catGameQuery').value.trim().toLocaleLowerCase();
- return [...counts].map(([domain,count])=>({domain,count,name:label(domain)}))
-  .filter(x=>!q||(x.name+' '+x.domain).toLocaleLowerCase().includes(q))
-  .sort((a,b)=>($('catGameSort').value==='name'?0:b.count-a.count)||a.name.localeCompare(b.name,DeckLocale.language));
+ return DeckGameOrder.sorted([...counts].map(([domain,count])=>({domain,count,name:label(domain)})).filter(x=>!q||(x.name+' '+x.domain).toLocaleLowerCase().includes(q)),$('catGameSort').value);
 }
 function updatePickerArtwork(rows){
  const names=new Map(rows.map(r=>[r.game,r.name]));
@@ -136,7 +134,7 @@ function saveCatalogPrefs(){
  try{
   DeckDiskStorage.preferences.setItem(catalogPrefsKey,JSON.stringify({
    game:catGame,gameName:catGameName,term:$('catQuery').value,sort:$('catSort').value,mode:$('catSearchMode').value,
-   category:restoreCategory??$('catCategory').value,tag:catalogTag,advanced:advancedFilters,scope:catGameScope,gameSort:pickerContext==='catalog'?$('catGameSort').value:catalogGameSort
+   category:restoreCategory??$('catCategory').value,tag:catalogTag,advanced:advancedFilters,scope:catGameScope,gameOrder:pickerContext==='catalog'?$('catGameSort').value:catalogGameSort
   }));
  }catch{}
 }
@@ -153,7 +151,7 @@ function restoreCatalogPrefs(){
  if(typeof prefs.category==='string'&&prefs.category.length>0&&prefs.category.length<=120)restoreCategory=prefs.category;
  if(typeof prefs.tag==='string'&&prefs.tag.length<=100)setTagText(prefs.tag);
  if(['all','mine','tracked'].includes(prefs.scope))catGameScope=prefs.scope;
- catalogGameSort=prefs.gameSort==='name'?'name':'popular';$('catGameSort').value=catalogGameSort;syncGameSortLabel();
+ catalogGameSort=['name','total','recent','popular'].includes(prefs.gameOrder)?prefs.gameOrder:prefs.gameSort==='name'?'name':'default';$('catGameSort').value=catalogGameSort;syncGameSortLabel();
 }
 function syncCatalogVisibility(){
  const active=view==='catalog',panel=$('catalog');
@@ -196,7 +194,7 @@ const catGameCachedNames=new Map();
 
 let trackedGamesRows=null,trackedConnectionNeeded=false,trackedFetchedAt=0;
 function syncGameSortLabel(){
- $('catGameSort').options[0].textContent=pickerContext==='library'?t("By mod count in this section"):catGameScope==='mine'?t("By my downloads"):catGameScope==='tracked'?t("By tracked mods"):t("By mod count");
+ $('catGameSort').querySelector('[value=popular]').textContent=pickerContext==='library'?t("By mod count in this section"):catGameScope==='mine'?t("By my downloads"):catGameScope==='tracked'?t("By tracked mods"):t("By mod count");
 }
 function redrawTrackedRows(term,keepScroll=false){
  const match=term.trim().toLocaleLowerCase();
@@ -224,7 +222,9 @@ function makeGameRow(item){
  b.type='button';b.dataset.domain=item.domain;b.setAttribute('aria-pressed',String(picked));
  const title=el('span','cat-game-option-name',name),badge=sidebarBadge(item.domain);
  if(!item.domain){badge.replaceChildren(el('span','rail-game-fallback','◈'));}
- const count=el('span','cat-game-count',item.count==null?'':catNum.format(item.count)+(pickerContext==='library'?t(" mods"):catGameScope==='mine'?t(" in history"):catGameScope==='tracked'?t(" tracked"):''));
+ const mode=DeckGameOrder.effective($('catGameSort').value), personal=DeckGameOrder.personal(mode);
+ const score=DeckGameOrder.scores().get(item.domain);
+ const count=el('span','cat-game-count',personal?(score?catNum.format(score[mode]):''):item.count==null?'':catNum.format(item.count)+(pickerContext==='library'?t(" mods"):catGameScope==='mine'?t(" in history"):catGameScope==='tracked'?t(" tracked"):''));
  b.append(badge,title,count);if(picked)b.append(el('span','cat-game-check','✓'));
  return b;
 }
@@ -248,16 +248,16 @@ function drawGamePicker({keepScroll=false,focusDomain=null}={}){
  else if(catGameBusy&&!catGameAppend)hint.append(t("Loading games…"));
  else if(trackedConnectionNeeded&&catGameScope==='tracked')hint.append(t("Connect your Nexus account to see games with tracked mods. "),btn(t("Connect"),'secondary',()=>{closeGamePicker();settings();}));
  else if(catGameFailed&&!catGameAppend)hint.append(t("Couldn't load the list. "),btn(t("Retry"),'secondary',()=>loadCatalogGames()));
- else if(!catGameRows.length)hint.append(catGameScope==='mine'&&!$('catGameQuery').value.trim()?t("No games in your imported history."):catGameScope==='tracked'&&!$('catGameQuery').value.trim()?t("You aren't tracking any mods on Nexus yet."):t("No games found."));
+ else if(!rows.length)hint.append(catGameScope==='mine'&&!$('catGameQuery').value.trim()?t("No games in your imported history."):catGameScope==='tracked'&&!$('catGameQuery').value.trim()?t("You aren't tracking any mods on Nexus yet."):t("No games found."));
  else if(catGameScope==='mine')hint.append(t("Only games in your imported Nexus Deck history."));
  else if(catGameScope==='tracked')hint.append(t("From the mods you track on Nexus. "),btn(t("Refresh"),'secondary',()=>{trackedFetchedAt=0;loadCatalogGames();}));
- else hint.append(t("Games shown: {0}",catNum.format(catGameRows.length))+(catCanMoreGames?t(" · more below"):''));
+ else hint.append(t("Games shown: {0}",catNum.format(rows.length))+(catCanMoreGames?t(" · more below"):''));
  scroll.scrollTop=keepScroll?top:0;observeGameArtwork();
  if(focusDomain!==null)[...body.querySelectorAll('button')].find(x=>x.dataset.domain===focusDomain)?.focus({preventScroll:true});
 }
 function mineGameRows(term){
  const counts=new Map();
- if(!state.demo)for(const m of state.entries)counts.set(m.game,(counts.get(m.game)||0)+1);
+ if(!state.demo)for(const [domain,score] of DeckGameOrder.scores())counts.set(domain,score.total);
  const items=[...counts].map(([domain,count])=>({domain,count,name:catGameCachedNames.get(domain)||label(domain)}));
  const match=term.toLocaleLowerCase().trim();
  return items.filter(g=>!match||(g.name+' '+g.domain).toLocaleLowerCase().includes(match))
@@ -278,7 +278,7 @@ function loadCatalogGames(append=false,keyboard=false){
  catGameBusy=true;
  if(append){$('catGameMore').setAttribute('aria-disabled','true');$('catGameMore').textContent=t("Fetching results…");}
  else drawGamePicker();
- catSend('catalogGames',{value:String(token),term,offset:String(append?catNextGameOffset:0),sort:$('catGameSort').value});
+ catSend('catalogGames',{value:String(token),term,offset:String(append?catNextGameOffset:0),sort:DeckGameOrder.effective($('catGameSort').value)==='popular'?'popular':'name'});
 }
 function openGamePicker(){
  $('catGamePanel').hidden=false;$('catGameTrigger').setAttribute('aria-expanded','true');
@@ -305,7 +305,7 @@ $('catGameScopeAll').onclick=()=>setGameScope('all');
 $('catGameScopeMine').onclick=()=>setGameScope('mine');
 $('catGameScopeTracked').onclick=()=>setGameScope('tracked');
 $('catGameSort').onchange=()=>{
- if(pickerContext==='library'){libraryGameSort=$('catGameSort').value;drawGamePicker({keepScroll:true});return;}
+ if(pickerContext==='library'){libraryGameSort=$('catGameSort').value;DeckGameOrder.save('library',libraryGameSort);drawGamePicker({keepScroll:true});return;}
  clearTimeout(catGamesTimer);catalogGameSort=$('catGameSort').value;saveCatalogPrefs();loadCatalogGames();
 };
 $('catGameQuery').oninput=()=>{
@@ -756,7 +756,7 @@ $('catTagQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyCatal
 $('catTagClear').onclick=()=>{setTagText('');loadCatalog(0);};
 $('catReset').onclick=()=>{
  clearTimeout(catTimer);clearTimeout(catGamesTimer);
- $('catQuery').value=$('catGameQuery').value='';$('catSearchMode').value=authorContext?'title':'all';$('catSort').value='updated';$('catGameSort').value='popular';catGame=catGameName='';catGameScope='all';restoreCategory=null;advancedFilters={};setTagText('');syncGameSortLabel();closeGamePicker();drawGamePicker();
+ $('catQuery').value=$('catGameQuery').value='';$('catSearchMode').value=authorContext?'title':'all';$('catSort').value='updated';$('catGameSort').value=catalogGameSort='default';catGame=catGameName='';catGameScope='all';restoreCategory=null;advancedFilters={};setTagText('');syncGameSortLabel();closeGamePicker();drawGamePicker();
  loadCatalogGames();loadCatalogCategories();loadCatalog(0);
 };
 $('catRetry').onclick=()=>loadCatalog(catPage);
@@ -821,7 +821,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
    applyModFileReceipt(sheet,{uid:sheet.c.mod.uid,fileId:f.id,downloaded:''},true);
  }
  if(d.type==='refreshVisible')refreshVisibleLists(!!d.afterDownload);
- if(d.type==='state')DeckTranslation.setAppLanguage(d.appLanguage);
+ if(d.type==='state'){DeckTranslation.setAppLanguage(d.appLanguage);if(view==='catalog'&&catGameScope==='mine')loadCatalogGames();}
  if(d.type==='state'&&view==='catalog'){
   for(const card of $('catCards').children){
    const favorite=card.querySelector('.favor,.dense-star');
@@ -843,8 +843,7 @@ window.qaCatalog=async()=>{
  const result={};
  try{
   selectView('catalog',true);
-
-
+  $('catGameSort').value='popular';$('catGameSort').onchange();
   result.tab=!$('catalog').hidden&&document.querySelector('.collection').hidden;
   $('catListBtn').click();
   result.catalogList=await wait(()=>$('catCards').classList.contains('list')&&!!$('catCards').querySelector('.dense-mod .dense-details'));

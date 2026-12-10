@@ -720,5 +720,9 @@
   "Include optional mods": "Bao gồm các bản mod tùy chọn",
   "Download collection": "Tải bộ sưu tập",
   "Resume download": "Tiếp tục tải",
-  "Toggle sidebar": "Thu gọn hoặc mở rộng thanh bên"
+  "Toggle sidebar": "Thu gọn hoặc mở rộng thanh bên",
+  "Most downloaded": "Tải xuống nhiều nhất",
+  "Most downloaded in the last 30 days": "Tải xuống nhiều nhất trong 30 ngày qua",
+  "Same as sidebar": "Giống thanh bên",
+  "Uses your download history. Each mod counts once, by its latest download.": "Dựa trên lịch sử tải xuống của bạn. Mỗi mod chỉ được tính một lần theo lần tải gần nhất."
 }

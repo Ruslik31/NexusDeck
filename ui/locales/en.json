@@ -756,5 +756,9 @@
   "Open your download history first. Sign in if needed.": "Open your download history first. Sign in if needed.",
   "File saved. In Nexus Deck, select Import history → From file.": "File saved. In Nexus Deck, select Import history → From file.",
   "Could not read the history. Check that the page is open and shows your downloads.": "Could not read the history. Check that the page is open and shows your downloads.",
-  "Toggle sidebar": "Toggle sidebar"
+  "Toggle sidebar": "Toggle sidebar",
+  "Most downloaded": "Most downloaded",
+  "Most downloaded in the last 30 days": "Most downloaded in the last 30 days",
+  "Same as sidebar": "Same as sidebar",
+  "Uses your download history. Each mod counts once, by its latest download.": "Uses your download history. Each mod counts once, by its latest download."
 }

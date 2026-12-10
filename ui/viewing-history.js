@@ -95,7 +95,7 @@ function clearViewingHistory(){
 function viewingHistoryGames(){
  const found=new Map();
  for(const row of viewingRows)if(!found.has(row.mod.game))found.set(row.mod.game,row.gameName||label(row.mod.game));
- return [...found].sort((a,b)=>a[1].localeCompare(b[1],DeckLocale.language));
+ return DeckGameOrder.sorted([...found].map(([domain,name])=>({domain,name})),DeckGameOrder.current('history')).map(row=>[row.domain,row.name]);
 }
 function viewingLocalDate(openedAt){
  const dt=new Date(openedAt),pad=n=>String(n).padStart(2,'0');
@@ -253,6 +253,7 @@ function refreshViewingHistory(){
  if(typeof view!=='undefined'&&view==='history')renderViewingHistory();
 }
 function wireViewingHistory(){
+ $('viewHistoryGame').closest('label').after(DeckGameOrder.control('historyGameSort','history',()=>renderViewingHistory()));
  $('viewHistoryGame').onchange=()=>{
   if(game!==$('viewHistoryGame').value)DeckNavigation.remember();
   game=$('viewHistoryGame').value;viewingShown=48;paint();
