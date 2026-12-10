@@ -22,7 +22,7 @@ internal static class PortableAppUpdate
   "NexusDeck.deps.json","coreclr.dll","hostfxr.dll","hostpolicy.dll","ui/index.html","ui/locales/available.json"],WindowsNames);
  static readonly HashSet<string> RootExtras=new([Launcher,Marker,"createdump.exe","NexusDeck.deps.json","NexusDeck.runtimeconfig.json","LICENSE"],WindowsNames);
  static readonly HashSet<string> Helpers=new(["history.js","manifest.json","popup.css","popup.html","popup.js","КАК ИСПОЛЬЗОВАТЬ.txt"],WindowsNames);
- static readonly HashSet<string> LocaleSet=new(["available","ar","cs","de","en","es","fr","it","ja","ko","nl","pl","pt-BR","tr","uk","vi","zh-CN","zh-TW"],WindowsNames);
+ static readonly HashSet<string> LocaleSet=new(["available","ar","cs","de","en","es","fr","it","ja","ko","nl","pl","pt-BR","ru","tr","uk","vi","zh-CN","zh-TW"],WindowsNames);
  static readonly HashSet<string> UiTypes=new([".html",".js",".css",".png",".ico",".svg",".webp",".woff2"],WindowsNames);
 
  // Fail closed on an interrupted replacement instead of launching a partially updated app.

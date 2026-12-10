@@ -12,6 +12,6 @@ sealed partial class Deck {
   if(!Uri.TryCreate(image,UriKind.Absolute,out var u)||u.Scheme!="https"||!u.IsDefaultPort||u.UserInfo.Length!=0||
    !(u.Host.EndsWith(".nexusmods.com",StringComparison.Ordinal)||u.Host.EndsWith(".nexus-cdn.com",StringComparison.Ordinal)||u.Host=="i.imgur.com"))image="";
   var name=CatInput(p,"name",180);
-  recentViewingCards[uid]=new(uid,name==""?L("Мод {0}",id):name,game,id,CatInput(p,"author",100),image:image,version:CatInput(p,"version",60));
+  recentViewingCards[uid]=new(uid,name==""?L("Mod {0}",id):name,game,id,CatInput(p,"author",100),image:image,version:CatInput(p,"version",60));
  }
 }

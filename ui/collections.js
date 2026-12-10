@@ -47,7 +47,7 @@ window.DeckCollections=(()=>{
  }
  function favoriteButton(row,after){
   const b=button('','secondary',()=>{toggle(row);sync();after?.();});
-  function sync(){const marked=favorite(row);b.textContent=marked?'★':'☆';b.setAttribute('aria-pressed',String(marked));b.title=t(marked?"Убрать из избранного":"В избранное");b.setAttribute('aria-label',b.title);}
+  function sync(){const marked=favorite(row);b.textContent=marked?'★':'☆';b.setAttribute('aria-pressed',String(marked));b.title=t(marked?"Remove from favorites":"Add to favorites");b.setAttribute('aria-label',b.title);}
   sync();return b;
  }
  function metadata(row){
@@ -60,15 +60,15 @@ window.DeckCollections=(()=>{
    symbol.setAttribute('aria-hidden','true');badge.title=caption;badge.setAttribute('aria-label',caption);
    badge.append(symbol,el('span','',text));stats.append(badge);
   }
-  if(Number.isFinite(row.modCount))chip('▤',num(row.modCount),t("Модов: {0}",num(row.modCount)));
-  if(row.endorsements)chip('★',num(row.endorsements),t("Одобрения")+': '+num(row.endorsements));
+  if(Number.isFinite(row.modCount))chip('▤',num(row.modCount),t("Mods: {0}",num(row.modCount)));
+  if(row.endorsements)chip('★',num(row.endorsements),t("Endorsements")+': '+num(row.endorsements));
   if(row.ratingCount&&row.rating!=null){
    const score=new Intl.NumberFormat(DeckLocale.language,{style:'percent',maximumFractionDigits:1}).format(row.rating/100);
-   chip('♥',score,t("Рейтинг")+': '+score+' · '+num(row.ratingCount));
+   chip('♥',score,t("Rating")+': '+score+' · '+num(row.ratingCount));
   }
-  if(row.downloads)chip('↓',num(row.downloads),t("Загрузки")+': '+num(row.downloads));
+  if(row.downloads)chip('↓',num(row.downloads),t("Downloads")+': '+num(row.downloads));
   box.append(identity,stats);
-  if(row.updated){const time=el('time','ndc-updated',formatDate(row.updated));time.dateTime=row.updated;time.title=t("Обновлён")+': '+time.textContent;box.append(time);}
+  if(row.updated){const time=el('time','ndc-updated',formatDate(row.updated));time.dateTime=row.updated;time.title=t("Updated")+': '+time.textContent;box.append(time);}
   return box;
  }
  function card(row,enter,rerender){
@@ -91,7 +91,7 @@ window.DeckCollections=(()=>{
   }
   const base=el('div','ndc-card-main'),title=el('h3'),actions=el('div','ndc-actions');
   const open=button(row.name,'ndc-link',()=>enter(row));open.title=row.name;title.append(open);
-  actions.append(button(t("Открыть коллекцию"),'secondary',()=>enter(row)),favoriteButton(row,rerender));
+  actions.append(button(t("Open collection"),'secondary',()=>enter(row)),favoriteButton(row,rerender));
   base.append(title,metadata(row));if(row.summary?.trim())base.append(el('p','ndc-summary',row.summary.trim()));base.append(actions);
   box.append(art,base);return box;
  }
@@ -99,30 +99,30 @@ window.DeckCollections=(()=>{
   where.replaceChildren();if(!result||!result.pageSize){where.hidden=true;return;}
   const count=Math.max(1,Math.min(416,Math.ceil(result.total/result.pageSize)));
   where.hidden=count===1;if(where.hidden)return;
-  const prev=button(t("← Назад"),'secondary',()=>reload(result.page-1)),next=button(t("Дальше →"),'secondary',()=>reload(result.page+1));
+  const prev=button(t("← Back"),'secondary',()=>reload(result.page-1)),next=button(t("Next →"),'secondary',()=>reload(result.page+1));
   prev.disabled=result.page===0;next.disabled=result.page>=count-1;
   const jump=el('form','catalog-jump'),n=el('input');jump.noValidate=true;
-  n.type='text';n.inputMode='numeric';n.pattern='[0-9]+';n.maxLength=5;n.autocomplete='off';n.value=String(result.page+1);n.setAttribute('aria-label',t("Страница"));
-  const total=el('span','',t("из ")+num(count));total.setAttribute('data-page-total','');
-  const go=el('button','secondary',t("Перейти"));go.type='submit';jump.append(el('span','',t("Страница")),n,total,go);
+  n.type='text';n.inputMode='numeric';n.pattern='[0-9]+';n.maxLength=5;n.autocomplete='off';n.value=String(result.page+1);n.setAttribute('aria-label',t("Page"));
+  const total=el('span','',t("of ")+num(count));total.setAttribute('data-page-total','');
+  const go=el('button','secondary',t("Go"));go.type='submit';jump.append(el('span','',t("Page")),n,total,go);
   n.oninput=()=>n.removeAttribute('aria-invalid');
   jump.onsubmit=e=>{
    e.preventDefault();const raw=n.value.trim(),p=Number(raw);
    if(!/^\d+$/.test(raw)||p<1||p>count){
-    n.setAttribute('aria-invalid','true');notice(t("Введи номер страницы от 1 до {0}.",num(count)));n.focus();n.select();return;
+    n.setAttribute('aria-invalid','true');notice(t("Enter a page number from 1 to {0}.",num(count)));n.focus();n.select();return;
    }
    n.value=String(p);n.removeAttribute('aria-invalid');if(p-1!==result.page)reload(p-1);
   };
   where.append(prev,jump,next);
  }
  function drawList(result){
-  const rows=(result.rows||[]).filter(validCard);status.textContent=rows.length?t("Коллекций: {0}",num(result.total)):t("Коллекции не найдены.");
+  const rows=(result.rows||[]).filter(validCard);status.textContent=rows.length?t("Collections: {0}",num(result.total)):t("No collections found.");
   list.replaceChildren(...rows.map(row=>card(row,openFromList,()=>{if(savedOnly.checked)load(0);})));pager(top,result,changePage);pager(bottom,result,changePage);
  }
  function changePage(n){load(n);root.scrollIntoView({block:'start'});}
  async function load(n){
   const version=++listRev;
-  status.textContent=t("Загружаю…");list.replaceChildren();pager(top,null);pager(bottom,null);
+  status.textContent=t("Fetching results…");list.replaceChildren();pager(top,null);pager(bottom,null);
   const term=query.value.trim(), game=gameSelect.value, currentSort=sort.value, adult=$('ndcAdult').checked?'any':'';
   try{
    let result;
@@ -133,10 +133,10 @@ window.DeckCollections=(()=>{
     result={rows:pool.slice(n*24,n*24+24),total:pool.length,page:n,pageSize:24};
    }else result=await call('collectionSearch',{game,term,sort:currentSort,page:String(n),adult});
    if(version===listRev)drawList(result);
-  }catch{if(version===listRev)status.replaceChildren(t("Не удалось загрузить коллекции."),' ',button(t("Повторить"),'secondary',()=>load(n)));}
+  }catch{if(version===listRev)status.replaceChildren(t("Could not load collections."),' ',button(t("Retry"),'secondary',()=>load(n)));}
  }
  function drawGameRows(rows){
-  const previous=gameSelect.selectedOptions[0];gameSelect.replaceChildren(new Option(t("Все игры"),''));
+  const previous=gameSelect.selectedOptions[0];gameSelect.replaceChildren(new Option(t("All games"),''));
   if(previous?.value&&!rows.some(x=>x.domain===previous.value))gameSelect.append(previous);
   for(const item of rows)if(validGame(item.domain))gameSelect.append(new Option(item.name||label(item.domain),item.domain));
   gameSelect.value=previous?.value||'';
@@ -181,17 +181,17 @@ window.DeckCollections=(()=>{
   if(!validCard(row))return;
   detailCard=row;owner=returnTo;const version=++detailRev;
   filter.hidden=true;detail.hidden=false;
-  const back=()=>button(t("← Назад"),'secondary',()=>closeDetail());
-  detail.replaceChildren(back(),live(el('p','ndc-meta',t("Загружаю…"))));if(scroll)root.scrollIntoView({block:'start'});
+  const back=()=>button(t("← Back"),'secondary',()=>closeDetail());
+  detail.replaceChildren(back(),live(el('p','ndc-meta',t("Fetching results…"))));if(scroll)root.scrollIntoView({block:'start'});
   try{
    const data=await call('collectionDetails',{game:row.game,slug:row.slug,revision:String(revision),adult:$('ndcAdult').checked?'any':''});
    if(version!==detailRev||!active)return;
    renderDetail(data,back());
   }catch{
    if(version!==detailRev||!active)return;
-   const retry=button(t("Повторить"),'secondary',()=>show(row,revision,returnTo,false));
-   const site=onNexus(t("Страница Nexus ↗"),row.url||'https://www.nexusmods.com/'+row.game+'/collections/'+row.slug);
-   detail.replaceChildren(back(),live(el('p','ndc-meta',t("Не удалось открыть коллекцию."))),retry,...(site?[site]:[]));
+   const retry=button(t("Retry"),'secondary',()=>show(row,revision,returnTo,false));
+   const site=onNexus(t("Nexus page ↗"),row.url||'https://www.nexusmods.com/'+row.game+'/collections/'+row.slug);
+   detail.replaceChildren(back(),live(el('p','ndc-meta',t("Could not open this collection."))),retry,...(site?[site]:[]));
   }
  }
  function subsection(title){const block=el('section','ndc-body');block.append(el('h3','',title));return block;}
@@ -200,12 +200,12 @@ window.DeckCollections=(()=>{
   const selected=data.selected||{},hero=el('section','ndc-hero'),heading=el('div'),avatar=image(row.image);
   if(avatar){hero.append(avatar);avatar.addEventListener('error',()=>{avatar.remove();hero.classList.add('ndc-noart');},{once:true});}else hero.classList.add('ndc-noart');
   const actions=el('div','ndc-actions');
-  const site=onNexus(t("Страница Nexus ↗"),selected.url||row.url);
-  const handoff=onNexus(row.schemaId===2?t("Открыть в Wabbajack на Nexus ↗"):t("Открыть для Vortex на Nexus ↗"),selected.url||row.url);
-  if(data.vortexAvailable&&selected.managerUrl){actions.append(button(t("Установить через Vortex"),'primary',()=>send('collectionManagerOpen',selected.managerUrl)));if(site)actions.append(site);}
+  const site=onNexus(t("Nexus page ↗"),selected.url||row.url);
+  const handoff=onNexus(row.schemaId===2?t("Open on Nexus for Wabbajack ↗"):t("Open on Nexus for Vortex ↗"),selected.url||row.url);
+  if(data.vortexAvailable&&selected.managerUrl){actions.append(button(t("Install with Vortex"),'primary',()=>send('collectionManagerOpen',selected.managerUrl)));if(site)actions.append(site);}
   else if(handoff)actions.append(handoff);else if(site)actions.append(site);
   actions.append(favoriteButton(row));
-  heading.append(el('div','caption',t("Коллекции")),el('h1','',row.name),metadata(row),el('p','',row.summary||''),actions);
+  heading.append(el('div','caption',t("Collections")),el('h1','',row.name),metadata(row),el('p','',row.summary||''),actions);
   hero.append(heading);
   const tools=el('div','ndc-detail-tools'),revisions=el('select');
   const selectedNo=Number(selected.revision??row.revision);
@@ -215,7 +215,7 @@ window.DeckCollections=(()=>{
    if(!Number.isInteger(rev)||rev<1)continue;
    const date=r?.updated||r?.created;revisions.add(new Option('v'+rev+(date?' · '+formatDate(date):''),String(rev)));
   }
-  if(revisions.options.length){revisions.value=String(selectedNo);revisions.onchange=()=>show(row,Number(revisions.value),owner,false);tools.append(labelFor(t("Версия коллекции"),revisions));}
+  if(revisions.options.length){revisions.value=String(selectedNo);revisions.onchange=()=>show(row,Number(revisions.value),owner,false);tools.append(labelFor(t("Collection revision"),revisions));}
   const sizes=(Number(selected.totalSize)>0?num(Math.round(Number(selected.totalSize)/1048576))+' MB':'');
   if(sizes||selected.gameVersions?.length)tools.append(el('p','ndc-meta',[sizes,(selected.gameVersions||[]).map(v=>typeof v==='string'?v:v.version||v.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')));
   detail.replaceChildren(back,hero,tools);
@@ -223,40 +223,40 @@ window.DeckCollections=(()=>{
   const tags=[...(data.badges||[]),row.category,...(data.tags||[])].filter(Boolean);
   if(tags.length){const chips=el('div','ndc-chips');for(const tag of new Set(tags))chips.append(el('span','tag',tag));detail.append(chips);}
   const gallery=(data.media||[]).map(item=>({title:item.title,src:imageSource(item.url)})).filter(item=>item.src);
-  if(gallery.length){const gallerySection=subsection(t("Изображения")),strip=el('div','ndc-gallery');gallery.forEach((item,index)=>{const a=button('','secondary',()=>showGalleryViewer(gallery.map(x=>x.src),index,a));a.setAttribute('aria-label',item.title||t("Изображения"));a.append(image(item.src));strip.append(a);});gallerySection.append(strip);detail.append(gallerySection);}
-  if(data.description){const desc=subsection(t("Описание"));desc.append(descriptionBlock(CollectionMarkdown.markup(data.description),null,true));detail.append(desc);}
-  if(selected.installationInfo){const instructions=subsection(t("Инструкции по установке"));instructions.append(descriptionBlock(CollectionMarkdown.markup(selected.installationInfo),null,true));detail.append(instructions);}
-  if(selected.changelog){const changes=subsection(t("Список изменений"));changes.append(descriptionBlock(CollectionMarkdown.markup(selected.changelog),null,true));detail.append(changes);}
+  if(gallery.length){const gallerySection=subsection(t("Images")),strip=el('div','ndc-gallery');gallery.forEach((item,index)=>{const a=button('','secondary',()=>showGalleryViewer(gallery.map(x=>x.src),index,a));a.setAttribute('aria-label',item.title||t("Images"));a.append(image(item.src));strip.append(a);});gallerySection.append(strip);detail.append(gallerySection);}
+  if(data.description){const desc=subsection(t("Description"));desc.append(descriptionBlock(CollectionMarkdown.markup(data.description),null,true));detail.append(desc);}
+  if(selected.installationInfo){const instructions=subsection(t("Installation instructions"));instructions.append(descriptionBlock(CollectionMarkdown.markup(selected.installationInfo),null,true));detail.append(instructions);}
+  if(selected.changelog){const changes=subsection(t("Changelog"));changes.append(descriptionBlock(CollectionMarkdown.markup(selected.changelog),null,true));detail.append(changes);}
   const items=Array.isArray(selected.items)?selected.items:[];
-  const contents=subsection(t("Состав коллекции")),controls=el('div','ndc-native-search'),q=search(t("Поиск по названию мода…")),choice=el('select'),matches=live(el('span','ndc-meta')),output=el('div'), more=button(t("Показать ещё"),'secondary',()=>{limit+=60;draw(false);});
+  const contents=subsection(t("Collection contents")),controls=el('div','ndc-native-search'),q=search(t("Search by mod name…")),choice=el('select'),matches=live(el('span','ndc-meta')),output=el('div'), more=button(t("Show more"),'secondary',()=>{limit+=60;draw(false);});
   q.setAttribute('aria-label',q.placeholder);
-  for(const [value,name] of [['',t("Все")],['required',t("Обязательные")],['optional',t("Необязательные")]])choice.add(new Option(name,value));
-  choice.setAttribute('aria-label',t("Состав коллекции"));controls.append(q,choice,matches);
+  for(const [value,name] of [['',t("All")],['required',t("Required")],['optional',t("Optional")]])choice.add(new Option(name,value));
+  choice.setAttribute('aria-label',t("Collection contents"));controls.append(q,choice,matches);
   let limit=60;
   function draw(reset=true){
    if(reset)limit=60;
    const term=q.value.trim().toLocaleLowerCase();
    const filtered=items.filter(item=>(!choice.value||(choice.value==='optional')===!!item.optional)&&(!term||[item.name,item.modName,item.fileName].some(v=>String(v||'').toLocaleLowerCase().includes(term))));
-   matches.textContent=t("Модов: {0}",num(filtered.length));
+   matches.textContent=t("Mods: {0}",num(filtered.length));
    output.replaceChildren(...filtered.slice(0,limit).map(item=>{
     const line=el('div','ndc-row'),name=item.modName||item.name||item.fileName||'—';
     const gid=item.game||row.game,id=Number(item.modId);
     if(validGame(gid)&&Number.isSafeInteger(id)&&id>0)line.append(button(name,'ndc-link',()=>offerDeckLink('https://www.nexusmods.com/'+gid+'/mods/'+id)));
     else line.append(el('strong','',name));
-    line.append(el('span','ndc-meta',[item.fileName&&item.fileName!==name?item.fileName:'',item.version,item.optional?t("Необязательно"):t("Обязательно")].filter(Boolean).join(' · ')));return line;
+    line.append(el('span','ndc-meta',[item.fileName&&item.fileName!==name?item.fileName:'',item.version,item.optional?t("Optional dependency"):t("Required dependency")].filter(Boolean).join(' · ')));return line;
    }));
-   if(!filtered.length)output.append(el('p','ndc-meta',t("По этим фильтрам ничего не нашлось.")));
+   if(!filtered.length)output.append(el('p','ndc-meta',t("Nothing matches these filters.")));
    more.hidden=filtered.length<=limit;
   }
   q.oninput=()=>draw();choice.onchange=()=>draw();draw();contents.append(controls,output,more);detail.append(contents);
   if(selected.resources?.length){
-   const links=subsection(t("Внешние ресурсы"));
-   for(const resource of selected.resources){const line=el('div','ndc-row'),link=deckLinkRoutes.valid(resource.url);line.append(link?button(resource.name,'ndc-link',()=>offerDeckLink(link.href)):el('strong','',resource.name),el('span','ndc-meta',[resource.author,resource.version,resource.optional?t("Необязательно"):t("Обязательно")].filter(Boolean).join(' · ')));links.append(line);}
+   const links=subsection(t("External resources"));
+   for(const resource of selected.resources){const line=el('div','ndc-row'),link=deckLinkRoutes.valid(resource.url);line.append(link?button(resource.name,'ndc-link',()=>offerDeckLink(link.href)):el('strong','',resource.name),el('span','ndc-meta',[resource.author,resource.version,resource.optional?t("Optional dependency"):t("Required dependency")].filter(Boolean).join(' · ')));links.append(line);}
    detail.append(links);
   }
  }
  function renderModPane(d,pane){
-  if(!d?.c?.mod?.uid||d.c.mod.modId<=0){pane.append(el('p','ndc-meta',t("Коллекции не найдены.")));return;}
+  if(!d?.c?.mod?.uid||d.c.mod.modId<=0){pane.append(el('p','ndc-meta',t("No collections found.")));return;}
   let entry=seen.get(d);
   if(!entry){entry={page:0,result:null,pending:false,error:false};seen.set(d,entry);}
   const node=el('section'),message=live(el('p','ndc-meta')),results=el('div','ndc-grid'),pages=el('nav','catalog-pages');
@@ -264,10 +264,10 @@ window.DeckCollections=(()=>{
   function paint(){
    if(d.tab!=='collections'||!node.isConnected)return;
    results.replaceChildren();message.replaceChildren();pager(pages,null);
-   if(entry.pending){message.textContent=t("Загружаю…");return;}
-   if(entry.error){message.append(t("Не удалось загрузить коллекции."),' ',button(t("Повторить"),'secondary',()=>request(entry.page)));return;}
+   if(entry.pending){message.textContent=t("Fetching results…");return;}
+   if(entry.error){message.append(t("Could not load collections."),' ',button(t("Retry"),'secondary',()=>request(entry.page)));return;}
    const result=entry.result;if(!result)return;
-   message.textContent=result.total?t("Коллекций: {0}",num(result.total)):t("Коллекции не найдены.");
+   message.textContent=result.total?t("Collections: {0}",num(result.total)):t("No collections found.");
    for(const row of (result.rows||[]).filter(validCard))results.append(card(row,x=>openFromMod(x,d)));
    pager(pages,result,request);
   }

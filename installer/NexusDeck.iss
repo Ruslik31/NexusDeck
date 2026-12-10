@@ -62,6 +62,7 @@ russian.DesktopShortcut=Создать ярлык на &рабочем стол�
 english.LaunchDeck=Launch Nexus Deck
 russian.LaunchDeck=Запустить Nexus Deck
 english.MissingWebView2=Nexus Deck requires the Microsoft Edge WebView2 Runtime. Install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/ and then run Setup again.
+#include "locales\ru.iss"
 russian.MissingWebView2=Для Nexus Deck нужна среда выполнения Microsoft Edge WebView2. Установите Evergreen Runtime с сайта https://developer.microsoft.com/microsoft-edge/webview2/ и снова запустите установщик.
 
 [Tasks]

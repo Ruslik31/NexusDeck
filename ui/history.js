@@ -3,18 +3,18 @@
   try {
     const res = await fetch('/Core/Libs/Common/Managers/Mods?GetDownloadHistory',
       {credentials:'same-origin', redirect:'error', signal:AbortSignal.timeout(18000)});
-    if (!res.ok) return err('Nexus не отдал историю. Проверь вход в аккаунт и попробуй снова.');
+    if (!res.ok) return err('Nexus did not return your history. Check that you are signed in and try again.');
     const data = await res.json();
-    if (!Array.isArray(data.data)) return err('Nexus вернул неожиданный формат истории.');
-    if (!data.data.length) return err('В истории пока нет загрузок.');
-    if(data.data.length>10000)return err('Этот файл слишком большой для истории Nexus Deck.');
+    if (!Array.isArray(data.data)) return err('Nexus returned an unexpected history format.');
+    if (!data.data.length) return err('There are no downloads in your history yet.');
+    if(data.data.length>10000)return err('This file is too large to import into Nexus Deck history.');
     const out = new Map(), parser = new DOMParser();
     for (const row of data.data) {
       if (!Array.isArray(row)) continue;
       const uid = String(row[14] ?? ''), game = String(row[9] ?? '').toLowerCase();
       if (!/^\d{1,22}$/.test(uid) || !/^[a-z0-9][a-z0-9_-]{0,80}$/.test(game) || out.has(uid)) continue;
       const html = parser.parseFromString(String(row[1] ?? ''),'text/html');
-      const name = html.body.textContent.trim().slice(0,180) || 'Мод '+uid;
+      const name = html.body.textContent.trim().slice(0,180) || 'Mod '+uid;
       let modId = 0;
       for (const a of html.querySelectorAll('a[href]')) {
         try {
@@ -25,8 +25,8 @@
       }
       out.set(uid,{uid,game,name,modId});
     }
-    return out.size?{entries:[...out.values()]}:err('Формат истории изменился: не удалось распознать записи.');
+    return out.size?{entries:[...out.values()]}:err('The history format changed, so the entries could not be read.');
   } catch {
-    return err('История не загрузилась. Убедись, что на сайте открыт твой аккаунт.');
+    return err('Download history did not load. Make sure you are signed in on Nexus Mods.');
   }
 })()

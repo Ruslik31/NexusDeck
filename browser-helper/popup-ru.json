@@ -1,0 +1,21 @@
+{
+  "Min": "От",
+  "In Nexus Deck": "В Nexus Deck",
+  "Mod ": "Мод ",
+  "This file is too large to import into Nexus Deck history.": "Этот файл слишком большой для истории Nexus Deck.",
+  "Reading history…": "Читаю историю…",
+  "Mod": "Мод",
+  "Nexus did not return your history. Check that you are signed in and try again.": "Nexus не отдал историю. Проверь вход в аккаунт и попробуй снова.",
+  "Nexus returned an unexpected history format.": "Nexus вернул неожиданный формат истории.",
+  "There are no downloads in your history yet.": "В истории пока нет загрузок.",
+  "The history format changed, so the entries could not be read.": "Формат истории изменился: не удалось распознать записи.",
+  "Download history did not load. Make sure you are signed in on Nexus Mods.": "История не загрузилась. Убедись, что на сайте открыт твой аккаунт.",
+  "Download history did not load.": "История не загрузилась.",
+  "Open your download history on Nexus Mods.": "Открой историю на сайте Nexus Mods.",
+  "Open your download history first. Sign in if needed.": "Сначала открой историю загрузок. Если нужно, войди на сайте.",
+  "File saved. In Nexus Deck, select Import history → From file.": "Файл сохранён. В Nexus Deck нажми «Импорт истории» → «Из файла».",
+  "Could not read the history. Check that the page is open and shows your downloads.": "Не удалось прочитать историю. Проверь, что она открыта и сайт показывает загрузки.",
+  "Open your download history on Nexus Mods and select “Save history”.": "Открой историю загрузок на Nexus Mods и нажми «Сохранить историю».",
+  "Save history": "Сохранить историю",
+  "Open history ↗": "Открыть историю ↗"
+}

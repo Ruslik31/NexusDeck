@@ -58,7 +58,7 @@
   if(tab==='articles'&&item){
    const article=$('#article-content, .article-content, .article-body, .article-text, .article-description, [itemprop=articleBody], #section.articlepage .container article');
    if(!article)return status('unavailable');
-   group('Статья',[{title:text($('h1'),200),body:html(article,70000)}]);
+   group('Article',[{title:text($('h1'),200),body:html(article,70000)}]);
    return status('ok');
   }
   if(!root){
@@ -115,7 +115,7 @@
    }
    const entries=comments(root);
    result.total=Number($('#comment-count',root)?.dataset.commentCount)||null;
-   group(tab==='posts'?'Комментарии':'Обсуждение',entries);
+   group(tab==='posts'?'Comments':'Discussion',entries);
   }else if(tab==='bugs'){
    if(item){
     const trigger=$('#issueClickLink_'+item,root);
@@ -132,18 +132,18 @@
     const details=doc.querySelector('#mainissue_'+item)||doc.querySelector('.bug-comment')||doc.body;
     if(!details?.textContent?.trim()&&!parts.length)return status('empty');
     const issueTitle=text(trigger);
-    group(issueTitle||'Описание бага',parts.length?parts:[{body:html(details,24000)}],!issueTitle);
-   }else group('Отчёты об ошибках',all('tr.mod-issue-row',root).map(n=>({
+    group(issueTitle||'Bug description',parts.length?parts:[{body:html(details,24000)}],!issueTitle);
+   }else group('Bug reports',all('tr.mod-issue-row',root).map(n=>({
     id:Number(n.dataset.issueId),title:row(n,'.issue-title'),label:row(n,'.table-bug-status'),
     info:[row(n,'.table-bug-version'),row(n,'.table-bug-priority')].filter(Boolean).join(' · '),replies:row(n,'.table-bug-replies'),date:time(n)
    })));
   }else if(tab==='forum'){
-   group('Темы форума',all('a.go-to-topic',root).map(n=>{
+   group('Forum topics',all('a.go-to-topic',root).map(n=>{
     const tr=n.closest('tr');let id=0;try{id=Number(new URL(n.href,location.href).searchParams.get('topic_id'))||0;}catch{}
     return {id,title:text(n),author:row(tr,'.table-author'),info:all('td',tr).slice(2).map(x=>text(x)).join(' · ')};
    }));
   }else if(tab==='images'){
-   for(const [i,title] of ['Изображения автора','Изображения пользователей'].entries()){
+   for(const [i,title] of ['Author images','User images'].entries()){
     const section=$('#list-modimages-'+(i+1),root);
     group(title,all('.image-tile a.mod-image',section).map(n=>({
      title:String(n.dataset.subHtml||'').slice(0,400),url:n.getAttribute('href')||'',
@@ -151,14 +151,14 @@
     })));
    }
   }else if(tab==='videos'){
-   for(const [i,title] of ['Видео автора','Видео пользователей'].entries()){
+   for(const [i,title] of ['Author videos','User videos'].entries()){
     group(title,all('.video-tile',$('#list-modvideos-'+(i+1),root)).map(n=>({
      title:row(n,'h4'),url:href(n,'a.mod-image'),info:row(n,'.author')
     })));
    }
   }else if(tab==='logs'){
    const blocks=all('.act-log-container',root);
-   const names=['Действия автора','Активность на странице мода'];
+   const names=['Author activity','Mod page activity'];
    function events(scope){
     return all('ul.action-log > li',scope).map(n=>({
      title:row(n,'.log-change h4'), body:html($('.log-change p',n),5000),
@@ -191,13 +191,13 @@
    if(failed.length)result.partial=true;
    return status(result.groups.some(g=>g.rows.length)?'ok':'empty');
   }else if(tab==='docs'){
-   group('Документация',all('.mod-document',root).map(n=>({title:row(n,'h3'),body:html($('.mod-doc',n),50000)})));
+   group('Documentation',all('.mod-document',root).map(n=>({title:row(n,'h3'),body:html($('.mod-doc',n),50000)})));
   }else if(tab==='articles'){
-   group('Статьи автора',all('.article-tile',root).map(n=>({id:Number(n.id.replace(/^article-/,'')),title:row(n,'.tile-name a'),author:row(n,'.author'),date:time(n),url:href(n,'.tile-name a'),body:html($('.tile-desc .tile-content',n),2000)})));
+   group('Author articles',all('.article-tile',root).map(n=>({id:Number(n.id.replace(/^article-/,'')),title:row(n,'.tile-name a'),author:row(n,'.author'),date:time(n),url:href(n,'.tile-name a'),body:html($('.tile-desc .tile-content',n),2000)})));
   }else if(tab==='stats'){
    // Cumulative counters are read via the official catalog model, not the site's chart widgets.
    const rows=all('.mod-stats li,#pagetitle .statlist li,.stats li').map(n=>({title:text(n)})).filter(x=>x.title);
-   group('Статистика',rows);
+   group('Statistics',rows);
   }
   return status(result.groups.some(g=>g.rows.length)?'ok':'empty');
  }

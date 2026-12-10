@@ -76,7 +76,7 @@ sealed partial class Deck{
      const list=document.querySelector('.file-select'), old=[...list.options].find(x=>x.value==='10'), fresh=list.selectedOptions[0];
      const initial=old.text.startsWith('☁✓ ')&&!fresh.text.startsWith('☁✓ ');
      fileView.noteReceipt(11,'2026-01-02T01:00Z');
-     const updated=fresh.text.startsWith('☁✓ ')&&old.text.startsWith('☁✓ ')&&document.querySelector('.file-meta').textContent.includes(t("Скачан: "));
+     const updated=fresh.text.startsWith('☁✓ ')&&old.text.startsWith('☁✓ ')&&document.querySelector('.file-meta').textContent.includes(t("Downloaded: "));
      fileView.noteReceipt(11,'2026-01-02',true);fileView.noteReceipt(10,'2026-01-04',true);
      const merged=displayedFileDownload(modFilesQa[0])==='2026-01-02T01:00Z'&&displayedFileDownload(modFilesQa[1])==='2026-01-04';
      fileView.clearSiteMarks();
@@ -101,7 +101,7 @@ sealed partial class Deck{
     })()
    """));
   Add(checks,await Js("""
-    (()=>{catStarted=true;selectView('catalog',true);catRows=Array.from({length:24},(_,i)=>({mod:{uid:String(2000+i),name:'Мод '+i,game:'skyrimspecialedition',modId:i+1},gameName:'Skyrim',tags:[],downloads:5}));
+    (()=>{catStarted=true;selectView('catalog',true);catRows=Array.from({length:24},(_,i)=>({mod:{uid:String(2000+i),name:'Mod '+i,game:'skyrimspecialedition',modId:i+1},gameName:'Skyrim',tags:[],downloads:5}));
      catTotal=200;catPage=3;catBusy=false;catHasError=false;drawCatalog();
      const target=document.querySelector('#catCards [data-uid="2012"]');target.scrollIntoView();
      const top=target.getBoundingClientRect().top;

@@ -1,500 +1,500 @@
 {
-  "Мод {0}": [
+  "Mod {0}": [
     "src/Updates/AutoSync.cs:85",
     "src/Library/ViewedMods.cs:15"
   ],
-  "Размер ответа больше заявленного.": [
+  "The response is larger than expected.": [
     "src/Downloads/BackgroundDownloads.cs:65"
   ],
-  "Файл скачался не полностью.": [
+  "The file didn't download completely.": [
     "src/Downloads/BackgroundDownloads.cs:68"
   ],
-  "Nexus не выдал ссылку на файл.": [
+  "Nexus didn't provide a file link.": [
     "src/Downloads/BackgroundDownloads.cs:78"
   ],
-  "Nexus перенаправил загрузку на неподдерживаемый адрес.": [
+  "Nexus redirected the download to an unsupported address.": [
     "src/Downloads/BackgroundDownloads.cs:82"
   ],
-  "Nexus CDN не отдал файл (HTTP {0}).": [
+  "The Nexus CDN didn't return the file (HTTP {0}).": [
     "src/Downloads/BackgroundDownloads.cs:90"
   ],
-  "Сервер вернул страницу вместо архива.": [
+  "The server returned a web page instead of an archive.": [
     "src/Downloads/BackgroundDownloads.cs:91"
   ],
-  "Не удалось открыть сервер скачивания Nexus.": [
+  "Couldn't reach the Nexus download server.": [
     "src/Downloads/BackgroundDownloads.cs:94"
   ],
-  "Скачано: {0}": [
+  "Downloaded: {0}": [
     "src/Downloads/BackgroundDownloads.cs:111",
     "src/Downloads/FreeSlowDownload.cs:155"
   ],
-  "Для скачивания подключи API-ключ в настройках.": [
+  "Add an API key in Settings to download files.": [
     "src/Downloads/BackgroundDownloads.cs:118"
   ],
-  "Сначала выбери конкретный файл в карточке мода.": [
+  "Choose a specific file on the mod page first.": [
     "src/Downloads/BackgroundDownloads.cs:121"
   ],
-  "Нужна действующая NXM-ссылка именно на выбранный файл. Проверь игру и версию.": [
+  "Use a valid NXM link for this exact file. Check the game and version.": [
     "src/Downloads/BackgroundDownloads.cs:125"
   ],
-  "Этот файл уже в очереди.": [
+  "This file is already queued.": [
     "src/Downloads/BackgroundDownloads.cs:127",
     "src/Catalog/CatalogModPage.cs:78"
   ],
-  "Очередь уже заполнена. Дождись окончания или отмени одну загрузку.": [
+  "The queue is full. Wait or cancel one of the downloads.": [
     "src/Downloads/BackgroundDownloads.cs:128"
   ],
-  "Загрузка остановлена.": [
+  "Download stopped.": [
     "src/Downloads/BackgroundDownloads.cs:147"
   ],
-  "Не удалось связаться с Nexus Mods.": [
+  "Couldn't connect to Nexus Mods.": [
     "src/Downloads/BackgroundDownloads.cs:148"
   ],
-  "Не удалось сохранить файл полностью. Проверь диск и повтори.": [
+  "Couldn't save the complete file. Check your drive and try again.": [
     "src/Downloads/BackgroundDownloads.cs:148"
   ],
-  "Nexus Mods не вернул данные каталога. Попробуй ещё раз.": [
+  "Nexus Mods didn't return catalog data. Try again.": [
     "src/Catalog/Catalog.cs:36"
   ],
-  "Не удалось загрузить каталог Nexus Mods. Проверь интернет или попробуй позже.": [
+  "Couldn't load the Nexus Mods catalog. Check your connection or try again later.": [
     "src/Catalog/Catalog.cs:82"
   ],
-  "Не удалось найти мод в каталоге.": [
+  "Couldn't find this mod in the catalog.": [
     "src/Catalog/CatalogModPage.cs:72"
   ],
-  "Для фоновой загрузки подключи Nexus в настройках.": [
+  "Connect Nexus in Settings to use background downloads.": [
     "src/Catalog/CatalogModPage.cs:73"
   ],
-  "Очередь уже заполнена.": [
+  "The queue is full.": [
     "src/Catalog/CatalogModPage.cs:81"
   ],
-  "Не удалось получить последнюю версию. Попробуй выбрать файл вручную.": [
+  "Couldn't get the latest version. Try choosing a file manually.": [
     "src/Catalog/CatalogModPage.cs:85"
   ],
-  "Этот адрес можно открыть только в браузере.": [
+  "This address can only open in a browser.": [
     "src/App/DeckLinks.cs:74"
   ],
-  "Не удалось загрузить этот мод в Nexus Deck. Можно открыть его в браузере.": [
+  "Couldn't load this mod in Nexus Deck. You can open it in a browser.": [
     "src/App/DeckLinks.cs:84"
   ],
-  "Сайт запросил внешний вход. Открой «Импорт истории» и войди в Nexus внутри Deck.": [
+  "Nexus requires sign-in. Open Import History and sign in to Nexus inside Deck.": [
     "src/Downloads/FreeSlowDownload.cs:58"
   ],
-  "Nexus не открыл страницу в Deck. Проверь вход через «Импорт истории».": [
+  "Nexus didn't open the page in Deck. Check your sign-in through Import History.": [
     "src/Downloads/FreeSlowDownload.cs:65"
   ],
-  "Прямая загрузка Nexus": [
+  "Direct Nexus download": [
     "src/Downloads/FreeSlowDownload.cs:73",
     "src/Downloads/FreeSlowDownload.cs:148"
   ],
-  "Обычная загрузка Nexus": [
+  "Standard Nexus download": [
     "src/Downloads/FreeSlowDownload.cs:73"
   ],
-  "Nexus прервал загрузку: {0}.": [
+  "Nexus stopped the download: {0}.": [
     "src/Downloads/FreeSlowDownload.cs:79"
   ],
-  "Получаю прямую ссылку в фоновом режиме…": [
+  "Getting a direct link in the background…": [
     "src/Downloads/FreeSlowDownload.cs:88"
   ],
-  "Войди в Nexus через «Импорт истории». Вход в Firefox не переносится в Deck.": [
+  "Sign in to Nexus through Import History. Your Firefox sign-in doesn't carry over to Deck.": [
     "src/Downloads/FreeSlowDownload.cs:94"
   ],
-  "Nexus просит войти. Открой «Импорт истории» и повтори.": [
+  "Nexus requires sign-in. Open Import History and try again.": [
     "src/Downloads/FreeSlowDownload.cs:107"
   ],
-  "Nexus запросил проверку браузера. Открой «Импорт истории» и повтори.": [
+  "Nexus requested browser verification. Open Import History and try again.": [
     "src/Downloads/FreeSlowDownload.cs:110"
   ],
-  "Nexus отклонил запрос ссылки (HTTP {0}). Открой «Импорт истории» и повтори.": [
+  "Nexus rejected the link request (HTTP {0}). Open Import History and try again.": [
     "src/Downloads/FreeSlowDownload.cs:119"
   ],
-  "Nexus временно ограничил частоту запросов (HTTP 429). Попробуй позже.": [
+  "Nexus is temporarily rate-limiting requests (HTTP 429). Try again later.": [
     "src/Downloads/FreeSlowDownload.cs:121"
   ],
-  "Nexus просит войти или пройти проверку. Открой «Импорт истории» и повтори.": [
+  "Nexus requires sign-in or verification. Open Import History and try again.": [
     "src/Downloads/FreeSlowDownload.cs:128"
   ],
-  "Выбран Slow Download (запасной режим). Жду штатный таймер Nexus.": [
+  "Using Slow Download as a fallback. Waiting for the standard Nexus timer.": [
     "src/Downloads/FreeSlowDownload.cs:130"
   ],
-  "Скачанный файл пуст.": [
+  "The downloaded file is empty.": [
     "src/Downloads/FreeSlowDownload.cs:152"
   ],
-  "Nexus не начал скачивание. Если нужно, войди через «Импорт истории». Можно использовать NXM-ссылку.": [
+  "Nexus didn't start the download. Sign in through Import History if needed, or use an NXM link.": [
     "src/Downloads/FreeSlowDownload.cs:157"
   ],
-  "Не удалось определить игру для требований.": [
+  "Couldn't identify which game these requirements are for.": [
     "src/Downloads/ModDependencies.cs:45"
   ],
-  "Nexus не вернул требования мода.": [
+  "Nexus didn't return the mod's requirements.": [
     "src/Downloads/ModDependencies.cs:49"
   ],
-  "Не удалось найти выбранный мод.": [
+  "Couldn't find the selected mod.": [
     "src/Downloads/ModDependencies.cs:82"
   ],
-  "Не удалось определить файл.": [
+  "Couldn't identify the file.": [
     "src/Downloads/ModDependencies.cs:83"
   ],
-  "Для загрузок подключи API-ключ в настройках.": [
+  "Connect your API key in Settings to download files.": [
     "src/Downloads/ModDependencies.cs:86"
   ],
-  "У мода нет основного файла. Выбери версию в разделе «Загрузки».": [
+  "This mod has no main file. Choose a version in the Files tab.": [
     "src/Downloads/ModDependencies.cs:91"
   ],
-  "Этот файл отсутствует в списке Nexus.": [
+  "Nexus no longer lists this file.": [
     "src/Downloads/ModDependencies.cs:91"
   ],
-  "Не удалось проверить требования на Nexus. Попробуй ещё раз.": [
+  "Couldn't check requirements on Nexus. Try again.": [
     "src/Downloads/ModDependencies.cs:115"
   ],
-  "Список уже устарел. Открой окно скачивания ещё раз.": [
+  "The list is out of date. Open the download window again.": [
     "src/Downloads/ModDependencies.cs:120"
   ],
-  "За раз можно добавить до {0} файлов.": [
+  "You can add up to {0} files at once.": [
     "src/Downloads/ModDependencies.cs:122"
   ],
-  "Проверь, какие файлы выбраны.": [
+  "Check which files are selected.": [
     "src/Downloads/ModDependencies.cs:125"
   ],
-  "Загрузка уже добавляется.": [
+  "The download is already being added.": [
     "src/Downloads/ModDependencies.cs:126"
   ],
-  "{0}: нет основного файла. Выбери версию на вкладке «Загрузки».": [
+  "{0}: no main file. Choose a version in the Files tab.": [
     "src/Downloads/ModDependencies.cs:135"
   ],
-  "{0}: Nexus не отдал список файлов.": [
+  "{0}: Nexus didn't return the file list.": [
     "src/Downloads/ModDependencies.cs:136"
   ],
-  "{0}: выбранный файл больше недоступен.": [
+  "{0}: the selected file is no longer available.": [
     "src/Downloads/ModDependencies.cs:144"
   ],
-  "Аккаунт Nexus изменился. Открой окно скачивания снова.": [
+  "The Nexus account changed. Open the download window again.": [
     "src/Downloads/ModDependencies.cs:146"
   ],
-  "{0}: очередь заполнена.": [
+  "{0}: the queue is full.": [
     "src/Downloads/ModDependencies.cs:151"
   ],
-  "Не удалось подготовить выбранные файлы.": [
+  "Couldn't prepare the selected files.": [
     "src/Downloads/ModDependencies.cs:156"
   ],
-  "Некорректный запрос перевода.": [
+  "Invalid translation request.": [
     "src/Catalog/ModTranslation.cs:22"
   ],
-  "Не удалось подготовить текст к переводу.": [
+  "Couldn't prepare the text for translation.": [
     "src/Catalog/ModTranslation.cs:29"
   ],
-  "Очередь перевода занята. Попробуй чуть позже.": [
+  "The translation queue is busy. Try again in a moment.": [
     "src/Catalog/ModTranslation.cs:33",
     "src/Catalog/ModTranslation.cs:37"
   ],
-  "Google временно ограничил запросы. Попробуй позже; оригинал сохранён.": [
+  "Google is temporarily rate-limiting requests. Try again later; the original is preserved.": [
     "src/Catalog/ModTranslation.cs:49"
   ],
-  "Google не вернул перевод. Оригинал сохранён.": [
+  "Google didn't return a translation. The original is preserved.": [
     "src/Catalog/ModTranslation.cs:51"
   ],
-  "Данные мода": [
+  "Mod details": [
     "src/Catalog/NexusSiteReader.cs:72"
   ],
-  "Загрузки": [
+  "Downloads": [
     "src/Catalog/NexusSiteReader.cs:73"
   ],
-  "Одобрения": [
+  "Endorsements": [
     "src/Catalog/NexusSiteReader.cs:74"
   ],
-  "Текущая версия": [
+  "Current version": [
     "src/Catalog/NexusSiteReader.cs:75"
   ],
-  "Опубликован": [
+  "Published on": [
     "src/Catalog/NexusSiteReader.cs:76"
   ],
-  "Обновлён": [
+  "Updated": [
     "src/Catalog/NexusSiteReader.cs:77",
     "src/App/Program.cs:516"
   ],
-  "Не удалось запустить Nexus Deck: {0}": [
+  "Couldn't start Nexus Deck: {0}": [
     "src/App/Program.cs:39"
   ],
-  "Идёт фоновая синхронизация. Импорт можно открыть, когда она закончится.": [
+  "Background sync is running. You can open Import History when it finishes.": [
     "src/App/Program.cs:101"
   ],
-  "Nexus не загрузил список файлов.": [
+  "Nexus didn't load the file list.": [
     "src/App/Program.cs:116"
   ],
-  "Удалить локальный ключ, историю и сеанс Nexus Mods?": [
+  "Remove the local key, history, and Nexus Mods session?": [
     "src/App/Program.cs:129"
   ],
-  "Nexus Mods сейчас не отвечает. Попробуй позже.": [
+  "Nexus Mods isn't responding right now. Try again later.": [
     "src/App/Program.cs:131"
   ],
-  "Nexus не принял доступ. Проверь ключ API или попробуй позже.": [
+  "Nexus denied access. Check the API key or try again later.": [
     "src/App/Program.cs:254"
   ],
-  "Лимит Nexus Mods исчерпан. Уже загруженные карточки сохранены.": [
+  "You've reached the Nexus Mods rate limit. Loaded mod cards were saved.": [
     "src/App/Program.cs:255"
   ],
-  "Дождись завершения текущих загрузок или синхронизации.": [
+  "Wait for current downloads or sync to finish.": [
     "src/App/Program.cs:259"
   ],
-  "Вставь личный API-ключ со страницы Nexus Mods.": [
+  "Paste your personal API key from Nexus Mods.": [
     "src/App/Program.cs:260"
   ],
-  "Nexus не вернул имя аккаунта. Ключ не сохранён.": [
+  "Nexus didn't return an account name. The key wasn't saved.": [
     "src/App/Program.cs:264"
   ],
-  "Это другой аккаунт. Сначала отключи прежний аккаунт в настройках.": [
+  "This is a different account. Disconnect the previous account in Settings first.": [
     "src/App/Program.cs:265"
   ],
-  "API подключён: {0}": [
+  "API connected: {0}": [
     "src/App/Program.cs:267"
   ],
-  "В демо показаны примеры. Импортируй свою историю, чтобы проверить реальные моды.": [
+  "Demo mode shows sample mods. Import your history to check real mods.": [
     "src/App/Program.cs:272"
   ],
-  "Библиотека пуста. Войди в Nexus через «Импорт истории» или импортируй её из файла.": [
+  "Your library is empty. Sign in to Nexus through Import History or import from a file.": [
     "src/App/Program.cs:273"
   ],
-  "Nexus не вернул карточки. История сохранена; повтори проверку позже.": [
+  "Nexus didn't return the mod cards. Your history is safe; try checking again later.": [
     "src/App/Program.cs:282"
   ],
-  "Загружено карточек: {0}. Для статусов обновлений подключи API-ключ.": [
+  "Mod cards loaded: {0}. Connect an API key to see update statuses.": [
     "src/App/Program.cs:300"
   ],
-  "Обработано: {0}/{1}. Обновлений: {2}. Без данных Nexus: {3}.": [
+  "Checked: {0}/{1}. Updates: {2}. No Nexus data: {3}.": [
     "src/App/Program.cs:300"
   ],
-  "Не удалось распознать таблицу истории Nexus Mods.": [
+  "Couldn't recognize the Nexus Mods history table.": [
     "src/App/Program.cs:313"
   ],
-  "Таблица истории Nexus Mods не загрузилась.": [
+  "The Nexus Mods history table didn't load.": [
     "src/App/Program.cs:314"
   ],
-  "История не найдена. Проверь вход.": [
+  "History not found. Check your sign-in.": [
     "src/App/Program.cs:315"
   ],
-  "В файле нет распознаваемых модов Nexus.": [
+  "The file doesn't contain recognizable Nexus mods.": [
     "src/App/Program.cs:319"
   ],
-  "Импортировано новых модов: {0}.": [
+  "New mods imported: {0}.": [
     "src/App/Program.cs:321"
   ],
-  "Nexus Deck · вход и история Nexus Mods": [
+  "Nexus Deck · Nexus Mods sign-in and history": [
     "src/App/Program.cs:328"
   ],
-  "Войти в Nexus": [
+  "Sign in to Nexus": [
     "src/App/Program.cs:340"
   ],
-  "История загрузок": [
+  "Download History": [
     "src/App/Program.cs:340"
   ],
-  "Импортировать": [
+  "Import": [
     "src/App/Program.cs:340"
   ],
-  "В браузере ↗": [
+  "In browser ↗": [
     "src/App/Program.cs:340"
   ],
-  "Из файла…": [
+  "From file…": [
     "src/App/Program.cs:340"
   ],
-  "Открываю страницу входа Nexus Mods…": [
+  "Opening the Nexus Mods sign-in page…": [
     "src/App/Program.cs:342"
   ],
-  "Открыл историю в твоём браузере. Для переноса используй папку «Помощник браузера» из комплекта → «Из файла».": [
+  "History opened in your browser. To import it, use the included browser helper, then choose From file.": [
     "src/App/Program.cs:353"
   ],
-  "История Nexus Deck": [
+  "Nexus Deck history": [
     "src/App/Program.cs:356"
   ],
-  "Этот файл слишком большой для истории Nexus Deck.": [
+  "This file is too large to import into Nexus Deck history.": [
     "src/App/Program.cs:359"
   ],
-  "Выбери JSON, сохранённый помощником Nexus Deck в браузере.": [
+  "Choose a JSON file saved by the Nexus Deck browser helper.": [
     "src/App/Program.cs:361"
   ],
-  "Этот файл не похож на историю Nexus Deck.": [
+  "This file doesn't look like Nexus Deck history.": [
     "src/App/Program.cs:363"
   ],
-  "Встроенный браузер не запустился. Можно открыть историю в обычном браузере.": [
+  "The embedded browser didn't start. Open your history in a regular browser instead.": [
     "src/App/Program.cs:370"
   ],
-  "Страница долго не отвечает. Нажми «Войти в Nexus» ещё раз или открой сайт в браузере.": [
+  "The page took too long to respond. Click Sign in to Nexus again or open the site in your browser.": [
     "src/App/Program.cs:380"
   ],
-  "Встроенное окно не может открыть страницу вне Nexus Mods. Используй «В браузере».": [
+  "This window can only open Nexus Mods pages. Use In browser.": [
     "src/App/Program.cs:383"
   ],
-  "Загружаю страницу Nexus Mods…": [
+  "Loading Nexus Mods…": [
     "src/App/Program.cs:384"
   ],
-  "Для этого способа входа открой Nexus Mods в обычном браузере.": [
+  "This sign-in method requires opening Nexus Mods in your regular browser.": [
     "src/App/Program.cs:386"
   ],
-  "Nexus не открыл страницу (HTTP {0}). Попробуй «В браузере».": [
+  "Nexus didn't open the page (HTTP {0}). Try In browser.": [
     "src/App/Program.cs:395"
   ],
-  "Nexus не открыл страницу. Попробуй «Войти в Nexus» или «В браузере».": [
+  "Nexus didn't open the page. Try Sign in to Nexus or In browser.": [
     "src/App/Program.cs:395"
   ],
-  "Nexus запросил проверку браузера. Пройди её сам или нажми «В браузере».": [
+  "Nexus requested browser verification. Complete it yourself or click In browser.": [
     "src/App/Program.cs:403"
   ],
-  "Nexus не показал страницу. Попробуй «Войти в Nexus» или «В браузере».": [
+  "Nexus didn't show the page. Try Sign in to Nexus or In browser.": [
     "src/App/Program.cs:404"
   ],
-  "История открыта. Нажми «Импортировать».": [
+  "History is open. Click Import.": [
     "src/App/Program.cs:405"
   ],
-  "Войди на сайте Nexus Mods, затем нажми «История загрузок».": [
+  "Sign in on Nexus Mods, then click Download History.": [
     "src/App/Program.cs:406"
   ],
-  "Читаю историю…": [
+  "Reading history…": [
     "src/App/Program.cs:419"
   ],
-  "Не удалось сверить аккаунт с API-ключом.": [
+  "Couldn't match the account to your API key.": [
     "src/App/Program.cs:426"
   ],
-  "Не удалось прочитать страницу Nexus.": [
+  "Couldn't read the Nexus page.": [
     "src/App/Program.cs:431"
   ],
-  "Войди на сайте Nexus в аккаунт, которому принадлежит API-ключ.": [
+  "Sign in to Nexus with the account that owns the API key.": [
     "src/App/Program.cs:433"
   ],
-  "Сначала загрузи карточку мода через «Проверить обновления».": [
+  "Load the mod details with Check for updates first.": [
     "src/App/Program.cs:474"
   ],
-  "Nexus не нашёл игру для этого мода.": [
+  "Nexus couldn't identify the game for this mod.": [
     "src/App/Program.cs:478"
   ],
-  "Nexus не вернул файлы этой страницы. Открой вкладку «Файлы на сайте».": [
+  "Nexus didn't return files for this page. Open Files on the website.": [
     "src/App/Program.cs:482"
   ],
-  "Файл {0}": [
+  "File {0}": [
     "src/App/Program.cs:490"
   ],
-  "Список файлов устарел. Открой его заново.": [
+  "The file list is out of date. Open it again.": [
     "src/App/Program.cs:500"
   ],
-  "Открыт выбранный файл на Nexus Mods. Заверши скачивание на сайте.": [
+  "The selected file is open on Nexus Mods. Finish the download on the website.": [
     "src/App/Program.cs:508"
   ],
-  "Сначала импортируй свою историю.": [
+  "Import your history first.": [
     "src/App/Program.cs:512"
   ],
-  "Мод": [
+  "Mod": [
     "src/App/Program.cs:516"
   ],
-  "Игра": [
+  "Game": [
     "src/App/Program.cs:516"
   ],
-  "Версия": [
+  "Version": [
     "src/App/Program.cs:516"
   ],
-  "Скачан": [
+  "Downloaded": [
     "src/App/Program.cs:516"
   ],
-  "Есть обновление": [
+  "Update available": [
     "src/App/Program.cs:516"
   ],
-  "CSV сохранён.": [
+  "CSV saved.": [
     "src/App/Program.cs:517"
   ],
-  "Обновлённый интерфейс инвентаря, торговли и магии.": [
+  "A redesigned interface for inventory, trading, and magic.": [
     "src/App/Program.cs:521"
   ],
-  "Консоль, настройки и инструменты для модов Cyberpunk 2077.": [
+  "Console, settings, and tools for Cyberpunk 2077 mods.": [
     "src/App/Program.cs:522"
   ],
-  "Больше спутников в отряде в одиночной игре и кооперативе.": [
+  "More companions in single-player and co-op.": [
     "src/App/Program.cs:523"
   ],
-  "Новые локации, персонажи и истории в долине.": [
+  "New areas, characters, and stories in the valley.": [
     "src/App/Program.cs:524"
   ],
-  "Показывает элементы интерфейса только когда они нужны.": [
+  "Shows interface elements only when you need them.": [
     "src/App/Program.cs:525"
   ],
-  "Новые слоты одежды и сохранение комплектов.": [
+  "More clothing slots and saved outfits.": [
     "src/App/Program.cs:526"
   ],
-  "Windows не смогла обработать защищённый ключ.": [
+  "Windows couldn't process the encrypted key.": [
     "src/App/Program.cs:541"
   ],
-  "Библиотека": [
+  "Library": [
     "src/App/WindowChrome.cs:63"
   ],
-  "Обновления": [
+  "Updates": [
     "src/App/WindowChrome.cs:63"
   ],
-  "Избранное": [
+  "Favorites": [
     "src/App/WindowChrome.cs:63"
   ],
-  "Отслеживаемые": [
+  "Tracked": [
     "src/App/WindowChrome.cs:64"
   ],
-  "Без данных": [
+  "No data": [
     "src/App/WindowChrome.cs:64"
   ],
-  "Без обновлений": [
+  "No updates": [
     "src/App/WindowChrome.cs:64"
   ],
-  "Каталог": [
+  "Catalog": [
     "src/App/WindowChrome.cs:65"
   ],
-  "История просмотров": [
+  "Browsing history": [
     "src/App/WindowChrome.cs:65"
   ],
-  "Проверяю обновление Nexus Deck…": [
+  "Checking for Nexus Deck updates…": [
     "src/Updates/AppUpdate.cs:116",
     "src/Updates/AppUpdate.cs:123"
   ],
-  "У тебя последняя версия Nexus Deck ({0}).": [
+  "You have the latest version of Nexus Deck ({0}).": [
     "src/Updates/AppUpdate.cs:129"
   ],
-  "Обновление Nexus Deck": [
+  "Nexus Deck update": [
     "src/Updates/AppUpdate.cs:132"
   ],
-  "Доступна версия {0}.": [
+  "Version {0} is available.": [
     "src/Updates/AppUpdate.cs:133"
   ],
-  "Открыть страницу релиза?": [
+  "Open the release page?": [
     "src/Updates/AppUpdate.cs:136"
   ],
-  "Сначала заверши загрузки и закрой окно входа.": [
+  "Finish your downloads and close the sign-in window first.": [
     "src/Updates/AppUpdate.cs:140",
     "src/Updates/AppUpdate.cs:159"
   ],
-  "Скачать ZIP, обновить файлы программы и перезапустить?": [
+  "Download the ZIP, update the app files, and restart?": [
     "src/Updates/AppUpdate.cs:141"
   ],
-  "Скачать обновление и закрыть Nexus Deck для запуска установщика?": [
+  "Download the update and close Nexus Deck to run Setup?": [
     "src/Updates/AppUpdate.cs:141"
   ],
-  "Скачиваю и проверяю обновление…": [
+  "Downloading and verifying the update…": [
     "src/Updates/AppUpdate.cs:146"
   ],
-  "Обновление отменено.": [
+  "Update canceled.": [
     "src/Updates/AppUpdate.cs:170"
   ],
-  "Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub.": [
+  "Could not update Nexus Deck. You can download the new release from GitHub.": [
     "src/Updates/AppUpdate.cs:172",
     "src/App/Program.cs:34"
   ],
-  "Обновление portable не завершено. Проверь резервную копию рядом с программой.": [
+  "The portable update did not finish. Check the backup next to the app.": [
     "src/App/Program.cs:23"
   ],
-  "Отмена": [
+  "Cancel": [
     "src/Updates/AppUpdate.cs:147"
   ],
-  "В Windows не настроено приложение для ссылок NXM.": [
+  "Set a default app for NXM links in Windows.": [
     "src/Downloads/FreeSlowDownload.cs:120"
   ],
-  "Ссылка передана менеджеру модов.": [
+  "The link was sent to the mod manager.": [
     "src/Downloads/FreeSlowDownload.cs:122"
   ],
-  "Nexus не выдал ссылку для менеджера. Открой выбранный файл на Nexus Mods.": [
+  "Nexus did not provide a manager link. Open the selected file on Nexus Mods.": [
     "src/Downloads/FreeSlowDownload.cs:169"
   ],
-  "Коллекции": [
+  "Collections": [
     "src/App/WindowChrome.cs:65"
   ]
 }

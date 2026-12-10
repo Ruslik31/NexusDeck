@@ -60,9 +60,9 @@ sealed partial class Deck {
 
  void SetSectionTitle(string section){
   string? label=section switch{
-   "library"=>L("Библиотека"),"updates"=>L("Обновления"),"stars"=>L("Избранное"),
-   "tracked"=>L("Отслеживаемые"),"unknown"=>L("Без данных"),"current"=>L("Без обновлений"),
-   "catalog"=>L("Каталог"),"history"=>L("История просмотров"),"collections"=>L("Коллекции"),_=>null
+   "library"=>L("Library"),"updates"=>L("Updates"),"stars"=>L("Favorites"),
+   "tracked"=>L("Tracked"),"unknown"=>L("No data"),"current"=>L("No updates"),
+   "catalog"=>L("Catalog"),"history"=>L("Browsing history"),"collections"=>L("Collections"),_=>null
   };
   if(label is not null){nativeSection=section;Text="Nexus Deck · "+label;}
  }

@@ -60,7 +60,7 @@ sealed partial class Deck {
    """);
   await Js("""
    (()=>{const row=[...document.querySelectorAll('.nd-dep-dialog li')].find(x=>x.textContent.includes('Address Library for SKSE Plugins')&&x.querySelector('input'));
-    const control=[...(row?.querySelectorAll('button')||[])].find(b=>b.textContent.includes('Скачать отдельно'));control?.click();})()
+    const control=[...(row?.querySelectorAll('button')||[])].find(b=>b.textContent.includes('Download separately'));control?.click();})()
    """);
   for(int i=0;i<100&&!await Is("window.__dependencyEvents.filter(x=>x.type==='dependencyQueued').length===1");i++)await Task.Delay(140);
   checks["singleDependency"]=await Is("window.__dependencyEvents.filter(x=>x.type==='dependencyQueued')[0]?.count===1&&!!document.querySelector('dialog.nd-dep-dialog[open]')");

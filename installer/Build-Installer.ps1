@@ -14,7 +14,7 @@ $source = (Resolve-Path -LiteralPath $PublishDirectory).ProviderPath
 $exe = Join-Path $source 'NexusDeck.exe'
 $releaseFiles = @('NexusDeck.exe', 'NexusDeck.dll', 'NexusDeck.runtimeconfig.json',
     'NexusDeck.deps.json', 'coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'ui\index.html',
-    'ui\locales\available.json')
+    'ui\locales\available.json', 'ui\locales\en.json', 'ui\locales\ru.json')
 foreach ($required in $releaseFiles) {
     if (!(Test-Path -LiteralPath (Join-Path $source $required) -PathType Leaf)) {
         throw "Missing $required. Supply a clean, self-contained win-x64 dotnet publish directory."
@@ -73,18 +73,24 @@ try {
             # Include resources from this checkout only, not extra files in publish output.
             $allowed = ((Test-Path -LiteralPath (Join-Path $project $relative) -PathType Leaf) -and
                 ($item.Extension -iin @('.html','.js','.css','.png','.ico','.svg','.webp','.woff2'))) -or
-                ($relative -imatch '^ui\\locales\\(?:available|ar|cs|de|en|es|fr|it|ja|ko|nl|pl|pt-BR|tr|uk|vi|zh-CN|zh-TW)\.json$')
+                ($relative -imatch '^ui\\locales\\(?:available|ar|cs|de|en|es|fr|it|ja|ko|nl|pl|pt-BR|ru|tr|uk|vi|zh-CN|zh-TW)\.json$')
         } elseif ($relative -imatch '^(?:[a-z]{2,3}(?:-[a-z]{2,8}){0,2}\\.+\.resources\.dll|runtimes\\.+\.dll)$') {
             $allowed = $true
         }
         if ($allowed) {
-            $target = Join-Path $stage $relative
+            # v1.6.9 accepts JS resources under ui/, but its fixed JSON allowlist predates ru.json.
+        $destinationName = if ($Portable -and $relative -ieq "ui\locales\ru.json") { "ui\i18n\ru.js" } else { $relative }
+        $target = Join-Path $stage $destinationName
             [void][IO.Directory]::CreateDirectory((Split-Path -Parent $target))
-            Copy-Item -LiteralPath $item.FullName -Destination $target
+            if ($destinationName -ne $relative) {
+                $json = [IO.File]::ReadAllText($item.FullName).TrimEnd()
+                [IO.File]::WriteAllText($target, "const nexusDeckRussianCatalog = $json;", [Text.UTF8Encoding]::new($false))
+            } else { Copy-Item -LiteralPath $item.FullName -Destination $target }
         }
     }
     foreach ($required in $releaseFiles) {
-        if (!(Test-Path -LiteralPath (Join-Path $stage $required) -PathType Leaf)) {
+        $name = if ($Portable -and $required -ieq "ui\locales\ru.json") { "ui\i18n\ru.js" } else { $required }
+        if (!(Test-Path -LiteralPath (Join-Path $stage $name) -PathType Leaf)) {
             throw "Release payload is missing $required"
         }
     }
@@ -96,6 +102,12 @@ try {
         $file = Join-Path $helperSource $name
         if (Test-Path -LiteralPath $file -PathType Leaf) { Copy-Item -LiteralPath $file -Destination $helper }
     }
+
+    # Embed the helper's locale in its existing popup so older portable updaters accept it.
+    $popup = Join-Path $helper 'popup.html'
+    $localeJson = [IO.File]::ReadAllText((Join-Path $helperSource 'popup-ru.json')).Replace('<','\u003C')
+    $localeMarkup = '<script id="popup-ru" type="application/json">' + $localeJson + '</script>'
+    [IO.File]::WriteAllText($popup, [IO.File]::ReadAllText($popup).Replace('</body>', $localeMarkup + '</body>'), [Text.UTF8Encoding]::new($false))
 
     $license = Join-Path $project 'LICENSE'
     if (Test-Path -LiteralPath $license -PathType Leaf) {

@@ -115,38 +115,38 @@ sealed partial class Deck
  async Task ShowAppUpdateAsync()
  {
   if(appUpdateManual||appUpdateShuttingDown)return;
-  if(appUpdateChecking){Notice(L("Проверяю обновление Nexus Deck…"));return;}
+  if(appUpdateChecking){Notice(L("Checking for Nexus Deck updates…"));return;}
   appUpdateManual=true;
   var lifetime=appUpdateLifetime.Token;
   try
   {
    if(appUpdateOffer is null)
    {
-    Notice(L("Проверяю обновление Nexus Deck…"));
+    Notice(L("Checking for Nexus Deck updates…"));
     await CheckAppUpdateAsync(lifetime);
    }
    if(IsDisposed)return;
    if(appUpdateOffer is not { } offer)
    {
-    Notice(L("У тебя последняя версия Nexus Deck ({0}).",AppVersion));return;
+    Notice(L("You have the latest version of Nexus Deck ({0}).",AppVersion));return;
    }
    var mode=CurrentAppUpdateMode();
-   string title=L("Обновление Nexus Deck");
-   var available=L("Доступна версия {0}.",offer.Version.ToString(3));
+   string title=L("Nexus Deck update");
+   var available=L("Version {0} is available.",offer.Version.ToString(3));
    if(mode==AppUpdateMode.Manual)
    {
-    if(MessageBox.Show(this,available+"\n\n"+L("Открыть страницу релиза?"),title,MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
+    if(MessageBox.Show(this,available+"\n\n"+L("Open the release page?"),title,MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
      Open(offer.ReleaseUrl.AbsoluteUri);
     return;
    }
-   if(!CanApplyAppUpdate()){Notice(L("Сначала заверши загрузки и закрой окно входа."));return;}
-   var question=mode==AppUpdateMode.Portable?L("Скачать ZIP, обновить файлы программы и перезапустить?"):L("Скачать обновление и закрыть Nexus Deck для запуска установщика?");
+   if(!CanApplyAppUpdate()){Notice(L("Finish your downloads and close the sign-in window first."));return;}
+   var question=mode==AppUpdateMode.Portable?L("Download the ZIP, update the app files, and restart?"):L("Download the update and close Nexus Deck to run Setup?");
    if(MessageBox.Show(this,available+"\n\n"+question,title,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
    using var cancel=CancellationTokenSource.CreateLinkedTokenSource(lifetime);
    using var progress=new Form{Text=title,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,ClientSize=new(430,115),MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false,BackColor=BackColor,ForeColor=Color.Gainsboro};
    var bar=new ProgressBar{Style=ProgressBarStyle.Marquee,MarqueeAnimationSpeed=28,Width=395,Height=15,Location=new Point(16,44)};
-   var caption=new Label{Text=L("Скачиваю и проверяю обновление…"),AutoSize=true,Location=new Point(16,14)};
-   var stop=new Button{Text=L("Отмена"),AutoSize=true,Location=new Point(16,76),FlatStyle=FlatStyle.Flat};
+   var caption=new Label{Text=L("Downloading and verifying the update…"),AutoSize=true,Location=new Point(16,14)};
+   var stop=new Button{Text=L("Cancel"),AutoSize=true,Location=new Point(16,76),FlatStyle=FlatStyle.Flat};
    string? discardablePackage=null;
    bool finished=false;progress.FormClosed+=(_,_)=>{if(!finished)cancel.Cancel();};
    stop.Click+=(_,_)=>{if(!finished)cancel.Cancel();};
@@ -158,7 +158,7 @@ sealed partial class Deck
     discardablePackage=package.Path;
     cancel.Token.ThrowIfCancellationRequested();
     if(IsDisposed)return;
-    if(!CanApplyAppUpdate()){Notice(L("Сначала заверши загрузки и закрой окно входа."));return;}
+    if(!CanApplyAppUpdate()){Notice(L("Finish your downloads and close the sign-in window first."));return;}
     appUpdateShuttingDown=true; // No new commands should begin while handing off to the updater.
     if(mode==AppUpdateMode.Portable)
      await PortableAppUpdate.PrepareAndStartAsync(package.Path,AppContext.BaseDirectory,Environment.ProcessId,cancel.Token,expectedSha256:package.Sha256);
@@ -169,9 +169,9 @@ sealed partial class Deck
    }
    finally{finished=true;if(!progress.IsDisposed)progress.Close();if(discardablePackage is not null)DiscardVerifiedPackage(discardablePackage);}
   }
-  catch(OperationCanceledException){if(!IsDisposed)Notice(L("Обновление отменено."));}
+  catch(OperationCanceledException){if(!IsDisposed)Notice(L("Update canceled."));}
   catch(Exception e) when(e is IOException or HttpRequestException or InvalidOperationException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or System.ComponentModel.Win32Exception or TimeoutException)
-  {if(!IsDisposed)Notice(L("Не удалось обновить Nexus Deck. Можно скачать новый выпуск с GitHub."));}
+  {if(!IsDisposed)Notice(L("Could not update Nexus Deck. You can download the new release from GitHub."));}
   finally{appUpdateManual=false;if(!IsDisposed)appUpdateShuttingDown=false;}
  }
 }

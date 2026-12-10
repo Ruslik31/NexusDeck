@@ -7,8 +7,8 @@ const DeckLocale=(()=>{
  const own=(object,key)=>Object.prototype.hasOwnProperty.call(object||{},key);
  const config=typeof window==='object'?window.__nexusDeckLocale||{}:{};
  const packs=config.catalogs||{};
- const available=Object.keys(autonyms).filter(code=>code==='ru'||(config.available||Object.keys(packs)).includes(code));
- const fallback=available.includes('en')?'en':'ru';
+ const available=Object.keys(autonyms).filter(code=>code==='en'||(config.available||Object.keys(packs)).includes(code));
+ const fallback='en';
  function normalize(raw){
   const parts=String(raw||'').trim().replaceAll('_','-').toLowerCase().split('-');
   return parts[0]==='zh'?(parts.includes('hant')||parts.some(x=>['tw','hk','mo'].includes(x))?'zh-TW':'zh-CN'):
@@ -21,7 +21,7 @@ const DeckLocale=(()=>{
  const translate=(source,...args)=>{
   const raw=String(source??'');
   const lookup=(locale)=>own(packs[locale],raw)&&typeof packs[locale][raw]==='string'?packs[locale][raw]:null;
-  const message=language==='ru'?raw:lookup(language)??lookup('en')??raw;
+  const message=lookup(language)??lookup('en')??raw;
   const values=args.length===1&&args[0]&&typeof args[0]==='object'&&!Array.isArray(args[0])?args[0]:args;
   return message.replace(/\{([a-zA-Z0-9_]+)\}/g,(token,key)=>own(values,key)?String(values[key]??''):token);
  };
@@ -44,23 +44,23 @@ const DeckLocale=(()=>{
   const wrapper=document.createElement('div'),label=document.createElement('label'),select=document.createElement('select');
   const title=document.createElement('span'),status=document.createElement('p');
   wrapper.className='interface-language-setting';label.className='nd-translation-language';
-  title.textContent=translate('Язык интерфейса');select.id='interface-language';select.className='nd-translation-picker';
+  title.textContent=translate('Interface language');select.id='interface-language';select.className='nd-translation-picker';
   status.className='note';status.setAttribute('role','status');
   const option=(value,text)=>{
    const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);
   };
-  option('',translate('Как в Windows ({0})',autonyms[available.includes(auto)?auto:fallback]));
+  option('',translate('Follow Windows ({0})',autonyms[available.includes(auto)?auto:fallback]));
   for(const code of available)option(code,autonyms[code]);
   select.value=manualLanguage;label.append(title,select);wrapper.append(label,status);
   select.addEventListener('change',()=>{
    if(!window.chrome?.webview){select.value=manualLanguage;return;}
-   select.disabled=true;status.textContent=translate('Меняю язык интерфейса…');
+   select.disabled=true;status.textContent=translate('Changing the interface language…');
    window.chrome.webview.postMessage({action:'setInterfaceLocale',value:select.value});
   });
   const errors=e=>{
    if(!wrapper.isConnected){window.chrome?.webview?.removeEventListener('message',errors);return;}
    if(e.data?.type!=='localeError')return;
-   select.disabled=false;select.value=manualLanguage;status.textContent=translate('Не удалось сохранить язык интерфейса.');
+   select.disabled=false;select.value=manualLanguage;status.textContent=translate('Couldn\'t save the interface language.');
   };
   window.chrome?.webview?.addEventListener('message',errors);
   return wrapper;

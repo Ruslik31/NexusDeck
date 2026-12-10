@@ -11,9 +11,10 @@ $root=Join-Path $temp ('NexusDeckPortableQA-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($root)
 try{
  Expand-Archive -LiteralPath $Archive -DestinationPath $root
- foreach($file in @('NexusDeck.portable','NexusDeck.exe','NexusDeck.dll','coreclr.dll','ui/index.html','LICENSE','browser-helper/manifest.json')){
+ foreach($file in @('NexusDeck.portable','NexusDeck.exe','NexusDeck.dll','coreclr.dll','ui/index.html','LICENSE','browser-helper/manifest.json','ui/locales/en.json','ui/i18n/ru.js','browser-helper/popup.html')){
   if(!(Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)){throw "Missing $file"}
  }
+ if(!(Select-String -Quiet -SimpleMatch 'id="popup-ru"' -LiteralPath (Join-Path $root 'browser-helper/popup.html'))){throw 'Missing packaged browser-helper locale'}
  if(Test-Path -LiteralPath (Join-Path $root 'portable-data')){throw 'Unexpected portable user data'}
  $blocked='key.dat','user.json','mods.json','settings.json'
  if(@(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object Name -In $blocked).Count){throw 'Unexpected files in portable archive'}

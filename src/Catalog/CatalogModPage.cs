@@ -205,42 +205,42 @@ sealed partial class Deck {
   if(!DependencyRequestId(id))return;
   void Err(string error)=>Send(new{type="latestDone",id,uid,error});
   var qa=CatalogQa||args.Contains("--qa-dependencies");
-  if(!latestPending.Add(uid)){Err(L("Этот файл уже в очереди."));return;}
+  if(!latestPending.Add(uid)){Err(L("This file is already queued."));return;}
   try{
    var account=key;
    var mod=FindMod(uid);
-   if(mod is null){Err(L("Не удалось найти мод в каталоге."));return;}
+   if(mod is null){Err(L("Couldn't find this mod in the catalog."));return;}
    var picker=await GetFiles(mod,fresh:true);
-   if(account!=key){Err(L("Аккаунт Nexus изменился. Открой окно скачивания снова."));return;}
+   if(account!=key){Err(L("The Nexus account changed. Open the download window again."));return;}
    var only=SingleQuickFile(picker.files);
    if(only is null){Send(new{type="latestDone",id,uid,qa,choose=true,fileId=picker.defaultId,data=picker});return;}
    if(manager){
-    if(IsQueued(uid,only.id)){Err(L("Этот файл уже в очереди."));return;}
+    if(IsQueued(uid,only.id)){Err(L("This file is already queued."));return;}
     if(qa){Send(new{type="latestDone",id,uid,qa,manager,fileId=only.id,version=only.version});return;}
-    if(transfers.Count(QueueActive)>=8){Err(L("Очередь уже заполнена."));return;}
+    if(transfers.Count(QueueActive)>=8){Err(L("The queue is full."));return;}
     var managerWork=StartBackground(uid,only.id,"",manager:true);
     Send(new{type="latestDone",id,uid,manager,fileId=only.id,version=only.version});
     await managerWork;return;
    }
-   if(key.Length==0&&!qa){Err(L("Для фоновой загрузки подключи Nexus в настройках."));return;}
+   if(key.Length==0&&!qa){Err(L("Connect Nexus in Settings to use background downloads."));return;}
 
    using var check=new CancellationTokenSource(TimeSpan.FromSeconds(15));
    var (rows,unlisted,confirmedEmpty)=await ReadDependencies(mod,check.Token);
-   if(account!=key){Err(L("Аккаунт Nexus изменился. Открой окно скачивания снова."));return;}
+   if(account!=key){Err(L("The Nexus account changed. Open the download window again."));return;}
    if(rows.Length>0||unlisted>0){
     Send(new{type="latestDone",id,uid,qa,requirements=true,fileId=only.id});return;
    }
    if(!confirmedEmpty){
-    Send(new{type="latestDone",id,uid,qa,choose=true,fileId=only.id,data=picker,error=L("Не удалось проверить требования на Nexus. Попробуй ещё раз.")});return;
+    Send(new{type="latestDone",id,uid,qa,choose=true,fileId=only.id,data=picker,error=L("Couldn't check requirements on Nexus. Try again.")});return;
    }
-   if(IsQueued(uid,only.id)){Err(L("Этот файл уже в очереди."));return;}
+   if(IsQueued(uid,only.id)){Err(L("This file is already queued."));return;}
    if(qa){Send(new{type="latestDone",id,uid,qa=true,fileId=only.id,version=only.version});return;}
-   if(transfers.Count(QueueActive)>=8){Err(L("Очередь уже заполнена."));return;}
+   if(transfers.Count(QueueActive)>=8){Err(L("The queue is full."));return;}
    var work=StartBackground(uid,only.id,"");
    Send(new{type="latestDone",id,uid,fileId=only.id,version=only.version});
    await work;
   }catch{
-   Send(new{type="latestDone",id,uid,qa,choose=true,error=L("Не удалось получить последнюю версию. Попробуй выбрать файл вручную.")});
+   Send(new{type="latestDone",id,uid,qa,choose=true,error=L("Couldn't get the latest version. Try choosing a file manually.")});
   }
   finally{latestPending.Remove(uid);}
  }

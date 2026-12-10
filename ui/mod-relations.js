@@ -24,13 +24,13 @@ window.DeckModRelations=(()=>{
  }
  function pageBar(sheet,kind,state){
   const nav=el('nav','mod-rel-pager');
-  nav.setAttribute('aria-label',t("Страница"));
+  nav.setAttribute('aria-label',t("Page"));
   const go=page=>{
    start(sheet,kind,page,state.term);renderModPane();
    sheet.pane.scrollTop=0;sheet.pane.querySelector('.mod-rel-search input')?.focus({preventScroll:true});
   };
-  const prev=btn(t("← Назад"),'secondary',()=>go(state.page-1));
-  const next=btn(t("Далее →"),'secondary',()=>go(state.page+1));
+  const prev=btn(t("← Back"),'secondary',()=>go(state.page-1));
+  const next=btn(t("Continue →"),'secondary',()=>go(state.page+1));
   prev.disabled=state.page<=1;next.disabled=state.page>=state.data.pages;
   const count=el('span','mod-rel-pagenumber',format(state.page)+' / '+format(state.data.pages));
   nav.append(prev,count,next);return nav;
@@ -40,7 +40,7 @@ window.DeckModRelations=(()=>{
   if(!state.waiting&&!state.data)start(sheet,kind);
   const section=el('section','mod-relations');
   section.dataset.state=state.waiting?'loading':state.data?.state||'unavailable';
-  const heading=el('h3','mod-rel-heading',translations?t("Переводы"):t("Моды, использующие этот мод"));
+  const heading=el('h3','mod-rel-heading',translations?t("Translations"):t("Mods using this mod"));
   const count=translations&&state.data?.state==='ok'?new Set(state.data.rows.map(x=>x.language)).size:state.data?.total;
   if(typeof count==='number')heading.append(el('span','mod-rel-count',format(count)));
   pane.append(section);
@@ -48,8 +48,8 @@ window.DeckModRelations=(()=>{
   if(!translations){
    const form=el('form','mod-rel-search');form.setAttribute('role','search');
    const input=el('input');input.type='search';input.maxLength=100;input.value=state.term;
-   input.placeholder=t("Поиск по названию мода…");input.setAttribute('aria-label',input.placeholder);
-   const button=btn(t("Поиск"),'secondary',()=>{});button.type='submit';
+   input.placeholder=t("Search by mod name…");input.setAttribute('aria-label',input.placeholder);
+   const button=btn(t("Search"),'secondary',()=>{});button.type='submit';
    form.append(input,button);
    form.addEventListener('submit',e=>{
     e.preventDefault();
@@ -59,23 +59,23 @@ window.DeckModRelations=(()=>{
    section.append(form);
   }
   if(state.waiting){
-   const p=el('p','muted',t("Загружаю…"));p.setAttribute('role','status');section.append(p);return;
+   const p=el('p','muted',t("Fetching results…"));p.setAttribute('role','status');section.append(p);return;
   }
   if(!state.data||!['ok','empty'].includes(state.data.state)){
-   const p=el('p','muted',translations?t("Не удалось загрузить переводы."):t("Не удалось загрузить связанные моды."));p.setAttribute('role','status');
-   section.append(p,btn(t("Повторить"),'secondary',()=>{start(sheet,kind,state.page,state.term);renderModPane();}));
+   const p=el('p','muted',translations?t("Could not load translations."):t("Could not load dependent mods."));p.setAttribute('role','status');
+   section.append(p,btn(t("Retry"),'secondary',()=>{start(sheet,kind,state.page,state.term);renderModPane();}));
    return;
   }
   if(state.data.partial){
-   const p=el('p','muted',t("Поиск ограничен первыми 8 000 записями."));p.setAttribute('role','status');section.append(p);
+   const p=el('p','muted',t("Search is limited to the first 8,000 entries."));p.setAttribute('role','status');section.append(p);
   }
   const rows=state.data.rows||[];
   if(!rows.length){
-   const p=el('p','muted',translations?t("Переводы не найдены."):t("Связанные моды не найдены."));p.setAttribute('role','status');section.append(p);
+   const p=el('p','muted',translations?t("No translations found."):t("No dependent mods found."));p.setAttribute('role','status');section.append(p);
   }else{
    const table=el('div','mod-rel-table');table.setAttribute('role','table');table.setAttribute('aria-label',heading.firstChild.textContent);
    const headers=el('div','mod-rel-row mod-rel-headers '+(translations?'translation':'dependent'));headers.setAttribute('role','row');
-   for(const label of (translations?[t("Язык"),t("Мод"),t("Скачать перевод")]:[t("Мод"),t("Заметки")])){
+   for(const label of (translations?[t("Language"),t("Mod"),t("Download translation")]:[t("Mod"),t("Notes")])){
     const col=el('span','',label);col.setAttribute('role','columnheader');headers.append(col);
    }
    table.append(headers);
@@ -89,8 +89,8 @@ window.DeckModRelations=(()=>{
      if(row.author)lang.append(el('small','muted',row.author));
      const action=el('div','mod-rel-action');action.setAttribute('role','cell');
      if(row.game&&row.modId>0){
-      const button=btn(t("↓ Скачать"),'secondary',()=>quick(sheet,row,button));
-      button.setAttribute('aria-label',t("Скачать перевод")+': '+row.title);
+      const button=btn(t("↓ Download"),'secondary',()=>quick(sheet,row,button));
+      button.setAttribute('aria-label',t("Download translation")+': '+row.title);
       action.append(button);
      }
      tr.append(lang,name,action);
@@ -120,9 +120,9 @@ window.DeckModRelations=(()=>{
   }else if(d?.type==='modTranslationResolved'){
    const job=resolving.get(d.id);if(!job||d.uid!==job.sheet.c.mod.uid)return;
    resolving.delete(d.id);
-   job.button.disabled=false;job.button.textContent=t("↓ Скачать");
+   job.button.disabled=false;job.button.textContent=t("↓ Download");
    if(!live(job.sheet,'translations'))return;
-   if(!d.card?.mod){notice(t("Не удалось открыть этот перевод."));return;}
+   if(!d.card?.mod){notice(t("Could not open this translation."));return;}
    startQuickCatalog(d.card,job.button,job.sheet);
   }
  });

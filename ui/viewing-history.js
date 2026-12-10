@@ -3,7 +3,7 @@
 const viewingHistoryKey='nexusDeck.viewingHistory.v1';
 const viewingHistoryLimit=500;
 const viewingStatusLabels=Object.freeze({
- update:t("Есть обновление"),downloaded:t("Скачан"),none:t("Не скачан"),unknown:t("История скачиваний не проверена")
+ update:t("Update available"),downloaded:t("Downloaded"),none:t("Not downloaded"),unknown:t("Download history has not been checked")
 });
 
 function viewingText(value,max){
@@ -28,7 +28,7 @@ function viewingRecord(source){
  return {
   key:game+':'+modId,
   mod:{
-   uid,game,modId,name:viewingText(m.name,250)||t("Мод ")+modId,author:viewingText(m.author,150),
+   uid,game,modId,name:viewingText(m.name,250)||t("Mod ")+modId,author:viewingText(m.author,150),
    summary:viewingText(m.summary,500),image:viewingText(m.image,1024),version:viewingText(m.version,80),
    updated:viewingIso(m.updated)||null,downloaded:viewingIso(m.downloaded)||null,
    changed:typeof m.changed==='boolean'?m.changed:null,
@@ -141,16 +141,16 @@ function openViewedMod(row){
 function showViewingClearDialog(){
  if(!viewingRows.length)return;
  const actions=el('div','row');
- actions.append(btn(t("Отмена"),'secondary',()=>$('dialog').close()),btn(t("Очистить историю"),'primary',()=>{
-  if(!clearViewingHistory()){notice(t("Не удалось очистить историю. Попробуй ещё раз."));return;}
+ actions.append(btn(t("Cancel"),'secondary',()=>$('dialog').close()),btn(t("Clear history"),'primary',()=>{
+  if(!clearViewingHistory()){notice(t("Couldn't clear history. Try again."));return;}
   $('dialog').close();
   game='';
   paint();
   $('viewHistorySearch').focus();
-  notice(t("История просмотров очищена."));
+  notice(t("Browsing history cleared."));
  }));
- modal([el('h2','',t("Очистить историю просмотров?")),
-  el('p','',t("Удалится только список открытых модов на этом ПК. Загрузки, библиотека и избранное останутся.")),actions]);
+ modal([el('h2','',t("Clear browsing history?")),
+  el('p','',t("This only removes the list of mods opened on this PC. Downloads, library, and favorites are kept.")),actions]);
  actions.querySelector('button').focus();
 }
 const historyCoverFailures=new Set(),historyCoverAttempted=new Set(),historyCoverQueue=new Map();
@@ -206,7 +206,7 @@ function renderViewingHistory(){
  if(game&&!gamesHere.some(([id])=>id===game))game='';
  const gameSignature=JSON.stringify(gamesHere);
  if(gameSelect.dataset.options!==gameSignature){
-  gameSelect.replaceChildren(el('option','',t("Все игры")));
+  gameSelect.replaceChildren(el('option','',t("All games")));
   gameSelect.options[0].value='';
   for(const [id,title] of gamesHere){const option=el('option','',title);option.value=id;gameSelect.append(option);}
   gameSelect.dataset.options=gameSignature;
@@ -221,14 +221,14 @@ function renderViewingHistory(){
  $('viewHistoryClear').disabled=!viewingRows.length;
  $('viewHistoryReset').disabled=!Object.values(filters).some(Boolean);
  $('viewHistoryMore').hidden=matching.length<=viewingShown;
- $('viewHistoryCount').textContent=invalid?t("Начальная дата позже конечной."):matching.length===viewingRows.length?t("Записей: ")+catNum.format(matching.length):t("Найдено: {0} из {1}",catNum.format(matching.length),catNum.format(viewingRows.length));
+ $('viewHistoryCount').textContent=invalid?t("The start date is later than the end date."):matching.length===viewingRows.length?t("Entries: ")+catNum.format(matching.length):t("Results: {0} of {1}",catNum.format(matching.length),catNum.format(viewingRows.length));
  $('viewHistoryStorage').hidden=!viewingHistoryUnsaved;
  list.replaceChildren();
  if(!matching.length){
   historyCoverQueue.clear();
   const empty=el('div','empty');
-  empty.append(el('p','',viewingRows.length?t("По этим фильтрам ничего не нашлось."):t("Здесь появятся моды, чьи страницы ты открывал в Nexus Deck.")));
-  if(!viewingRows.length)empty.append(btn(t("Открыть каталог"),'secondary',()=>selectView('catalog',true)));
+  empty.append(el('p','',viewingRows.length?t("Nothing matches these filters."):t("Mods whose pages you open in Nexus Deck will show up here.")));
+  if(!viewingRows.length)empty.append(btn(t("Open catalog"),'secondary',()=>selectView('catalog',true)));
   list.append(empty);return;
  }
  const visible=matching.slice(0,viewingShown);
@@ -241,7 +241,7 @@ function renderViewingHistory(){
   body.append(name,el('div','view-history-context',[row.gameName||label(row.mod.game),row.mod.author].filter(Boolean).join(' · ')));
   const time=el('time','',formatDate(row.openedAt));
   time.dateTime=row.openedAt;
-  const opened=el('div','view-history-opened');opened.append(el('small','',t("Последний просмотр")),time);
+  const opened=el('div','view-history-opened');opened.append(el('small','',t("Last viewed")),time);
   const status=el('span','tag status-'+mark.kind,viewingStatusLabels[mark.kind]);
   item.append(cover,body,opened,status);
   list.append(item);

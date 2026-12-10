@@ -1,61 +1,61 @@
 [
   {
-    "source": "Моды автора: ",
+    "source": "Mods by: ",
     "locations": [
       "catalog-authors.js:8"
     ]
   },
   {
-    "source": "Найти среди модов автора",
+    "source": "Search this author's mods",
     "locations": [
       "catalog-authors.js:28"
     ]
   },
   {
-    "source": "Например, sasnikol",
+    "source": "For example, sasnikol",
     "locations": [
       "catalog-authors.js:28"
     ]
   },
   {
-    "source": "Например, SkyUI",
+    "source": "For example, SkyUI",
     "locations": [
       "catalog-authors.js:28",
       "index.html [placeholder]"
     ]
   },
   {
-    "source": "Ищу профиль Nexus Mods…",
+    "source": "Looking up the Nexus Mods profile…",
     "locations": [
       "catalog-authors.js:44"
     ]
   },
   {
-    "source": "Публикации аккаунта: ",
+    "source": "Published by: ",
     "locations": [
       "catalog-authors.js:44"
     ]
   },
   {
-    "source": "Профиль Nexus сейчас недоступен. Показываю моды по указанному авторству.",
+    "source": "The Nexus profile is unavailable. Showing mods with this author credit.",
     "locations": [
       "catalog-authors.js:44"
     ]
   },
   {
-    "source": "Аккаунт с таким именем не найден. Показываю моды по указанному авторству.",
+    "source": "No matching user account. Showing mods with this author credit.",
     "locations": [
       "catalog-authors.js:44"
     ]
   },
   {
-    "source": "Опубликовал: ",
+    "source": "Uploaded by: ",
     "locations": [
       "catalog-authors.js:117"
     ]
   },
   {
-    "source": "Обновлён ",
+    "source": "Updated ",
     "locations": [
       "catalog-authors.js:119",
       "catalog.js:281",
@@ -64,38 +64,38 @@
     ]
   },
   {
-    "source": "Название",
+    "source": "Title",
     "locations": [
       "catalog-filters.js:2"
     ]
   },
   {
-    "source": "Описание",
+    "source": "Description",
     "locations": [
       "catalog-filters.js:2",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Автор",
+    "source": "Author",
     "locations": [
       "catalog-filters.js:2"
     ]
   },
   {
-    "source": "Загрузил",
+    "source": "Uploader",
     "locations": [
       "catalog-filters.js:2"
     ]
   },
   {
-    "source": "Размер основного файла, МБ",
+    "source": "Main file size (MB)",
     "locations": [
       "catalog-filters.js:3"
     ]
   },
   {
-    "source": "Загрузки",
+    "source": "Downloads",
     "locations": [
       "catalog-filters.js:3",
       "catalog.js:390",
@@ -105,275 +105,275 @@
     ]
   },
   {
-    "source": "Одобрения",
+    "source": "Endorsements",
     "locations": [
       "catalog-filters.js:3"
     ]
   },
   {
-    "source": "Скрыть переводы",
+    "source": "Hide translations",
     "locations": [
       "catalog-filters.js:4"
     ]
   },
   {
-    "source": "Поддержка Vortex",
+    "source": "Vortex support",
     "locations": [
       "catalog-filters.js:4"
     ]
   },
   {
-    "source": "Только обновлявшиеся моды",
+    "source": "Only mods that have been updated",
     "locations": [
       "catalog-filters.js:4"
     ]
   },
   {
-    "source": "Категория",
+    "source": "Category",
     "locations": [
       "catalog-filters.js:31",
       "index.html [text]"
     ]
   },
   {
-    "source": "Тег +",
+    "source": "Include tag",
     "locations": [
       "catalog-filters.js:31"
     ]
   },
   {
-    "source": "Тег −",
+    "source": "Exclude tag",
     "locations": [
       "catalog-filters.js:31"
     ]
   },
   {
-    "source": "Язык",
+    "source": "Language",
     "locations": [
       "catalog-filters.js:31"
     ]
   },
   {
-    "source": "Только для взрослых",
+    "source": "Adult content only",
     "locations": [
       "catalog-filters.js:35",
       "catalog-filters.js:131"
     ]
   },
   {
-    "source": "Любой возрастной рейтинг",
+    "source": "Any content rating",
     "locations": [
       "catalog-filters.js:35"
     ]
   },
   {
-    "source": "любое",
+    "source": "Any time",
     "locations": [
       "catalog-filters.js:38"
     ]
   },
   {
-    "source": "Фильтры · ",
+    "source": "Filters · ",
     "locations": [
       "catalog-filters.js:40"
     ]
   },
   {
-    "source": "Расширенные фильтры",
+    "source": "Advanced filters",
     "locations": [
       "catalog-filters.js:40",
       "index.html [text]"
     ]
   },
   {
-    "source": "Убрать: ",
+    "source": "Remove: ",
     "locations": [
       "catalog-filters.js:49"
     ]
   },
   {
-    "source": "Убрать ",
+    "source": "Remove ",
     "locations": [
       "catalog-filters.js:77"
     ]
   },
   {
-    "source": "Можно выбрать до 100 значений в одной группе.",
+    "source": "Select up to 100 options in each group.",
     "locations": [
       "catalog-filters.js:84"
     ]
   },
   {
-    "source": "Загрузка…",
+    "source": "Loading…",
     "locations": [
       "catalog-filters.js:92"
     ]
   },
   {
-    "source": "Не удалось загрузить список.",
+    "source": "Couldn't load the list.",
     "locations": [
       "catalog-filters.js:92"
     ]
   },
   {
-    "source": "Нет совпадений.",
+    "source": "No matches.",
     "locations": [
       "catalog-filters.js:92"
     ]
   },
   {
-    "source": "Категории · любая из выбранных",
+    "source": "Categories · match any selected",
     "locations": [
       "catalog-filters.js:100"
     ]
   },
   {
-    "source": "Найти категорию",
+    "source": "Find a category",
     "locations": [
       "catalog-filters.js:100"
     ]
   },
   {
-    "source": "Языки · любой из выбранных",
+    "source": "Languages · match any selected",
     "locations": [
       "catalog-filters.js:101"
     ]
   },
   {
-    "source": "Найти язык",
+    "source": "Find a language",
     "locations": [
       "catalog-filters.js:101"
     ]
   },
   {
-    "source": "Включить теги · все выбранные",
+    "source": "Include tags · match all selected",
     "locations": [
       "catalog-filters.js:102"
     ]
   },
   {
-    "source": "Найти тег для включения",
+    "source": "Find a tag to include",
     "locations": [
       "catalog-filters.js:102"
     ]
   },
   {
-    "source": "Исключить теги",
+    "source": "Exclude tags",
     "locations": [
       "catalog-filters.js:103"
     ]
   },
   {
-    "source": "Найти тег для исключения",
+    "source": "Find a tag to exclude",
     "locations": [
       "catalog-filters.js:103"
     ]
   },
   {
-    "source": "Поиск по полям",
+    "source": "Search by field",
     "locations": [
       "catalog-filters.js:108"
     ]
   },
   {
-    "source": "Числовые диапазоны",
+    "source": "Ranges",
     "locations": [
       "catalog-filters.js:114"
     ]
   },
   {
-    "source": "От",
+    "source": "Min",
     "locations": [
       "catalog-filters.js:117"
     ]
   },
   {
-    "source": "До",
+    "source": "Max",
     "locations": [
       "catalog-filters.js:117"
     ]
   },
   {
-    "source": "Нет",
+    "source": "None",
     "locations": [
       "catalog-filters.js:119"
     ]
   },
   {
-    "source": "Дополнительно",
+    "source": "More options",
     "locations": [
       "catalog-filters.js:125"
     ]
   },
   {
-    "source": "Контент для взрослых",
+    "source": "Adult content",
     "locations": [
       "catalog-filters.js:130"
     ]
   },
   {
-    "source": "Скрыть",
+    "source": "Hide",
     "locations": [
       "catalog-filters.js:131"
     ]
   },
   {
-    "source": "Любой",
+    "source": "Any",
     "locations": [
       "catalog-filters.js:131"
     ]
   },
   {
-    "source": ": проверь границы диапазона.",
+    "source": ": check the range limits.",
     "locations": [
       "catalog-filters.js:147"
     ]
   },
   {
-    "source": "По числу модов в разделе",
+    "source": "By mod count in this section",
     "locations": [
       "catalog.js:121"
     ]
   },
   {
-    "source": "По моим загрузкам",
+    "source": "By my downloads",
     "locations": [
       "catalog.js:121"
     ]
   },
   {
-    "source": "По отслеживаемым",
+    "source": "By tracked mods",
     "locations": [
       "catalog.js:121"
     ]
   },
   {
-    "source": "По числу модов",
+    "source": "By mod count",
     "locations": [
       "catalog.js:121",
       "index.html [text]"
     ]
   },
   {
-    "source": " мод.",
+    "source": " mods",
     "locations": [
       "catalog.js:149"
     ]
   },
   {
-    "source": " в истории",
+    "source": " in history",
     "locations": [
       "catalog.js:149"
     ]
   },
   {
-    "source": " отслеж.",
+    "source": " tracked",
     "locations": [
       "catalog.js:149"
     ]
   },
   {
-    "source": "Все игры",
+    "source": "All games",
     "locations": [
       "catalog.js:156",
       "catalog.js:161",
@@ -382,63 +382,63 @@
     ]
   },
   {
-    "source": "Загружаю…",
+    "source": "Fetching results…",
     "locations": [
       "catalog.js:167",
       "catalog.js:201"
     ]
   },
   {
-    "source": "Повторить загрузку ↻",
+    "source": "Retry loading ↻",
     "locations": [
       "catalog.js:167"
     ]
   },
   {
-    "source": "Ещё игры ↓",
+    "source": "More games ↓",
     "locations": [
       "catalog.js:167",
       "index.html [text]"
     ]
   },
   {
-    "source": "Игры в разделе: ",
+    "source": "Games in this section: ",
     "locations": [
       "catalog.js:169"
     ]
   },
   {
-    "source": "В этом разделе игры не найдены.",
+    "source": "No games found in this section.",
     "locations": [
       "catalog.js:169"
     ]
   },
   {
-    "source": "Загружаю игры…",
+    "source": "Loading games…",
     "locations": [
       "catalog.js:170"
     ]
   },
   {
-    "source": "Подключи аккаунт Nexus, чтобы увидеть отслеживаемые игры. ",
+    "source": "Connect your Nexus account to see games with tracked mods. ",
     "locations": [
       "catalog.js:171"
     ]
   },
   {
-    "source": "Подключить",
+    "source": "Connect",
     "locations": [
       "catalog.js:171"
     ]
   },
   {
-    "source": "Не удалось загрузить список. ",
+    "source": "Couldn't load the list. ",
     "locations": [
       "catalog.js:172"
     ]
   },
   {
-    "source": "Повторить",
+    "source": "Retry",
     "locations": [
       "catalog.js:172",
       "catalog.js:506",
@@ -447,70 +447,70 @@
     ]
   },
   {
-    "source": "Нет игр в импортированной истории.",
+    "source": "No games in your imported history.",
     "locations": [
       "catalog.js:173"
     ]
   },
   {
-    "source": "На Nexus пока нет отслеживаемых модов.",
+    "source": "You aren't tracking any mods on Nexus yet.",
     "locations": [
       "catalog.js:173",
       "deck.js:55"
     ]
   },
   {
-    "source": "Игры не найдены.",
+    "source": "No games found.",
     "locations": [
       "catalog.js:173"
     ]
   },
   {
-    "source": "Только игры из импортированной истории Deck.",
+    "source": "Only games in your imported Nexus Deck history.",
     "locations": [
       "catalog.js:174"
     ]
   },
   {
-    "source": "Из отслеживаемых модов на Nexus. ",
+    "source": "From the mods you track on Nexus. ",
     "locations": [
       "catalog.js:175"
     ]
   },
   {
-    "source": "Обновить",
+    "source": "Refresh",
     "locations": [
       "catalog.js:175",
       "nexus-sections.js:65"
     ]
   },
   {
-    "source": "Показано ",
+    "source": "Showing ",
     "locations": [
       "catalog.js:176"
     ]
   },
   {
-    "source": " игр",
+    "source": " games",
     "locations": [
       "catalog.js:176"
     ]
   },
   {
-    "source": " · ещё ниже",
+    "source": " · more below",
     "locations": [
       "catalog.js:176"
     ]
   },
   {
-    "source": "Все категории",
+    "source": "All categories",
     "locations": [
       "catalog.js:269",
       "index.html [text]"
     ]
   },
   {
-    "source": "Избранное: ",
+    "source": "Favorite: ",
     "locations": [
       "catalog.js:276",
       "deck.js:84",
@@ -518,69 +518,69 @@
     ]
   },
   {
-    "source": "Краткого описания нет.",
+    "source": "No summary available.",
     "locations": [
       "catalog.js:278"
     ]
   },
   {
-    "source": "Версии",
+    "source": "Versions",
     "locations": [
       "catalog.js:280",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Загружаю каталог…",
+    "source": "Loading the catalog…",
     "locations": [
       "catalog.js:288"
     ]
   },
   {
-    "source": "Загружаю моды с Nexus Mods…",
+    "source": "Loading mods from Nexus Mods…",
     "locations": [
       "catalog.js:288"
     ]
   },
   {
-    "source": "Ошибка подключения",
+    "source": "Connection error",
     "locations": [
       "catalog.js:289"
     ]
   },
   {
-    "source": "Не удалось получить каталог. Можно повторить запрос.",
+    "source": "Couldn't load the catalog. Try the request again.",
     "locations": [
       "catalog.js:289"
     ]
   },
   {
-    "source": "Найдено: ",
+    "source": "Results: ",
     "locations": [
       "catalog.js:291",
       "viewing-history.js:214"
     ]
   },
   {
-    "source": "Моды не найдены. Попробуй изменить поиск или сбросить фильтры.",
+    "source": "No mods found. Change your search or clear some filters.",
     "locations": [
       "catalog.js:292"
     ]
   },
   {
-    "source": "Выбери тег из подсказок под полем.",
+    "source": "Choose a tag from the suggestions.",
     "locations": [
       "catalog.js:310"
     ]
   },
   {
-    "source": "Найти моды с тегом «",
+    "source": "Find mods tagged “",
     "locations": [
       "catalog.js:324"
     ]
   },
   {
-    "source": "↓ Скачать",
+    "source": "↓ Download",
     "locations": [
       "catalog.js:330",
       "catalog.js:347",
@@ -588,46 +588,46 @@
     ]
   },
   {
-    "source": "Скачать последний основной файл в фоне",
+    "source": "Download the latest main file in the background",
     "locations": [
       "catalog.js:338",
       "catalog.js:439"
     ]
   },
   {
-    "source": "Скачать последнюю версию: ",
+    "source": "Download the latest version: ",
     "locations": [
       "catalog.js:338"
     ]
   },
   {
-    "source": "В очереди: ",
+    "source": "Queued: ",
     "locations": [
       "catalog.js:351"
     ]
   },
   {
-    "source": "Журнал активности",
+    "source": "Activity log",
     "locations": [
       "catalog.js:354"
     ]
   },
   {
-    "source": "Обсуждения",
+    "source": "Posts",
     "locations": [
       "catalog.js:354",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Баги",
+    "source": "Bugs",
     "locations": [
       "catalog.js:354",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Видео",
+    "source": "Videos",
     "locations": [
       "catalog.js:354",
       "catalog.js:390",
@@ -636,54 +636,54 @@
     ]
   },
   {
-    "source": "Документация",
+    "source": "Documentation",
     "locations": [
       "catalog.js:354",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Статьи",
+    "source": "Articles",
     "locations": [
       "catalog.js:354",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Форум",
+    "source": "Forum",
     "locations": [
       "catalog.js:354",
       "catalog.js:390"
     ]
   },
   {
-    "source": "Статистика",
+    "source": "Statistics",
     "locations": [
       "catalog.js:354",
       "catalog.js:390"
     ]
   },
   {
-    "source": "100% / Вписать",
+    "source": "100% / Fit",
     "locations": [
       "catalog.js:369"
     ]
   },
   {
-    "source": "Закрыть ×",
+    "source": "Close ×",
     "locations": [
       "catalog.js:370",
       "nexus-sections.js:37"
     ]
   },
   {
-    "source": "Просмотр изображения",
+    "source": "Image viewer",
     "locations": [
       "catalog.js:371"
     ]
   },
   {
-    "source": "Изображение мода",
+    "source": "Mod image",
     "locations": [
       "catalog.js:372",
       "nexus-description.js:111",
@@ -691,25 +691,25 @@
     ]
   },
   {
-    "source": "Требования",
+    "source": "Requirements",
     "locations": [
       "catalog.js:390"
     ]
   },
   {
-    "source": "Изображения",
+    "source": "Images",
     "locations": [
       "catalog.js:390"
     ]
   },
   {
-    "source": "Журнал",
+    "source": "Log",
     "locations": [
       "catalog.js:390"
     ]
   },
   {
-    "source": "Есть обновление",
+    "source": "Update available",
     "locations": [
       "catalog.js:398",
       "deck.js:32",
@@ -718,7 +718,7 @@
     ]
   },
   {
-    "source": "Скачан",
+    "source": "Downloaded",
     "locations": [
       "catalog.js:398",
       "index.html [text]",
@@ -726,7 +726,7 @@
     ]
   },
   {
-    "source": "Не скачан",
+    "source": "Not downloaded",
     "locations": [
       "catalog.js:398",
       "index.html [text]",
@@ -734,111 +734,111 @@
     ]
   },
   {
-    "source": "История не проверена",
+    "source": "Download history not checked",
     "locations": [
       "catalog.js:398"
     ]
   },
   {
-    "source": "Скачан ",
+    "source": "Downloaded ",
     "locations": [
       "catalog.js:404",
       "deck.js:80"
     ]
   },
   {
-    "source": "Дата неизвестна",
+    "source": "Unknown date",
     "locations": [
       "catalog.js:406"
     ]
   },
   {
-    "source": "Открыть обложку в полном размере",
+    "source": "Open full-size cover",
     "locations": [
       "catalog.js:420"
     ]
   },
   {
-    "source": "Разделы мода",
+    "source": "Mod sections",
     "locations": [
       "catalog.js:436"
     ]
   },
   {
-    "source": "↓ Последняя версия",
+    "source": "↓ Latest version",
     "locations": [
       "catalog.js:438"
     ]
   },
   {
-    "source": "Страница Nexus ↗",
+    "source": "Nexus page ↗",
     "locations": [
       "catalog.js:440",
       "deck.js:172"
     ]
   },
   {
-    "source": "Подбираю основной файл…",
+    "source": "Finding the main file…",
     "locations": [
       "catalog.js:473"
     ]
   },
   {
-    "source": "Видео из описания",
+    "source": "Video from the description",
     "locations": [
       "catalog.js:484"
     ]
   },
   {
-    "source": "Полное описание",
+    "source": "Full description",
     "locations": [
       "catalog.js:495"
     ]
   },
   {
-    "source": "Полное описание недоступно.",
+    "source": "No full description available.",
     "locations": [
       "catalog.js:496"
     ]
   },
   {
-    "source": "Загружаю описание…",
+    "source": "Loading the description…",
     "locations": [
       "catalog.js:496"
     ]
   },
   {
-    "source": "Загружаю требования…",
+    "source": "Loading requirements…",
     "locations": [
       "catalog.js:500"
     ]
   },
   {
-    "source": "Не удалось загрузить требования.",
+    "source": "Couldn't load requirements.",
     "locations": [
       "catalog.js:501"
     ]
   },
   {
-    "source": "Открыть на Nexus ↗",
+    "source": "Open on Nexus ↗",
     "locations": [
       "catalog.js:501"
     ]
   },
   {
-    "source": "На Nexus не указано обязательных файлов.",
+    "source": "No required files listed on Nexus.",
     "locations": [
       "catalog.js:502"
     ]
   },
   {
-    "source": "Не удалось получить файлы с Nexus.",
+    "source": "Couldn't get the files from Nexus.",
     "locations": [
       "catalog.js:506"
     ]
   },
   {
-    "source": "Файлы на Nexus ↗",
+    "source": "Files on Nexus ↗",
     "locations": [
       "catalog.js:506",
       "catalog.js:520",
@@ -846,445 +846,437 @@
     ]
   },
   {
-    "source": "Загружаю список файлов…",
+    "source": "Loading the file list…",
     "locations": [
       "catalog.js:507"
     ]
   },
   {
-    "source": "Nexus не передал примечания к файлам. Полный список изменений можно открыть на сайте.",
+    "source": "Nexus didn't provide file notes. You can read the full changelog on the website.",
     "locations": [
       "catalog.js:512"
     ]
   },
   {
-    "source": "Полный список изменений на Nexus ↗",
+    "source": "Full changelog on Nexus ↗",
     "locations": [
       "catalog.js:517"
     ]
   },
   {
-    "source": "Нет доступных файлов.",
+    "source": "No files available.",
     "locations": [
       "catalog.js:520"
     ]
   },
   {
-    "source": "Скачать ",
+    "source": "Download ",
     "locations": [
       "catalog.js:528",
       "deck.js:162"
     ]
   },
   {
-    "source": "Открыть очередь",
+    "source": "Open the queue",
     "locations": [
       "catalog.js:531"
     ]
   },
   {
-    "source": "Открыть изображение ",
+    "source": "Open image ",
     "locations": [
       "catalog.js:538",
       "nexus-sections.js:81"
     ]
   },
   {
-    "source": "из ",
+    "source": "of ",
     "locations": [
       "catalog.js:551"
     ]
   },
   {
-    "source": "Введи номер страницы от 1 до ",
+    "source": "Enter a page number from 1 to ",
     "locations": [
       "catalog.js:574"
     ]
   },
   {
-    "source": "Передано в очередь · v",
+    "source": "Queued · v",
     "locations": [
       "catalog.js:621"
     ]
   },
   {
-    "source": "Передано в очередь",
+    "source": "Added to queue",
     "locations": [
       "catalog.js:621"
     ]
   },
   {
-    "source": "Масштаб интерфейса",
+    "source": "Interface zoom",
     "locations": [
       "deck-layout.js:22"
     ]
   },
   {
-    "source": "Сбросить",
+    "source": "Reset",
     "locations": [
       "deck-layout.js:23"
     ]
   },
   {
-    "source": "Сбросить масштаб (Ctrl+0)",
+    "source": "Reset zoom (Ctrl+0)",
     "locations": [
       "deck-layout.js:23"
     ]
   },
   {
-    "source": "Масштаб",
+    "source": "Zoom",
     "locations": [
       "deck-layout.js:24"
     ]
   },
   {
-    "source": "Изменить ширину карточки",
+    "source": "Resize card width",
     "locations": [
       "deck-layout.js:67"
     ]
   },
   {
-    "source": "Изменить высоту карточки",
+    "source": "Resize card height",
     "locations": [
       "deck-layout.js:67"
     ]
   },
   {
-    "source": "Изменить ширину и высоту карточки",
+    "source": "Resize card",
     "locations": [
       "deck-layout.js:67"
     ]
   },
   {
-    "source": "Потяни, чтобы изменить размер. Двойной щелчок — исходный размер.",
+    "source": "Drag to resize. Double-click to restore the default size.",
     "locations": [
       "deck-layout.js:69"
     ]
   },
   {
-    "source": "Менять размер карточки вместе с масштабом",
+    "source": "Resize the card with interface zoom",
     "locations": [
       "deck-layout.js:110"
     ]
   },
   {
-    "source": "Эту ссылку нельзя открыть.",
+    "source": "This link can't be opened.",
     "locations": [
       "deck-links.js:45"
     ]
   },
   {
-    "source": "Где открыть ссылку?",
+    "source": "Where should this link open?",
     "locations": [
       "deck-links.js:51"
     ]
   },
   {
-    "source": "Открыть в браузере?",
+    "source": "Open in browser?",
     "locations": [
       "deck-links.js:51"
     ]
   },
   {
-    "source": "Эту страницу мода можно открыть прямо в Nexus Deck.",
+    "source": "This mod page can open right in Nexus Deck.",
     "locations": [
       "deck-links.js:54"
     ]
   },
   {
-    "source": "Этот адрес открывается только в браузере.",
+    "source": "This link can only open in a browser.",
     "locations": [
       "deck-links.js:54"
     ]
   },
   {
-    "source": "Отмена",
+    "source": "Cancel",
     "locations": [
       "deck-links.js:57",
       "viewing-history.js:134"
     ]
   },
   {
-    "source": "В браузере ↗",
+    "source": "In browser ↗",
     "locations": [
       "deck-links.js:58"
     ]
   },
   {
-    "source": "В Nexus Deck",
+    "source": "In Nexus Deck",
     "locations": [
       "deck-links.js:59"
     ]
   },
   {
-    "source": "Загружаю страницу мода…",
+    "source": "Loading the mod page…",
     "locations": [
       "deck-links.js:61"
     ]
   },
   {
-    "source": "Загрузка заняла слишком много времени. Можно повторить или открыть в браузере.",
+    "source": "Loading took too long. Try again or open it in your browser.",
     "locations": [
       "deck-links.js:64"
     ]
   },
   {
-    "source": "Мод не найден.",
+    "source": "Mod not found.",
     "locations": [
       "deck-links.js:90"
     ]
   },
   {
-    "source": "Русский",
+    "source": "Russian",
     "locations": [
       "deck-translation.js:5"
     ]
   },
   {
-    "source": "Английский",
+    "source": "English",
     "locations": [
       "deck-translation.js:5"
     ]
   },
   {
-    "source": "Немецкий",
+    "source": "German",
     "locations": [
       "deck-translation.js:5"
     ]
   },
   {
-    "source": "Французский",
+    "source": "French",
     "locations": [
       "deck-translation.js:5"
     ]
   },
   {
-    "source": "Испанский",
+    "source": "Spanish",
     "locations": [
       "deck-translation.js:5"
     ]
   },
   {
-    "source": "Итальянский",
+    "source": "Italian",
     "locations": [
       "deck-translation.js:5"
     ]
   },
   {
-    "source": "Португальский",
+    "source": "Portuguese",
     "locations": [
       "deck-translation.js:6"
     ]
   },
   {
-    "source": "Польский",
+    "source": "Polish",
     "locations": [
       "deck-translation.js:6"
     ]
   },
   {
-    "source": "Украинский",
+    "source": "Ukrainian",
     "locations": [
       "deck-translation.js:6"
     ]
   },
   {
-    "source": "Турецкий",
+    "source": "Turkish",
     "locations": [
       "deck-translation.js:6"
     ]
   },
   {
-    "source": "Японский",
+    "source": "Japanese",
     "locations": [
       "deck-translation.js:6"
     ]
   },
   {
-    "source": "Корейский",
+    "source": "Korean",
     "locations": [
       "deck-translation.js:6"
     ]
   },
   {
-    "source": "Китайский (упрощённый)",
+    "source": "Chinese (Simplified)",
     "locations": [
       "deck-translation.js:7"
     ]
   },
   {
-    "source": "Китайский (традиционный)",
+    "source": "Chinese (Traditional)",
     "locations": [
       "deck-translation.js:7"
     ]
   },
   {
-    "source": "Арабский",
+    "source": "Arabic",
     "locations": [
       "deck-translation.js:7"
     ]
   },
   {
-    "source": "Вьетнамский",
+    "source": "Vietnamese",
     "locations": [
       "deck-translation.js:7"
     ]
   },
   {
-    "source": "Индонезийский",
+    "source": "Indonesian",
     "locations": [
       "deck-translation.js:7"
     ]
   },
   {
-    "source": "При включении текст открытого описания и текущей страницы обсуждений автоматически отправляется в Google Translate.",
+    "source": "When enabled, the open description and current posts page are automatically sent to Google Translate.",
     "locations": [
       "deck-translation.js:23"
     ]
   },
   {
-    "source": " Автоперевод",
+    "source": " Auto-translate",
     "locations": [
       "deck-translation.js:148"
     ]
   },
   {
-    "source": "Перевод на",
+    "source": "Translate to",
     "locations": [
       "deck-translation.js:190"
     ]
   },
   {
-    "source": "Перевести",
+    "source": "Translate",
     "locations": [
       "deck-translation.js:196"
     ]
   },
   {
-    "source": "Оригинал",
+    "source": "Original",
     "locations": [
       "deck-translation.js:197",
       "deck-translation.js:228"
     ]
   },
   {
-    "source": "Перевод через Google Translate.",
+    "source": "Translation provided by Google Translate.",
     "locations": [
       "deck-translation.js:198",
       "deck-translation.js:204"
     ]
   },
   {
-    "source": "Текст отправляется в Google Translate по кнопке.",
+    "source": "The text is sent to Google Translate when you click Translate.",
     "locations": [
       "deck-translation.js:198",
       "deck-translation.js:204"
     ]
   },
   {
-    "source": "Показать перевод",
+    "source": "Show translation",
     "locations": [
       "deck-translation.js:233"
     ]
   },
   {
-    "source": "На этой вкладке нет текста для перевода.",
+    "source": "There's no text to translate on this tab.",
     "locations": [
       "deck-translation.js:239"
     ]
   },
   {
-    "source": "Перевожу через Google Translate…",
+    "source": "Translating with Google Translate…",
     "locations": [
       "deck-translation.js:242"
     ]
   },
   {
-    "source": "Перевожу через Google Translate · ",
+    "source": "Translating with Google Translate · ",
     "locations": [
       "deck-translation.js:266"
     ]
   },
   {
-    "source": "Доперевожу пропущенные фрагменты…",
+    "source": "Retrying the untranslated parts…",
     "locations": [
       "deck-translation.js:275"
     ]
   },
   {
-    "source": "Google Translate не ответил. Можно попробовать ещё раз.",
+    "source": "Google Translate didn't respond. Try again.",
     "locations": [
       "deck-translation.js:281"
     ]
   },
   {
-    "source": "Не удалось получить перевод для этой вкладки.",
+    "source": "Couldn't translate this tab.",
     "locations": [
       "deck-translation.js:281"
     ]
   },
   {
-    "source": "Осталось фрагментов без перевода: ",
+    "source": "Untranslated parts remaining: ",
     "locations": [
       "deck-translation.js:289"
     ]
   },
   {
-    "source": "Часть текста осталась в оригинале.",
+    "source": "Some text is still in the original language.",
     "locations": [
       "deck-translation.js:289"
     ]
   },
   {
-    "source": "Переведено Google Translate.",
+    "source": "Translated with Google Translate.",
     "locations": [
       "deck-translation.js:290"
     ]
   },
   {
-    "source": "Автоперевод выключен.",
+    "source": "Auto-translate is off.",
     "locations": [
       "deck-translation.js:291"
     ]
   },
   {
-    "source": "Отслеживаемые",
+    "source": "Tracked",
     "locations": [
       "deck.js:6",
       "index.html [text]"
     ]
   },
   {
-    "source": "Каталог",
+    "source": "Catalog",
     "locations": [
       "deck.js:6",
       "index.html [text]"
     ]
   },
   {
-    "source": "Библиотека",
+    "source": "Library",
     "locations": [
       "deck.js:6",
       "index.html [text]"
     ]
   },
   {
-    "source": "Обновления",
+    "source": "Updates",
     "locations": [
       "deck.js:6",
       "index.html [text]"
     ]
   },
   {
-    "source": "Избранное",
-    "locations": [
-      "deck.js:6",
-      "deck.js:7",
-      "index.html [text]"
-    ]
-  },
-  {
-    "source": "История просмотров",
+    "source": "Favorites",
     "locations": [
       "deck.js:6",
       "deck.js:7",
@@ -1292,7 +1284,15 @@
     ]
   },
   {
-    "source": "Без статуса",
+    "source": "Browsing history",
+    "locations": [
+      "deck.js:6",
+      "deck.js:7",
+      "index.html [text]"
+    ]
+  },
+  {
+    "source": "No status",
     "locations": [
       "deck.js:6",
       "deck.js:7",
@@ -1300,67 +1300,67 @@
     ]
   },
   {
-    "source": "Отслеживаемые моды",
+    "source": "Tracked mods",
     "locations": [
       "deck.js:7"
     ]
   },
   {
-    "source": "Каталог Nexus Mods",
+    "source": "Nexus Mods catalog",
     "locations": [
       "deck.js:7"
     ]
   },
   {
-    "source": "Доступны обновления",
+    "source": "Updates available",
     "locations": [
       "deck.js:7"
     ]
   },
   {
-    "source": "Актуально",
+    "source": "Up to date",
     "locations": [
       "deck.js:32"
     ]
   },
   {
-    "source": "Не проверено",
+    "source": "Not checked",
     "locations": [
       "deck.js:32"
     ]
   },
   {
-    "source": "Загрузить отслеживаемые моды с Nexus.",
+    "source": "Load tracked mods from Nexus.",
     "locations": [
       "deck.js:55"
     ]
   },
   {
-    "source": "Загружаю отслеживаемые моды…",
+    "source": "Loading tracked mods…",
     "locations": [
       "deck.js:55"
     ]
   },
   {
-    "source": "Подключи аккаунт Nexus, чтобы увидеть отслеживаемые моды.",
+    "source": "Connect your Nexus account to see tracked mods.",
     "locations": [
       "deck.js:55"
     ]
   },
   {
-    "source": "Не удалось получить отслеживаемые моды.",
+    "source": "Couldn't load tracked mods.",
     "locations": [
       "deck.js:55"
     ]
   },
   {
-    "source": "Модов на отслеживании: ",
+    "source": "Tracked mods: ",
     "locations": [
       "deck.js:55"
     ]
   },
   {
-    "source": "Подключить Nexus",
+    "source": "Connect Nexus",
     "locations": [
       "deck.js:57",
       "deck.js:123",
@@ -1368,341 +1368,341 @@
     ]
   },
   {
-    "source": "↻ Обновить список",
+    "source": "↻ Refresh list",
     "locations": [
       "deck.js:58"
     ]
   },
   {
-    "source": "Версия не указана",
+    "source": "No version available",
     "locations": [
       "deck.js:74"
     ]
   },
   {
-    "source": "Дата обновления неизвестна",
+    "source": "Unknown update date",
     "locations": [
       "deck.js:74"
     ]
   },
   {
-    "source": "↓ Файлы",
+    "source": "↓ Files",
     "locations": [
       "deck.js:82"
     ]
   },
   {
-    "source": "Файлы: ",
+    "source": "Files: ",
     "locations": [
       "deck.js:82"
     ]
   },
   {
-    "source": "ещё не запускалась",
+    "source": "hasn't run yet",
     "locations": [
       "deck.js:104"
     ]
   },
   {
-    "source": "Автоимпорт истории",
+    "source": "Import history automatically",
     "locations": [
       "deck.js:110"
     ]
   },
   {
-    "source": "Проверь вход через «Импорт истории».",
+    "source": "Sign in again via “Import history”.",
     "locations": [
       "deck.js:110"
     ]
   },
   {
-    "source": "Последняя синхронизация: ",
+    "source": "Last sync: ",
     "locations": [
       "deck.js:110"
     ]
   },
   {
-    "source": "После входа на сайте Nexus внутри Deck.",
+    "source": "Requires signing in to Nexus inside Deck.",
     "locations": [
       "deck.js:110"
     ]
   },
   {
-    "source": "Автопроверка обновлений",
+    "source": "Check for updates automatically",
     "locations": [
       "deck.js:111"
     ]
   },
   {
-    "source": "Последняя проверка: ",
+    "source": "Last check: ",
     "locations": [
       "deck.js:111"
     ]
   },
   {
-    "source": "ДЕМО · ПРИМЕРЫ",
+    "source": "DEMO · EXAMPLES",
     "locations": [
       "deck.js:122",
       "index.html [text]"
     ]
   },
   {
-    "source": "ЛОКАЛЬНАЯ БИБЛИОТЕКА",
+    "source": "LOCAL LIBRARY",
     "locations": [
       "deck.js:122"
     ]
   },
   {
-    "source": "Проверено ",
+    "source": "Checked ",
     "locations": [
       "deck.js:126",
       "deck.js:189"
     ]
   },
   {
-    "source": "Проверяю…",
+    "source": "Checking…",
     "locations": [
       "deck.js:126"
     ]
   },
   {
-    "source": "↻   Проверить обновления",
+    "source": "↻ Check for mod updates",
     "locations": [
       "deck.js:126"
     ]
   },
   {
-    "source": "Модов в библиотеке",
+    "source": "Mods in library",
     "locations": [
       "deck.js:131"
     ]
   },
   {
-    "source": "С обновлениями",
+    "source": "With updates",
     "locations": [
       "deck.js:131"
     ]
   },
   {
-    "source": "Без обновлений",
+    "source": "No updates",
     "locations": [
       "deck.js:131",
       "deck.js:141"
     ]
   },
   {
-    "source": "Актуальные",
+    "source": "Up-to-date mods",
     "locations": [
       "deck.js:141"
     ]
   },
   {
-    "source": "По этим фильтрам ничего не нашлось.",
+    "source": "Nothing matches these filters.",
     "locations": [
       "deck.js:148",
       "viewing-history.js:220"
     ]
   },
   {
-    "source": "В этом разделе пока пусто.",
+    "source": "There's nothing here yet.",
     "locations": [
       "deck.js:148"
     ]
   },
   {
-    "source": "Импортируй историю, чтобы заполнить библиотеку.",
+    "source": "Import your history to fill your library.",
     "locations": [
       "deck.js:148"
     ]
   },
   {
-    "source": "Выбрать файл для скачивания",
+    "source": "Choose a file to download",
     "locations": [
       "deck.js:162"
     ]
   },
   {
-    "source": "Автор: ",
+    "source": "Author: ",
     "locations": [
       "deck.js:164"
     ]
   },
   {
-    "source": "Скачать",
+    "source": "Download",
     "locations": [
       "deck.js:172"
     ]
   },
   {
-    "source": "Изменения ↗",
+    "source": "Changes ↗",
     "locations": [
       "deck.js:172"
     ]
   },
   {
-    "source": "Описание не загружено.",
+    "source": "Description not loaded.",
     "locations": [
       "deck.js:173"
     ]
   },
   {
-    "source": "Скачан: ",
+    "source": "Downloaded: ",
     "locations": [
       "deck.js:173"
     ]
   },
   {
-    "source": " · Последнее обновление: ",
+    "source": " · Last updated: ",
     "locations": [
       "deck.js:173"
     ]
   },
   {
-    "source": "Версия на Nexus: ",
+    "source": "Nexus version: ",
     "locations": [
       "deck.js:173"
     ]
   },
   {
-    "source": " · Рекомендации: ",
+    "source": " · Endorsements: ",
     "locations": [
       "deck.js:173"
     ]
   },
   {
-    "source": "Версия на Nexus: неизвестна",
+    "source": "Nexus version: unknown",
     "locations": [
       "deck.js:173"
     ]
   },
   {
-    "source": "Личный API-ключ Nexus Mods",
+    "source": "Personal Nexus Mods API key",
     "locations": [
       "deck.js:176"
     ]
   },
   {
-    "source": "Открыть доступ API ↗",
+    "source": "Open API access ↗",
     "locations": [
       "deck.js:178"
     ]
   },
   {
-    "source": "Подключить ключ",
+    "source": "Connect API key",
     "locations": [
       "deck.js:178"
     ]
   },
   {
-    "source": "Показать демо",
+    "source": "Show demo",
     "locations": [
       "deck.js:179"
     ]
   },
   {
-    "source": "Моя библиотека",
+    "source": "My library",
     "locations": [
       "deck.js:179"
     ]
   },
   {
-    "source": "Отключить и очистить",
+    "source": "Disconnect and clear data",
     "locations": [
       "deck.js:179"
     ]
   },
   {
-    "source": "НАСТРОЙКИ",
+    "source": "SETTINGS",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Аккаунт: ",
+    "source": "Account: ",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Подключение Nexus Mods",
+    "source": "Connect to Nexus Mods",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Открой страницу доступа к API по кнопке ниже. В своём аккаунте Nexus Mods создай или скопируй Personal API Key, вставь его сюда и нажми «Подключить ключ».",
+    "source": "Use the button below to open API Access. Create or copy your Personal API Key in your Nexus Mods account, paste it here, and select “Connect API key”.",
     "locations": [
       "deck.js:177"
     ]
   },
   {
-    "source": "Ключ нужен для проверки обновлений, отслеживаемых модов и загрузок. Для импорта истории войди на сайте Nexus Mods в тот же аккаунт. Ключ хранится на этом ПК в зашифрованном виде.",
+    "source": "The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.",
     "locations": [
       "deck.js:181"
     ]
   },
   {
-    "source": "Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.",
+    "source": "Update status compares with your last Nexus download, not with the files installed in your game.",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Синхронизация",
+    "source": "Sync",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Перевод",
+    "source": "Translation",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Внешний вид",
+    "source": "Appearance",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0.",
+    "source": "Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0.",
     "locations": [
       "deck.js:180"
     ]
   },
   {
-    "source": "Основные файлы",
+    "source": "Main files",
     "locations": [
       "deck.js:205"
     ]
   },
   {
-    "source": "Патчи и обновления",
+    "source": "Patches and updates",
     "locations": [
       "deck.js:205"
     ]
   },
   {
-    "source": "Дополнительные",
+    "source": "Optional files",
     "locations": [
       "deck.js:205"
     ]
   },
   {
-    "source": "Прочие",
+    "source": "Miscellaneous",
     "locations": [
       "deck.js:205"
     ]
   },
   {
-    "source": "Старые версии",
+    "source": "Old versions",
     "locations": [
       "deck.js:205"
     ]
   },
   {
-    "source": "СКАЧИВАНИЕ",
+    "source": "DOWNLOAD",
     "locations": [
       "deck.js:208",
       "deck.js:217",
@@ -1711,158 +1711,158 @@
     ]
   },
   {
-    "source": "Загружаю список файлов с Nexus Mods…",
+    "source": "Loading the Nexus Mods file list…",
     "locations": [
       "deck.js:208"
     ]
   },
   {
-    "source": " Б",
+    "source": " B",
     "locations": [
       "deck.js:211"
     ]
   },
   {
-    "source": " КБ",
+    "source": " KB",
     "locations": [
       "deck.js:211"
     ]
   },
   {
-    "source": " МБ",
+    "source": " MB",
     "locations": [
       "deck.js:211"
     ]
   },
   {
-    "source": " ГБ",
+    "source": " GB",
     "locations": [
       "deck.js:211"
     ]
   },
   {
-    "source": "Выбери файл. Deck запустит обычную загрузку Nexus в фоне. Для Free используется вход через «Импорт истории».",
+    "source": "Choose a file. Deck will use the normal Nexus download in the background. Free accounts require sign-in via “Import history”.",
     "locations": [
       "deck.js:214"
     ]
   },
   {
-    "source": "Файлы на сайте ↗",
+    "source": "Files on the website ↗",
     "locations": [
       "deck.js:215",
       "deck.js:264"
     ]
   },
   {
-    "source": "Nexus не показал доступных файлов для скачивания.",
+    "source": "Nexus didn't list any downloadable files.",
     "locations": [
       "deck.js:217"
     ]
   },
   {
-    "source": "Версия файла",
+    "source": "File version",
     "locations": [
       "deck.js:219"
     ]
   },
   {
-    "source": "Файл и версия",
+    "source": "File and version",
     "locations": [
       "deck.js:220"
     ]
   },
   {
-    "source": "Браузер",
+    "source": "Browser",
     "locations": [
       "deck.js:230"
     ]
   },
   {
-    "source": "Браузер по умолчанию",
+    "source": "Default browser",
     "locations": [
       "deck.js:231"
     ]
   },
   {
-    "source": "Последний основной файл",
+    "source": "Latest main file",
     "locations": [
       "deck.js:236"
     ]
   },
   {
-    "source": "Скачать в фоне",
+    "source": "Download in background",
     "locations": [
       "deck.js:238"
     ]
   },
   {
-    "source": "Вставить NXM",
+    "source": "Paste NXM link",
     "locations": [
       "deck.js:244"
     ]
   },
   {
-    "source": "Если Nexus уже выдал ссылку на выбранный файл, можно использовать её.",
+    "source": "Use the link Nexus has already issued for this file, if available.",
     "locations": [
       "deck.js:244"
     ]
   },
   {
-    "source": "optgroup[label=\"Старые версии\"] option",
+    "source": "optgroup[label=\"Old versions\"] option",
     "locations": [
       "deck.js:247"
     ]
   },
   {
-    "source": "Разрешение Nexus на выбранный файл",
+    "source": "Nexus download permission for the selected file",
     "locations": [
       "deck.js:271"
     ]
   },
   {
-    "source": "Начать загрузку",
+    "source": "Start download",
     "locations": [
       "deck.js:273"
     ]
   },
   {
-    "source": "Вставь NXM-ссылку на этот файл.",
+    "source": "Paste the NXM link for this file.",
     "locations": [
       "deck.js:274"
     ]
   },
   {
-    "source": "Открыть файл на Nexus ↗",
+    "source": "Open file on Nexus ↗",
     "locations": [
       "deck.js:277"
     ]
   },
   {
-    "source": "РАЗРЕШЕНИЕ NEXUS",
+    "source": "NEXUS DOWNLOAD PERMISSION",
     "locations": [
       "deck.js:278"
     ]
   },
   {
-    "source": "Нужна ссылка от Nexus Mods",
+    "source": "A Nexus Mods link is required",
     "locations": [
       "deck.js:278"
     ]
   },
   {
-    "source": "Для бесплатного аккаунта выбери на сайте «Mod Manager Download» и подтверди загрузку. Если у тебя есть выданная Nexus ссылка nxm://, вставь её сюда: файл загрузится в Nexus Deck. Браузер открывается только по отдельной кнопке «Открыть файл на Nexus».",
+    "source": "With a free account, choose “Mod Manager Download” on the website and confirm. If Nexus has issued an nxm:// link, paste it here to download in Nexus Deck. Your browser only opens if you choose “Open file on Nexus”.",
     "locations": [
       "deck.js:278"
     ]
   },
   {
-    "source": "Пока нет загрузок в этом сеансе.",
+    "source": "No downloads in this session yet.",
     "locations": [
       "deck.js:283"
     ]
   },
   {
-    "source": "В очереди",
+    "source": "Queued",
     "locations": [
       "deck.js:284",
       "mod-dependencies.js:185",
@@ -1871,840 +1871,840 @@
     ]
   },
   {
-    "source": "Получаю ссылку",
+    "source": "Getting link",
     "locations": [
       "deck.js:284"
     ]
   },
   {
-    "source": "Нужно разрешение",
+    "source": "Permission required",
     "locations": [
       "deck.js:284"
     ]
   },
   {
-    "source": "Скачивается",
+    "source": "Downloading",
     "locations": [
       "deck.js:284"
     ]
   },
   {
-    "source": "Готово",
+    "source": "Done",
     "locations": [
       "deck.js:284"
     ]
   },
   {
-    "source": "Отменено",
+    "source": "Canceled",
     "locations": [
       "deck.js:284"
     ]
   },
   {
-    "source": "Ошибка",
+    "source": "Error",
     "locations": [
       "deck.js:284"
     ]
   },
   {
-    "source": " из ",
+    "source": " of ",
     "locations": [
       "deck.js:287",
       "viewing-history.js:214"
     ]
   },
   {
-    "source": "Завершено ",
+    "source": "Completed ",
     "locations": [
       "deck.js:288"
     ]
   },
   {
-    "source": "Добавлено ",
+    "source": "Added ",
     "locations": [
       "deck.js:288"
     ]
   },
   {
-    "source": "Отменить",
+    "source": "Cancel task",
     "locations": [
       "deck.js:290"
     ]
   },
   {
-    "source": "Открыть папку загрузок",
+    "source": "Open downloads folder",
     "locations": [
       "deck.js:295"
     ]
   },
   {
-    "source": "↓ Загрузки",
+    "source": "↓ Downloads",
     "locations": [
       "deck.js:299",
       "index.html [text]"
     ]
   },
   {
-    "source": "ПЕРСОНАЛЬНАЯ БИБЛИОТЕКА",
+    "source": "PERSONAL LIBRARY",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "РАБОЧЕЕ ПРОСТРАНСТВО",
+    "source": "WORKSPACE",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "ИГРЫ",
+    "source": "GAMES",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Настройки",
+    "source": "Settings",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Данные хранятся на ПК",
+    "source": "Data stored on this PC",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Обзор",
+    "source": "Overview",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Каталог модов",
+    "source": "Mod catalog",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Выбери игру, найди нужный мод и отправь его в очередь Nexus Deck.",
+    "source": "Choose a game, find a mod, and queue it in Nexus Deck.",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "← Назад",
+    "source": "← Back",
     "locations": [
       "index.html [text]",
       "nexus-sections.js:137"
     ]
   },
   {
-    "source": "МОДЫ АВТОРА",
+    "source": "MODS BY AUTHOR",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Какие моды показать",
+    "source": "Which mods to show",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Опубликованные",
+    "source": "Published",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Указан в авторах",
+    "source": "Credited as author",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Профиль на Nexus ↗",
+    "source": "Nexus profile ↗",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Поиск модов",
+    "source": "Search mods",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Искать по",
+    "source": "Search by",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Везде",
+    "source": "Anywhere",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Названию",
+    "source": "Mod title",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Автору",
+    "source": "Mod author",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Открыть профиль автора",
+    "source": "Open author profile",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Игра",
+    "source": "Game",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Поиск игры",
+    "source": "Search for a game",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Например, Skyrim",
+    "source": "For example, Skyrim",
     "locations": [
       "index.html [placeholder]"
     ]
   },
   {
-    "source": "Источник игр",
+    "source": "Game source",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Все",
+    "source": "All",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Из моих загрузок",
+    "source": "From my downloads",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Сортировка игр",
+    "source": "Sort games",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "А–Я / A–Z",
+    "source": "A–Z",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Список игр",
+    "source": "Game list",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Тег",
+    "source": "Tag",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Все теги",
+    "source": "All tags",
     "locations": [
       "index.html [placeholder]"
     ]
   },
   {
-    "source": "Очистить тег",
+    "source": "Clear tag",
     "locations": [
       "index.html [aria-label]",
       "index.html [title]"
     ]
   },
   {
-    "source": "Сортировка",
+    "source": "Sort by",
     "locations": [
       "index.html [text]",
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Недавно обновлены",
+    "source": "Recently updated",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Новинки",
+    "source": "Newest",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "По загрузкам",
+    "source": "By downloads",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "По рекомендациям",
+    "source": "By endorsements",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "По названию",
+    "source": "By title",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "По релевантности",
+    "source": "Relevance",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Активные фильтры",
+    "source": "Active filters",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Сбросить фильтры",
+    "source": "Reset filters",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Вид каталога",
+    "source": "Catalog view",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Карточки",
+    "source": "Cards",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Список",
+    "source": "List",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Страницы каталога сверху",
+    "source": "Catalog pages (top)",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Страница",
+    "source": "Page",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Номер страницы (сверху)",
+    "source": "Page number (top)",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Перейти",
+    "source": "Go",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Дальше →",
+    "source": "Next →",
     "locations": [
       "index.html [text]",
       "nexus-sections.js:137"
     ]
   },
   {
-    "source": "Страницы каталога снизу",
+    "source": "Catalog pages (bottom)",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Номер страницы (снизу)",
+    "source": "Page number (bottom)",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "НА ЭТОМ ПК",
+    "source": "ON THIS PC",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Недавно открытые моды. История просмотров хранится отдельно от загрузок.",
+    "source": "Recently opened mods. Browsing history is kept separately from downloads.",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Очистить историю",
+    "source": "Clear history",
     "locations": [
       "index.html [text]",
       "viewing-history.js:134"
     ]
   },
   {
-    "source": "Поиск",
+    "source": "Search",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Мод или автор",
+    "source": "Mod or author",
     "locations": [
       "index.html [placeholder]"
     ]
   },
   {
-    "source": "Статус скачивания",
+    "source": "Download status",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Все статусы",
+    "source": "All statuses",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Не проверен",
+    "source": "Unchecked",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Просмотр с",
+    "source": "Viewed from",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Просмотр по",
+    "source": "Viewed to",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Не удалось сохранить историю на диске. Новые записи видны только в этом сеансе.",
+    "source": "Couldn't save history to disk. New entries are visible for this session only.",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Показать ещё",
+    "source": "Show more",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Твои моды.",
+    "source": "Your mods.",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Всё под контролем.",
+    "source": "Under control.",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "От последней загрузки до нового релиза. Вся библиотека Nexus Mods в одном месте.",
+    "source": "From your last download to the next release, your Nexus Mods library in one place.",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "↓ &nbsp; Импорт истории",
+    "source": "↓ Import history",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "↻ &nbsp; Проверить обновления",
+    "source": "↻ Check for updates",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "МОЯ КОЛЛЕКЦИЯ",
+    "source": "MY COLLECTION",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Поиск модов, игр и авторов…",
+    "source": "Search mods, games, and authors…",
     "locations": [
       "index.html [placeholder]"
     ]
   },
   {
-    "source": "Недавно скачанные",
+    "source": "Recently downloaded",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Недавно обновлённые",
+    "source": "Recently updated mods",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "НЕОФИЦИАЛЬНОЕ ПРИЛОЖЕНИЕ ДЛЯ NEXUS MODS",
+    "source": "UNOFFICIAL NEXUS MODS APP",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Экспорт CSV ↗",
+    "source": "Export CSV ↗",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Закрыть",
+    "source": "Close",
     "locations": [
       "index.html [aria-label]",
       "mod-dependencies.js:264"
     ]
   },
   {
-    "source": "Фильтры каталога",
+    "source": "Catalog filters",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Закрыть фильтры",
+    "source": "Close filters",
     "locations": [
       "index.html [aria-label]"
     ]
   },
   {
-    "source": "Повторить загрузку списков",
+    "source": "Retry loading options",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Очистить",
+    "source": "Clear",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Применить фильтры",
+    "source": "Apply filters",
     "locations": [
       "index.html [text]"
     ]
   },
   {
-    "source": "Без названия",
+    "source": "Untitled",
     "locations": [
       "mod-dependencies.js:49",
       "nexus-sections.js:122"
     ]
   },
   {
-    "source": "Версии на Nexus ↗",
+    "source": "Versions on Nexus ↗",
     "locations": [
       "mod-dependencies.js:61"
     ]
   },
   {
-    "source": "Открыть ссылку ↗",
+    "source": "Open link ↗",
     "locations": [
       "mod-dependencies.js:61"
     ]
   },
   {
-    "source": "Внешняя зависимость",
+    "source": "External dependency",
     "locations": [
       "mod-dependencies.js:68"
     ]
   },
   {
-    "source": "DLC / компонент игры",
+    "source": "DLC / game component",
     "locations": [
       "mod-dependencies.js:69"
     ]
   },
   {
-    "source": "Необязательная / по условию",
+    "source": "Optional / conditional",
     "locations": [
       "mod-dependencies.js:70"
     ]
   },
   {
-    "source": "Файл уже скачан",
+    "source": "File already downloaded",
     "locations": [
       "mod-dependencies.js:71"
     ]
   },
   {
-    "source": "Проверь на Nexus",
+    "source": "Check on Nexus",
     "locations": [
       "mod-dependencies.js:72"
     ]
   },
   {
-    "source": "Версия ",
+    "source": "Version ",
     "locations": [
       "mod-dependencies.js:74"
     ]
   },
   {
-    "source": "Проверь, что компонент доступен в твоей игре.",
+    "source": "Make sure this component is available in your game.",
     "locations": [
       "mod-dependencies.js:78"
     ]
   },
   {
-    "source": "Deck не скачивает этот файл. Проверь источник и указания автора.",
+    "source": "Deck doesn't download this file. Check the source and the author's instructions.",
     "locations": [
       "mod-dependencies.js:78"
     ]
   },
   {
-    "source": "В требованиях на Nexus ничего не указано.",
+    "source": "No requirements listed on Nexus.",
     "locations": [
       "mod-dependencies.js:86"
     ]
   },
   {
-    "source": "Чтобы начать скачивание, нужен план загрузки.",
+    "source": "A download plan is required.",
     "locations": [
       "mod-dependencies.js:122"
     ]
   },
   {
-    "source": "Выбрать файл на Nexus ↗",
+    "source": "Choose a file on Nexus ↗",
     "locations": [
       "mod-dependencies.js:131"
     ]
   },
   {
-    "source": "За один раз можно поставить в очередь не больше ",
+    "source": "You can queue at most ",
     "locations": [
       "mod-dependencies.js:143"
     ]
   },
   {
-    "source": " файлов. Сними несколько отметок.",
+    "source": " files at a time. Deselect some files.",
     "locations": [
       "mod-dependencies.js:143"
     ]
   },
   {
-    "source": "Ставлю файлы в очередь…",
+    "source": "Queuing files…",
     "locations": [
       "mod-dependencies.js:147"
     ]
   },
   {
-    "source": "Deck не принял запрос. Попробуй ещё раз.",
+    "source": "Deck couldn't accept the request. Try again.",
     "locations": [
       "mod-dependencies.js:153"
     ]
   },
   {
-    "source": "Не дождался ответа Deck. Можешь закрыть окно и проверить очередь, чтобы не добавить файл дважды.",
+    "source": "Deck didn't respond in time. Close this window and check the queue before adding the file again.",
     "locations": [
       "mod-dependencies.js:160"
     ]
   },
   {
-    "source": "Загрузка мода",
+    "source": "Downloading mod",
     "locations": [
       "mod-dependencies.js:170",
       "mod-dependencies.js:258"
     ]
   },
   {
-    "source": "Загрузка: ",
+    "source": "Download: ",
     "locations": [
       "mod-dependencies.js:170"
     ]
   },
   {
-    "source": "Проверь требования автора. Для зависимостей Deck попробует взять последний основной файл. Скачивание не устанавливает моды.",
+    "source": "Check the author's requirements. Deck will try the latest main file for each dependency. Downloading doesn't install mods.",
     "locations": [
       "mod-dependencies.js:172"
     ]
   },
   {
-    "source": "В требованиях на Nexus ничего не указано. Скачивание не устанавливает мод.",
+    "source": "No requirements listed on Nexus. Downloading doesn't install the mod.",
     "locations": [
       "mod-dependencies.js:173"
     ]
   },
   {
-    "source": " Не удалось показать требования: ",
+    "source": " Couldn't show requirements: ",
     "locations": [
       "mod-dependencies.js:177"
     ]
   },
   {
-    "source": ". Сверь полный список на Nexus.",
+    "source": ". Check the full list on Nexus.",
     "locations": [
       "mod-dependencies.js:177"
     ]
   },
   {
-    "source": "Не удалось показать требования: ",
+    "source": "Couldn't show requirements: ",
     "locations": [
       "mod-dependencies.js:178"
     ]
   },
   {
-    "source": ". Сверь список на Nexus перед скачиванием.",
+    "source": ". Check the list on Nexus before downloading.",
     "locations": [
       "mod-dependencies.js:178"
     ]
   },
   {
-    "source": "Выбранный файл",
+    "source": "Selected file",
     "locations": [
       "mod-dependencies.js:182"
     ]
   },
   {
-    "source": "Основной файл",
+    "source": "Main file",
     "locations": [
       "mod-dependencies.js:182"
     ]
   },
   {
-    "source": "Основной файл недоступен",
+    "source": "Main file unavailable",
     "locations": [
       "mod-dependencies.js:186"
     ]
   },
   {
-    "source": "Выбрать: ",
+    "source": "Choose: ",
     "locations": [
       "mod-dependencies.js:201"
     ]
   },
   {
-    "source": "Включить в загрузку",
+    "source": "Include in download",
     "locations": [
       "mod-dependencies.js:207"
     ]
   },
   {
-    "source": "Скачать ещё раз",
+    "source": "Download again",
     "locations": [
       "mod-dependencies.js:208"
     ]
   },
   {
-    "source": "Скачать отдельно",
+    "source": "Download separately",
     "locations": [
       "mod-dependencies.js:208"
     ]
   },
   {
-    "source": "Скачать только мод",
+    "source": "Download mod only",
     "locations": [
       "mod-dependencies.js:226"
     ]
   },
   {
-    "source": "Скачать мод",
+    "source": "Download mod",
     "locations": [
       "mod-dependencies.js:227",
       "mod-dependencies.js:232"
     ]
   },
   {
-    "source": "Скачать мод и выбранные (",
+    "source": "Download mod and selected files (",
     "locations": [
       "mod-dependencies.js:232"
     ]
   },
   {
-    "source": "Скачать выбранные (",
+    "source": "Download selected files (",
     "locations": [
       "mod-dependencies.js:232"
     ]
   },
   {
-    "source": "Сними несколько отметок: лимит ",
+    "source": "Deselect some files: limit ",
     "locations": [
       "mod-dependencies.js:237"
     ]
   },
   {
-    "source": " файлов за раз.",
+    "source": " files at a time.",
     "locations": [
       "mod-dependencies.js:237"
     ]
   },
   {
-    "source": "Проверяю требования и основной файл…",
+    "source": "Checking requirements and the main file…",
     "locations": [
       "mod-dependencies.js:258"
     ]
   },
   {
-    "source": "Загрузки доступны только в приложении Nexus Deck.",
+    "source": "Downloads are only available in Nexus Deck.",
     "locations": [
       "mod-dependencies.js:281"
     ]
   },
   {
-    "source": "Не дождался ответа Nexus. Попробуй ещё раз.",
+    "source": "Nexus didn't respond in time. Try again.",
     "locations": [
       "mod-dependencies.js:287"
     ]
   },
   {
-    "source": "Не удалось запросить список требований.",
+    "source": "Couldn't load the requirements list.",
     "locations": [
       "mod-dependencies.js:289"
     ]
   },
   {
-    "source": "Nexus не вернул данные о загрузке.",
+    "source": "Nexus didn't return the download information.",
     "locations": [
       "mod-dependencies.js:298"
     ]
   },
   {
-    "source": "Новых файлов в очереди: ",
+    "source": "New files queued: ",
     "locations": [
       "mod-dependencies.js:320",
       "mod-dependencies.js:326",
@@ -2712,55 +2712,55 @@
     ]
   },
   {
-    "source": "Основной файл уже в очереди.",
+    "source": "The main file is already queued.",
     "locations": [
       "mod-dependencies.js:320"
     ]
   },
   {
-    "source": "Выбранный файл уже в очереди.",
+    "source": "The selected file is already queued.",
     "locations": [
       "mod-dependencies.js:326"
     ]
   },
   {
-    "source": "Не удалось добавить все файлы. Проверь очередь загрузок.",
+    "source": "Not all files could be added. Check the download queue.",
     "locations": [
       "mod-dependencies.js:329"
     ]
   },
   {
-    "source": "Открыть ссылку: ",
+    "source": "Open link: ",
     "locations": [
       "nexus-description.js:84"
     ]
   },
   {
-    "source": "Изображение",
+    "source": "Image",
     "locations": [
       "nexus-description.js:88"
     ]
   },
   {
-    "source": "Открыть изображение ↗",
+    "source": "Open image ↗",
     "locations": [
       "nexus-description.js:108"
     ]
   },
   {
-    "source": "Открыть: ",
+    "source": "Open: ",
     "locations": [
       "nexus-description.js:117"
     ]
   },
   {
-    "source": "Изображение не загрузилось",
+    "source": "Image failed to load",
     "locations": [
       "nexus-description.js:122"
     ]
   },
   {
-    "source": "▶ Смотреть видео",
+    "source": "▶ Watch video",
     "locations": [
       "nexus-description.js:143",
       "nexus-description.js:162",
@@ -2768,329 +2768,329 @@
     ]
   },
   {
-    "source": "Спойлер",
+    "source": "Spoiler",
     "locations": [
       "nexus-description.js:180"
     ]
   },
   {
-    "source": "Загружаю данные Nexus…",
+    "source": "Loading Nexus data…",
     "locations": [
       "nexus-sections.js:14"
     ]
   },
   {
-    "source": "Просмотр видео",
+    "source": "Video player",
     "locations": [
       "nexus-sections.js:36"
     ]
   },
   {
-    "source": "Не удалось воспроизвести видео с Nexus.",
+    "source": "Couldn't play the Nexus video.",
     "locations": [
       "nexus-sections.js:42"
     ]
   },
   {
-    "source": "Поиск на этой странице",
+    "source": "Search this page",
     "locations": [
       "nexus-sections.js:57"
     ]
   },
   {
-    "source": "← К списку",
+    "source": "← Back to list",
     "locations": [
       "nexus-sections.js:62"
     ]
   },
   {
-    "source": "Nexus не открыл этот раздел для гостя.",
+    "source": "Nexus didn't make this section available to guests.",
     "locations": [
       "nexus-sections.js:68"
     ]
   },
   {
-    "source": "Nexus не вернул эту страницу.",
+    "source": "Nexus didn't return this page.",
     "locations": [
       "nexus-sections.js:68"
     ]
   },
   {
-    "source": "Не удалось получить данные этого раздела.",
+    "source": "Couldn't load this section.",
     "locations": [
       "nexus-sections.js:68"
     ]
   },
   {
-    "source": "Можно повторить запрос или открыть раздел на Nexus вручную.",
+    "source": "Try again or open this section on Nexus yourself.",
     "locations": [
       "nexus-sections.js:69"
     ]
   },
   {
-    "source": " всего на Nexus",
+    "source": " total on Nexus",
     "locations": [
       "nexus-sections.js:72"
     ]
   },
   {
-    "source": "В этом разделе пока ничего нет.",
+    "source": "There's nothing in this section yet.",
     "locations": [
       "nexus-sections.js:76",
       "nexus-sections.js:135"
     ]
   },
   {
-    "source": "Видео мода",
+    "source": "Mod videos",
     "locations": [
       "nexus-sections.js:90"
     ]
   },
   {
-    "source": "Nexus не отдал записи этого журнала.",
+    "source": "Nexus didn't return the log entries.",
     "locations": [
       "nexus-sections.js:102"
     ]
   },
   {
-    "source": "Мод опубликован",
+    "source": "Mod published",
     "locations": [
       "nexus-sections.js:104"
     ]
   },
   {
-    "source": "Мод обновлён",
+    "source": "Mod updated",
     "locations": [
       "nexus-sections.js:104"
     ]
   },
   {
-    "source": "Добавлен файл",
+    "source": "File added",
     "locations": [
       "nexus-sections.js:104"
     ]
   },
   {
-    "source": "Обновлён файл",
+    "source": "File updated",
     "locations": [
       "nexus-sections.js:104"
     ]
   },
   {
-    "source": "Активность",
+    "source": "Activity",
     "locations": [
       "nexus-sections.js:104"
     ]
   },
   {
-    "source": "Записей пока нет.",
+    "source": "No entries yet.",
     "locations": [
       "nexus-sections.js:108"
     ]
   },
   {
-    "source": "Новый",
+    "source": "New",
     "locations": [
       "nexus-sections.js:143"
     ]
   },
   {
-    "source": "Не баг",
+    "source": "Not a bug",
     "locations": [
       "nexus-sections.js:143"
     ]
   },
   {
-    "source": "Исправлен",
+    "source": "Fixed",
     "locations": [
       "nexus-sections.js:143"
     ]
   },
   {
-    "source": "На проверке",
+    "source": "Under review",
     "locations": [
       "nexus-sections.js:143"
     ]
   },
   {
-    "source": "Известен",
+    "source": "Known",
     "locations": [
       "nexus-sections.js:143"
     ]
   },
   {
-    "source": "Дубликат",
+    "source": "Duplicate",
     "locations": [
       "nexus-sections.js:143"
     ]
   },
   {
-    "source": "История скачиваний не проверена",
+    "source": "Download history has not been checked",
     "locations": [
       "viewing-history.js:6"
     ]
   },
   {
-    "source": "Мод ",
+    "source": "Mod ",
     "locations": [
       "viewing-history.js:31"
     ]
   },
   {
-    "source": "Не удалось очистить историю. Попробуй ещё раз.",
+    "source": "Couldn't clear history. Try again.",
     "locations": [
       "viewing-history.js:135"
     ]
   },
   {
-    "source": "История просмотров очищена.",
+    "source": "Browsing history cleared.",
     "locations": [
       "viewing-history.js:140"
     ]
   },
   {
-    "source": "Очистить историю просмотров?",
+    "source": "Clear browsing history?",
     "locations": [
       "viewing-history.js:142"
     ]
   },
   {
-    "source": "Удалится только список открытых модов на этом ПК. Загрузки, библиотека и избранное останутся.",
+    "source": "This only removes the list of mods opened on this PC. Downloads, library, and favorites are kept.",
     "locations": [
       "viewing-history.js:143"
     ]
   },
   {
-    "source": "Начальная дата позже конечной.",
+    "source": "The start date is later than the end date.",
     "locations": [
       "viewing-history.js:214"
     ]
   },
   {
-    "source": "Записей: ",
+    "source": "Entries: ",
     "locations": [
       "viewing-history.js:214"
     ]
   },
   {
-    "source": "Здесь появятся моды, чьи страницы ты открывал в Nexus Deck.",
+    "source": "Mods whose pages you open in Nexus Deck will show up here.",
     "locations": [
       "viewing-history.js:220"
     ]
   },
   {
-    "source": "Открыть каталог",
+    "source": "Open catalog",
     "locations": [
       "viewing-history.js:221"
     ]
   },
   {
-    "source": "Последний просмотр",
+    "source": "Last viewed",
     "locations": [
       "viewing-history.js:234"
     ]
   },
   {
-    "source": "Проверить обновление программы",
+    "source": "Check for app updates",
     "locations": [
       "deck.js:177"
     ]
   },
   {
-    "source": "Обновить Nexus Deck до {0}",
+    "source": "Update Nexus Deck to {0}",
     "locations": [
       "deck.js:192"
     ]
   },
   {
-    "source": "В менеджер модов",
+    "source": "Download with Manager",
     "locations": [
       "deck.js:280",
       "catalog.js:563"
     ]
   },
   {
-    "source": "Передано менеджеру",
+    "source": "Sent to manager",
     "locations": [
       "deck.js:327"
     ]
   },
   {
-    "source": "Коллекции",
+    "source": "Collections",
     "locations": [
       "collections.js:167"
     ]
   },
   {
-    "source": "Поиск коллекций",
+    "source": "Search collections",
     "locations": [
       "index.html:8"
     ]
   },
   {
-    "source": "По умолчанию",
+    "source": "Default",
     "locations": [
       "index.html:8"
     ]
   },
   {
-    "source": "Сначала новые",
+    "source": "Newest first",
     "locations": [
       "index.html:8"
     ]
   },
   {
-    "source": "По рейтингу",
+    "source": "By rating",
     "locations": [
       "index.html:8"
     ]
   },
   {
-    "source": "Показывать 18+",
+    "source": "Show 18+",
     "locations": [
       "index.html:8"
     ]
   },
   {
-    "source": "Найти",
+    "source": "Find",
     "locations": [
       "index.html:8"
     ]
   },
   {
-    "source": "Модов: {0}",
+    "source": "Mods: {0}",
     "locations": [
       "collections.js:54",
       "collections.js:198"
     ]
   },
   {
-    "source": "Рейтинг",
+    "source": "Rating",
     "locations": [
       "collections.js:54"
     ]
   },
   {
-    "source": "Открыть коллекцию",
+    "source": "Open collection",
     "locations": [
       "collections.js:62"
     ]
   },
   {
-    "source": "Далее →",
+    "source": "Continue →",
     "locations": [
       "collections.js:70"
     ]
   },
   {
-    "source": "Коллекций: {0}",
+    "source": "Collections: {0}",
     "locations": [
       "collections.js:78",
       "collections.js:228"
     ]
   },
   {
-    "source": "Коллекции не найдены.",
+    "source": "No collections found.",
     "locations": [
       "collections.js:78",
       "collections.js:217",
@@ -3098,287 +3098,287 @@
     ]
   },
   {
-    "source": "Не удалось загрузить коллекции.",
+    "source": "Could not load collections.",
     "locations": [
       "collections.js:95",
       "collections.js:226"
     ]
   },
   {
-    "source": "Не удалось открыть коллекцию.",
+    "source": "Could not open this collection.",
     "locations": [
       "collections.js:153"
     ]
   },
   {
-    "source": "Открыть в Wabbajack на Nexus ↗",
+    "source": "Open on Nexus for Wabbajack ↗",
     "locations": [
       "collections.js:163"
     ]
   },
   {
-    "source": "Открыть для Vortex на Nexus ↗",
+    "source": "Open on Nexus for Vortex ↗",
     "locations": [
       "collections.js:163"
     ]
   },
   {
-    "source": "Установить через Vortex",
+    "source": "Install with Vortex",
     "locations": [
       "collections.js:164"
     ]
   },
   {
-    "source": "Версия коллекции",
+    "source": "Collection revision",
     "locations": [
       "collections.js:177"
     ]
   },
   {
-    "source": "Инструкции по установке",
+    "source": "Installation instructions",
     "locations": [
       "collections.js:186"
     ]
   },
   {
-    "source": "Список изменений",
+    "source": "Changelog",
     "locations": [
       "collections.js:187"
     ]
   },
   {
-    "source": "Состав коллекции",
+    "source": "Collection contents",
     "locations": [
       "collections.js:189",
       "collections.js:192"
     ]
   },
   {
-    "source": "Поиск по названию мода…",
+    "source": "Search by mod name…",
     "locations": [
       "collections.js:189"
     ]
   },
   {
-    "source": "Обязательные",
+    "source": "Required",
     "locations": [
       "collections.js:191"
     ]
   },
   {
-    "source": "Необязательные",
+    "source": "Optional",
     "locations": [
       "collections.js:191"
     ]
   },
   {
-    "source": "Необязательно",
+    "source": "Optional dependency",
     "locations": [
       "collections.js:204",
       "collections.js:212"
     ]
   },
   {
-    "source": "Обязательно",
+    "source": "Required dependency",
     "locations": [
       "collections.js:204",
       "collections.js:212"
     ]
   },
   {
-    "source": "Внешние ресурсы",
+    "source": "External resources",
     "locations": [
       "collections.js:211"
     ]
   },
   {
-    "source": "Переводы",
+    "source": "Translations",
     "locations": [
       "mod-relations.js:43",
       "catalog.js:400"
     ]
   },
   {
-    "source": "Моды, использующие этот мод",
+    "source": "Mods using this mod",
     "locations": [
       "mod-relations.js:43",
       "catalog.js:400"
     ]
   },
   {
-    "source": "Не удалось загрузить переводы.",
+    "source": "Could not load translations.",
     "locations": [
       "mod-relations.js:64"
     ]
   },
   {
-    "source": "Не удалось загрузить связанные моды.",
+    "source": "Could not load dependent mods.",
     "locations": [
       "mod-relations.js:64"
     ]
   },
   {
-    "source": "Поиск ограничен первыми 8 000 записями.",
+    "source": "Search is limited to the first 8,000 entries.",
     "locations": [
       "mod-relations.js:69"
     ]
   },
   {
-    "source": "Переводы не найдены.",
+    "source": "No translations found.",
     "locations": [
       "mod-relations.js:73"
     ]
   },
   {
-    "source": "Связанные моды не найдены.",
+    "source": "No dependent mods found.",
     "locations": [
       "mod-relations.js:73"
     ]
   },
   {
-    "source": "Мод",
+    "source": "Mod",
     "locations": [
       "mod-relations.js:77",
       "mod-relations.js:77"
     ]
   },
   {
-    "source": "Скачать перевод",
+    "source": "Download translation",
     "locations": [
       "mod-relations.js:77",
       "mod-relations.js:92"
     ]
   },
   {
-    "source": "Заметки",
+    "source": "Notes",
     "locations": [
       "mod-relations.js:77"
     ]
   },
   {
-    "source": "Не удалось открыть этот перевод.",
+    "source": "Could not open this translation.",
     "locations": [
       "mod-relations.js:124"
     ]
   },
   {
-    "source": "Показано игр: {0}",
+    "source": "Games shown: {0}",
     "locations": [
       "catalog.js:176"
     ]
   },
   {
-    "source": "Найти моды с тегом «{0}»",
+    "source": "Find mods tagged “{0}”",
     "locations": [
       "catalog.js:324"
     ]
   },
   {
-    "source": "Коллекции с этим модом",
+    "source": "Collections containing this mod",
     "locations": [
       "catalog.js:400"
     ]
   },
   {
-    "source": "Введи номер страницы от 1 до {0}.",
+    "source": "Enter a page number from 1 to {0}.",
     "locations": [
       "catalog.js:624"
     ]
   },
   {
-    "source": "Другая коллекция уже скачивается.",
+    "source": "Another collection is downloading.",
     "locations": [
       "collection-downloads.js:7"
     ]
   },
   {
-    "source": "Войди в Nexus через «Импорт истории».",
+    "source": "Sign in to Nexus via Import History.",
     "locations": [
       "collection-downloads.js:9"
     ]
   },
   {
-    "source": "Внешний ресурс: открой вручную.",
+    "source": "External resource: open manually.",
     "locations": [
       "collection-downloads.js:10"
     ]
   },
   {
-    "source": "Файл из коллекции недоступен.",
+    "source": "Collection file unavailable.",
     "locations": [
       "collection-downloads.js:11"
     ]
   },
   {
-    "source": "Не найдено обновление этого варианта.",
+    "source": "No update found for this variant.",
     "locations": [
       "collection-downloads.js:12"
     ]
   },
   {
-    "source": "Не удалось скачать файл.",
+    "source": "Could not download the file.",
     "locations": [
       "collection-downloads.js:13"
     ]
   },
   {
-    "source": "Лимит Nexus Mods исчерпан. Дождись обновления квоты.",
+    "source": "Nexus Mods rate limit reached. Wait for the quota to reset.",
     "locations": [
       "collection-downloads.js:14"
     ]
   },
   {
-    "source": "Недостаточно места на диске.",
+    "source": "Not enough disk space.",
     "locations": [
       "collection-downloads.js:15"
     ]
   },
   {
-    "source": "Скачивание коллекции",
+    "source": "Downloading collection",
     "locations": [
       "collection-downloads.js:17",
       "collection-downloads.js:27"
     ]
   },
   {
-    "source": "Приостановлено",
+    "source": "Paused",
     "locations": [
       "collection-downloads.js:17"
     ]
   },
   {
-    "source": "Скачано не всё",
+    "source": "Some files not downloaded",
     "locations": [
       "collection-downloads.js:17"
     ]
   },
   {
-    "source": "Остановить",
+    "source": "Stop",
     "locations": [
       "collection-downloads.js:33"
     ]
   },
   {
-    "source": "Пропуски и ошибки",
+    "source": "Skipped files and errors",
     "locations": [
       "collection-downloads.js:36"
     ]
   },
   {
-    "source": "Включить необязательные моды",
+    "source": "Include optional mods",
     "locations": [
       "collection-downloads.js:56"
     ]
   },
   {
-    "source": "Скачать коллекцию",
+    "source": "Download collection",
     "locations": [
       "collection-downloads.js:57",
       "collection-downloads.js:67"
     ]
   },
   {
-    "source": "Продолжить скачивание",
+    "source": "Resume download",
     "locations": [
       "collection-downloads.js:67"
     ]

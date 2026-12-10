@@ -93,14 +93,14 @@ const NexusDescription=(()=>{
    const previewImage=!!openImage&&imageTarget(url,collection);
    if(video&&openVideo)a.classList.add('nd-description-video');
    if(previewImage)a.classList.add('nd-description-image-link');
-   else if(imageAlt&&!video){a.classList.add('nd-description-banner');a.title=t("Открыть ссылку: ")+url.hostname;}
+   else if(imageAlt&&!video){a.classList.add('nd-description-banner');a.title=t("Open link: ")+url.hostname;}
    a.addEventListener('click',e=>{
     e.preventDefault();
-    if(video&&openVideo)openVideo(video,a,title||a.textContent.trim()||t("Видео"));
-    else if(previewImage)openImage(url.href,a,imageAlt||title||a.textContent.trim()||t("Изображение"));
+    if(video&&openVideo)openVideo(video,a,title||a.textContent.trim()||t("Videos"));
+    else if(previewImage)openImage(url.href,a,imageAlt||title||a.textContent.trim()||t("Image"));
     else openExternal(url.href);
    });
-   if(build){build(a);if(!a.textContent.trim()&&!a.querySelector('img'))a.textContent=imageAlt&&imageAlt!=='Изображение мода'?imageAlt:url.hostname+' ↗';}
+   if(build){build(a);if(!a.textContent.trim()&&!a.querySelector('img'))a.textContent=imageAlt&&imageAlt!=='Mod image'?imageAlt:url.hostname+' ↗';}
    else a.textContent=title||url.hostname;
    parent.append(a);
   }
@@ -117,21 +117,21 @@ const NexusDescription=(()=>{
     parent.append(emoticon);return;
    }
    if(images>=60)return;
-   if(!allowedImage(url)){if(!parent.closest?.('a')){link(parent,url.href,alt||t("Открыть изображение ↗"));if(collection)parent.append(document.createTextNode(' '));}return;}
+   if(!allowedImage(url)){if(!parent.closest?.('a')){link(parent,url.href,alt||t("Open image ↗"));if(collection)parent.append(document.createTextNode(' '));}return;}
    images++;
    const image=document.createElement('img');image.loading='lazy';image.referrerPolicy='no-referrer';
-   image.alt=alt||t("Изображение мода");
+   image.alt=alt||t("Mod image");
    if(Number.isInteger(width)&&width>0)image.width=Math.min(width,1600);
    image.src=url.href;
    const existing=parent.closest?.('a');
    if(openImage&&!existing){
     const button=document.createElement('button');button.type='button';button.className='nd-description-image';
-    button.setAttribute('aria-label',t("Открыть: ")+image.alt);
+    button.setAttribute('aria-label',t("Open: ")+image.alt);
     button.addEventListener('click',()=>openImage(url.href,button,image.alt));
     button.append(image);parent.append(button);
    }else parent.append(image);
    image.addEventListener('error',()=>{
-    const fallback=document.createElement('span');fallback.className='nd-image-unavailable';fallback.textContent=t("Изображение не загрузилось");
+    const fallback=document.createElement('span');fallback.className='nd-image-unavailable';fallback.textContent=t("Image failed to load");
     image.insertAdjacentElement('afterend',fallback);image.hidden=true;
    },{once:true});
   }
@@ -152,7 +152,7 @@ const NexusDescription=(()=>{
    const name=node.localName,contents=out=>{for(const child of node.childNodes)copy(child,out,depth+1);};
    if(name==='iframe'||name==='video'){
     const raw=node.getAttribute('src')||node.querySelector?.('source')?.getAttribute('src');
-    if(openVideo&&videoTarget(webUrl(raw)))link(parent,raw,node.getAttribute('title')||t("▶ Смотреть видео"));
+    if(openVideo&&videoTarget(webUrl(raw)))link(parent,raw,node.getAttribute('title')||t("▶ Watch video"));
     return;
    }
    if(banned.has(name))return;
@@ -161,7 +161,7 @@ const NexusDescription=(()=>{
     const media=node.querySelector('img,nd-image');
     const onlyImage=!!media&&!node.textContent.replace(media.localName==='nd-image'?media.textContent:'','').trim();
     const raw=name==='a'?node.getAttribute('href'):param||node.textContent;
-    const mediaAlt=media?.getAttribute('alt')||t("Изображение мода");
+    const mediaAlt=media?.getAttribute('alt')||t("Mod image");
     link(parent,raw,'',contents,onlyImage?mediaAlt:'');return;
    }
    if(name==='img'||name==='nd-image'){
@@ -171,8 +171,8 @@ const NexusDescription=(()=>{
    }
    if(name==='nd-youtube'){
     const id=(param||node.textContent).trim();
-    if(/^[A-Za-z0-9_-]{11}$/.test(id))link(parent,'https://www.youtube.com/watch?v='+id,t("▶ Смотреть видео"));
-    else if(videoTarget(webUrl(id)))link(parent,id,t("▶ Смотреть видео"));
+    if(/^[A-Za-z0-9_-]{11}$/.test(id))link(parent,'https://www.youtube.com/watch?v='+id,t("▶ Watch video"));
+    else if(videoTarget(webUrl(id)))link(parent,id,t("▶ Watch video"));
     return;
    }
    const converted={'nd-center':'div','nd-left':'div','nd-right':'div','nd-size':'span','nd-color':'span','nd-spoiler':'details'}[name];
@@ -189,7 +189,7 @@ const NexusDescription=(()=>{
     const v=node.getAttribute(prop);if(v&&/^[1-9]\d?$/.test(v)&&Number(v)<=20)out.setAttribute(prop,v);
    }
    if(name==='nd-spoiler'){
-    const summary=document.createElement('summary');summary.textContent=param||t("Спойлер");out.append(summary);
+    const summary=document.createElement('summary');summary.textContent=param||t("Spoiler");out.append(summary);
    }
    contents(out);parent.append(out);
   }

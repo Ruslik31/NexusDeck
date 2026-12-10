@@ -15,6 +15,6 @@ for(const f of ['ui/history.js','browser-helper/history.js','ui/auto-history.js'
  test(f+' imports beyond 1000',async()=>assert.equal((await vm.runInNewContext(code,ctx(rows(1500)))).entries.length,1500));
  test(f+' rejects unsupported history size clearly instead of losing records',async()=>{
   const result=await vm.runInNewContext(code,ctx(rows(10001)));
-  assert.equal(result.entries.length,0); assert.match(result.message,/слишком большой/);
+  assert.equal(result.entries.length,0); assert.match(result.message,/too large/);
  });
 }

@@ -71,7 +71,7 @@ sealed partial class Deck
   if(!Regex.IsMatch(id,@"^deck-link-\d{1,10}$"))return;
   if(!TryDeckModLink(S(message,"url"),out var domain,out var modId,out var tab))
   {
-   Send(new{type="deckLinkResolved",id,error=L("Этот адрес можно открыть только в браузере.")});return;
+   Send(new{type="deckLinkResolved",id,error=L("This address can only open in a browser.")});return;
   }
   try
   {
@@ -81,7 +81,7 @@ sealed partial class Deck
   }
   catch
   {
-   Send(new{type="deckLinkResolved",id,error=L("Не удалось загрузить этот мод в Nexus Deck. Можно открыть его в браузере.")});
+   Send(new{type="deckLinkResolved",id,error=L("Couldn't load this mod in Nexus Deck. You can open it in a browser.")});
   }
  }
  async Task VerifyDeckLinks()
@@ -104,7 +104,7 @@ sealed partial class Deck
     (domain,mid,nativeTab)==("skyrimspecialedition",189092,"activity")&&
     TryDeckModLink(publicBase+"#requirements",out _,out _,out nativeTab)&&nativeTab=="req";
   await core.ExecuteScriptAsync("offerDeckLink('https://example.com/public')");
-  checks["outsideBrowserOnly"]=await Is("document.querySelector('.deck-link-actions').children.length===2&&document.querySelector('.deck-link-state').textContent.includes('браузере')");
+  checks["outsideBrowserOnly"]=await Is("document.querySelector('.deck-link-actions').children.length===2&&document.querySelector('.deck-link-state').textContent===t('This link can only open in a browser.')");
   await core.ExecuteScriptAsync("dismissDeckLink(false);offerDeckLink('javascript:alert(1)')");
   checks["unsafeNoChoice"]=await Is("!document.querySelector('.deck-link-panel')");
   await core.ExecuteScriptAsync("offerDeckLink("+JsonSerializer.Serialize(publicBase+"?tab=files")+")");

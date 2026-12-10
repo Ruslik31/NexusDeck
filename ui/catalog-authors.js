@@ -5,7 +5,7 @@ function clickableAuthor(raw,known=null){
  const name=authorName(raw);
  if(!name)return null;
  const button=btn(name,'deck-author-link',()=>openDeckAuthor(name,known));
- button.title=t("Моды автора: ")+name;
+ button.title=t("Mods by: ")+name;
  return button;
 }
 function appendAuthorBy(root,raw,known,suffix='',prefix=''){
@@ -25,7 +25,7 @@ function authorQueryFields(){
 }
 function authorSearchControls(){
  const inProfile=!!authorContext, byAuthor=$('catSearchMode').value==='author';
- $('catQuery').placeholder=inProfile?t("Найти среди модов автора"):byAuthor?t("Например, sasnikol"):t("Название, ссылка Nexus или ID мода");
+ $('catQuery').placeholder=inProfile?t("Search this author's mods"):byAuthor?t("For example, sasnikol"):t("Name, Nexus link, or mod ID");
  $('catOpenAuthor').hidden=inProfile||!byAuthor||!authorName($('catQuery').value);
  const panel=$('catAuthorPanel');panel.hidden=!inProfile;
  $('catCatalogIntro').hidden=inProfile;
@@ -41,7 +41,7 @@ function authorSearchControls(){
  $('catAuthorMode').value=scope;
  $('catAuthorMode').querySelector('[value=published]').disabled=!profile?.memberId;
  $('catAuthorSite').hidden=!profile?.memberId;
- $('catAuthorInfo').textContent=loading?t("Ищу профиль Nexus Mods…"):profile?t("Публикации аккаунта: ")+catNum.format(profile.modCount):error?t("Профиль Nexus сейчас недоступен. Показываю моды по указанному авторству."):t("Аккаунт с таким именем не найден. Показываю моды по указанному авторству.");
+ $('catAuthorInfo').textContent=loading?t("Looking up the Nexus Mods profile…"):profile?t("Published by: ")+catNum.format(profile.modCount):error?t("The Nexus profile is unavailable. Showing mods with this author credit."):t("No matching user account. Showing mods with this author credit.");
 }
 function openDeckAuthor(raw,known=null){
  const name=authorName(raw);if(!name)return;
@@ -114,8 +114,8 @@ function renderModAuthors(root,c,profile=null){
  const author=clickableAuthor(m.author,uploader);if(author)root.append(author);
  if(uploader?.name&&uploader.name.toLocaleLowerCase()!==authorName(m.author).toLocaleLowerCase()){
   if(root.childNodes.length)root.append(document.createTextNode(' · '));
-  root.append(document.createTextNode(t("Опубликовал: ")),clickableAuthor(uploader.name,uploader));
+  root.append(document.createTextNode(t("Uploaded by: ")),clickableAuthor(uploader.name,uploader));
  }
- const suffix=[m.version?'v'+m.version:'',c.downloads==null?'':'↓ '+catNum.format(c.downloads),m.updated?t("Обновлён ")+formatDate(m.updated):''].filter(Boolean).join(' · ');
+ const suffix=[m.version?'v'+m.version:'',c.downloads==null?'':'↓ '+catNum.format(c.downloads),m.updated?t("Updated ")+formatDate(m.updated):''].filter(Boolean).join(' · ');
  if(suffix)root.append(document.createTextNode((root.childNodes.length?' · ':'')+suffix));
 }

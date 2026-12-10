@@ -8,7 +8,7 @@ sealed partial class Deck
  const string InterfaceLocaleFile="interface-locale.json";
  static readonly string[] InterfaceLocales=["ru","en","uk","de","fr","es","it","pt-BR","pl","tr","cs","nl","ja","ko","zh-CN","zh-TW","ar","vi"];
  static readonly Dictionary<string,Dictionary<string,string>> InterfaceCatalogs=new(StringComparer.Ordinal);
- static string InterfaceLanguage="ru";
+ static string InterfaceLanguage="en";
  internal static CultureInfo InterfaceCulture=>CultureInfo.GetCultureInfo(InterfaceLanguage);
  string windowsInterfaceLanguage="",manualInterfaceLanguage="",localeScript="";
  bool localeChanging;
@@ -25,12 +25,23 @@ sealed partial class Deck
   try{reviewed=JsonSerializer.Deserialize<string[]>(File.ReadAllText(Path.Combine(root,"available.json")))??[];}
   catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException){}
   InterfaceCatalogs.Clear();
-  InterfaceCatalogs["ru"]=new(StringComparer.Ordinal);
-  foreach(var language in InterfaceLocales.Where(l=>l!="ru"&&reviewed.Contains(l,StringComparer.Ordinal)))
+  InterfaceCatalogs["en"]=new(StringComparer.Ordinal);
+  foreach(var language in InterfaceLocales.Where(l=>reviewed.Contains(l,StringComparer.Ordinal)))
   {
    try
    {
-    var entries=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(Path.Combine(root,language+".json")));
+    var path=Path.Combine(root,language+".json");
+    // Portable releases keep the new Russian catalog outside the legacy updater’s fixed locales list.
+    string text;
+    if(language=="ru"&&!File.Exists(path))
+    {
+     const string prefix="const nexusDeckRussianCatalog = ";
+     text=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui","i18n","ru.js")).TrimEnd();
+     if(!text.StartsWith(prefix,StringComparison.Ordinal)||!text.EndsWith(';'))continue;
+     text=text[prefix.Length..^1]; // Treat the resource as JSON, never execute it.
+    }
+    else text=File.ReadAllText(path);
+    var entries=JsonSerializer.Deserialize<Dictionary<string,string>>(text);
     if(entries is {Count:>0}&&entries.All(kv=>kv.Key.Length>0&&!string.IsNullOrWhiteSpace(kv.Value)))InterfaceCatalogs[language]=entries;
    }
    catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException){}
@@ -43,7 +54,7 @@ sealed partial class Deck
  void ResolveInterfaceLanguage()
  {
   var automatic=NormalizeInterfaceLocale(windowsInterfaceLanguage);
-  var fallback=InterfaceCatalogs.ContainsKey("en")?"en":"ru";
+  const string fallback="en";
   InterfaceLanguage=manualInterfaceLanguage.Length>0?manualInterfaceLanguage:
    InterfaceCatalogs.ContainsKey(automatic)?automatic:fallback;
  }
@@ -62,11 +73,8 @@ sealed partial class Deck
  internal static string L(string source,params object?[] parameters)
  {
   string? translated=null;
-  if(InterfaceLanguage!="ru")
-  {
-   if(InterfaceCatalogs.TryGetValue(InterfaceLanguage,out var current))current.TryGetValue(source,out translated);
-   if(translated is null&&InterfaceCatalogs.TryGetValue("en",out var english))english.TryGetValue(source,out translated);
-  }
+  if(InterfaceCatalogs.TryGetValue(InterfaceLanguage,out var current))current.TryGetValue(source,out translated);
+  if(translated is null&&InterfaceCatalogs.TryGetValue("en",out var english))english.TryGetValue(source,out translated);
   string text=translated??source;
   if(parameters.Length==0)return text;
   return Regex.Replace(text,@"\{([0-9]+)\}",m=>int.TryParse(m.Groups[1].Value,out int i)&&i<parameters.Length?
@@ -77,7 +85,7 @@ sealed partial class Deck
  {
   var catalogs=new Dictionary<string,Dictionary<string,string>>(StringComparer.Ordinal);
   foreach(var candidate in new[]{InterfaceLanguage,"en"}.Distinct())
-   if(candidate!="ru"&&InterfaceCatalogs.TryGetValue(candidate,out var messages))catalogs[candidate]=messages;
+   if(InterfaceCatalogs.TryGetValue(candidate,out var messages))catalogs[candidate]=messages;
   var payload=JsonSerializer.Serialize(new{windowsLanguage=windowsInterfaceLanguage,manualLanguage=manualInterfaceLanguage,
    language=InterfaceLanguage,available=InterfaceLocales.Where(InterfaceCatalogs.ContainsKey),catalogs,
    testing=args.Contains("--qa-localization")});

@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id);
 let state={entries:[],stars:{},demo:true,user:'',connected:false,busy:false},view='library',game='',shown=48,layout='grid',timer;
 try{layout=DeckDiskStorage.preferences.getItem('deckLayout')==='list'?'list':'grid'}catch{}
 const games={skyrimspecialedition:'Skyrim Special Edition',cyberpunk2077:'Cyberpunk 2077',baldursgate3:"Baldur’s Gate 3",stardewvalley:'Stardew Valley',fallout4:'Fallout 4',enshrouded:'Enshrouded'};
-const titles={collections:t("Коллекции"),tracked:t("Отслеживаемые"),catalog:t("Каталог"),library:t("Библиотека"),updates:t("Обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
-const heading={collections:t("Коллекции"),tracked:t("Отслеживаемые моды"),catalog:t("Каталог Nexus Mods"),library:t("Загрузки"),updates:t("Доступны обновления"),stars:t("Избранное"),history:t("История просмотров"),unknown:t("Без статуса")};
+const titles={collections:t("Collections"),tracked:t("Tracked"),catalog:t("Catalog"),library:t("Library"),updates:t("Updates"),stars:t("Favorites"),history:t("Browsing history"),unknown:t("No status")};
+const heading={collections:t("Collections"),tracked:t("Tracked mods"),catalog:t("Nexus Mods catalog"),library:t("Downloads"),updates:t("Updates available"),stars:t("Favorites"),history:t("Browsing history"),unknown:t("No status")};
 const label=g=>Object.hasOwn(games,g)?games[g]:String(g||'').replace(/[-_]+/g,' ').replace(/(^|\s)\p{L}/gu,x=>x.toLocaleUpperCase());
 const send=(action,value='',tab='')=>window.chrome?.webview?.postMessage({action,value,tab});
 function el(tag,css,txt){const node=document.createElement(tag);if(css)node.className=css;if(txt!==undefined)node.textContent=txt;return node;}
@@ -29,7 +29,7 @@ function formatDate(raw,fallback='—'){
  }else return fallback;
  return Number.isFinite(+date)?(precise?deckDateAndTime:deckDateOnly).format(date):fallback;
 }
-function status(m){return m.changed===true?[t("Есть обновление"),'yes']:m.changed===false?[t("Актуально"),'no']:[t("Не проверено"),''];}
+function status(m){return m.changed===true?[t("Update available"),'yes']:m.changed===false?[t("Up to date"),'no']:[t("Not checked"),''];}
 function selectView(v,reset=false){if(reset&&typeof leaveDeckAuthor==='function'&&authorContext){leaveDeckAuthor(v);return;}view=v;if(reset)game='';shown=48;if(v==='history')viewingShown=48;if(v==='tracked')requestTrackedLibrary();paint();if(view==='history')$('viewHistory').scrollIntoView({block:'nearest'});else if(view==='collections')$('deckCollections').scrollIntoView({block:'start'});else if(view==='catalog')$('catalog').scrollIntoView({block:'nearest'});else $('cards').closest('section').scrollIntoView({block:'nearest'});}
 function notice(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6200);}
 function names(xs){return [...new Set(xs.map(m=>m.game))].sort((a,b)=>label(a).localeCompare(label(b),DeckLocale.language));}
@@ -52,10 +52,10 @@ function requestTrackedLibrary(force=false){
 function renderTrackedNotice(){
  const n=$('trackedNotice');n.hidden=view!=='tracked';if(n.hidden)return;
  n.replaceChildren();
- const descriptions={idle:t("Загрузить отслеживаемые моды с Nexus."),loading:t("Загружаю отслеживаемые моды…"),connect:t("Подключи аккаунт Nexus, чтобы увидеть отслеживаемые моды."),error:t("Не удалось получить отслеживаемые моды."),ready:trackedLibrary.length?t("Модов на отслеживании: ")+trackedLibrary.length:t("На Nexus пока нет отслеживаемых модов.")};
+ const descriptions={idle:t("Load tracked mods from Nexus."),loading:t("Loading tracked mods…"),connect:t("Connect your Nexus account to see tracked mods."),error:t("Couldn't load tracked mods."),ready:trackedLibrary.length?t("Tracked mods: ")+trackedLibrary.length:t("You aren't tracking any mods on Nexus yet.")};
  n.append(el('span','',descriptions[trackedLibraryState]));
- if(trackedLibraryState==='connect')n.append(btn(t("Подключить Nexus"),'secondary',settings));
- else if(trackedLibraryState!=='loading')n.append(btn(t("↻ Обновить список"),'secondary',()=>requestTrackedLibrary(true)));
+ if(trackedLibraryState==='connect')n.append(btn(t("Connect Nexus"),'secondary',settings));
+ else if(trackedLibraryState!=='loading')n.append(btn(t("↻ Refresh list"),'secondary',()=>requestTrackedLibrary(true)));
 }
 function receiveTrackedLibrary(d){
  if(d.id!==String(trackedLibraryId))return;
@@ -71,17 +71,17 @@ function neatRow(m,c=null){
  const info=el('div','dense-info'),detailsLine=el('div','dense-details'),stats=el('div','dense-details'),actions=el('div','dense-actions');
  const meta=[m.author,[c?.gameName||label(m.game),c?.category].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
  info.append(name,typeof appendAuthorBy==='function'?appendAuthorBy(el('small','dense-by'),m.author,c?.uploader,[c?.gameName||label(m.game),c?.category].filter(Boolean).join(' / ')):el('small','dense-by',meta),el('small','dense-summary',m.summary||''));
- detailsLine.append(el('span','',m.version?'v'+m.version:t("Версия не указана")),el('small','',m.updated?t("Обновлён ")+formatDate(m.updated):t("Дата обновления неизвестна")));
+ detailsLine.append(el('span','',m.version?'v'+m.version:t("No version available")),el('small','',m.updated?t("Updated ")+formatDate(m.updated):t("Unknown update date")));
  if(c)detailsLine.append(el('small','','↓ '+catNum.format(c.downloads)+' · ★ '+catNum.format(m.endorsements)));
  else if(m.endorsements>0)detailsLine.append(el('small','','★ '+m.endorsements.toLocaleString(DeckLocale.language)));
  if(c||view==='tracked')stats.append(catalogBadge(c||{mod:m}));
  else{
   const [txt,cls]=status(m);stats.append(el('span','tag '+cls,txt));
-  if(m.downloaded)stats.append(el('small','',t("Скачан ")+formatDate(m.downloaded)));
+  if(m.downloaded)stats.append(el('small','',t("Downloaded ")+formatDate(m.downloaded)));
  }
- if(m.modId){const get=btn(t("↓ Файлы"),'secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label',t("Файлы: ")+m.name);actions.append(get);if(c)actions.prepend(makeCatalogDownloadPair(c,true));}
+ if(m.modId){const get=btn(t("↓ Files"),'secondary',()=>c?showCatalogDetails(c,'files'):showModFromLibrary(m,'files'));get.setAttribute('aria-label',t("Files: ")+m.name);actions.append(get);if(c)actions.prepend(makeCatalogDownloadPair(c,true));}
  const fav=btn(state.stars[m.uid]?'★':'☆','dense-star secondary',()=>send('star',m.uid));
- fav.setAttribute('aria-label',t("Избранное: ")+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
+ fav.setAttribute('aria-label',t("Favorite: ")+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
  actions.append(fav);row.append(artwork(m),info,detailsLine,stats,actions);return row;
 }
 function rememberListPosition(list){
@@ -101,14 +101,14 @@ function rememberListPosition(list){
 }
 function syncSettings(){
  const box=el('div','sync-settings');
- const date=value=>value?new Date(value).toLocaleString(DeckLocale.language,{dateStyle:'short',timeStyle:'short'}):t("ещё не запускалась");
+ const date=value=>value?new Date(value).toLocaleString(DeckLocale.language,{dateStyle:'short',timeStyle:'short'}):t("hasn't run yet");
  const add=(name,caption,checked,sub)=>{
   const label=el('label','sync-toggle'),check=el('input');check.type='checkbox';check.checked=checked;
   check.onchange=()=>send('syncPrefs',name,String(check.checked));label.append(check,el('span','',caption));
   box.append(label);const hint=el('small','sync-hint',sub);hint.dataset.syncDetail=name;box.append(hint);
  };
- add('history',t("Автоимпорт истории"),state.syncHistoryAuto!==false,state.historySyncState==='unavailable'?t("Проверь вход через «Импорт истории»."):state.lastImported?t("Последняя синхронизация: ")+date(state.lastImported):t("После входа на сайте Nexus внутри Deck."));
- add('mods',t("Автопроверка обновлений"),state.syncModsAuto!==false,t("Последняя проверка: ")+date(state.lastChecked));
+ add('history',t("Import history automatically"),state.syncHistoryAuto!==false,state.historySyncState==='unavailable'?t("Sign in again via “Import history”."):state.lastImported?t("Last sync: ")+date(state.lastImported):t("Requires signing in to Nexus inside Deck."));
+ add('mods',t("Check for updates automatically"),state.syncModsAuto!==false,t("Last check: ")+date(state.lastChecked));
  return box;
 }
 function paint(keepPosition=false){
@@ -120,16 +120,16 @@ function paint(keepPosition=false){
  $('viewHistory').hidden=view!=='history';$('cards').closest('section').hidden=['catalog','history','collections'].includes(view);$('exports').hidden=['catalog','history','collections'].includes(view);
  for(const n of document.querySelectorAll('.hero,.metrics'))n.hidden=['catalog','tracked','history','collections'].includes(view);
  $('railTracked').textContent=trackedLibraryState==='ready'?String(trackedLibrary.length):'';
- $('mode').textContent=state.demo?t("ДЕМО · ПРИМЕРЫ"):state.connected?'NEXUS MODS · '+state.user:t("ЛОКАЛЬНАЯ БИБЛИОТЕКА");
- $('account').textContent=state.connected?state.user+'  ▾':t("Подключить Nexus");
+ $('mode').textContent=state.demo?t("DEMO · EXAMPLES"):state.connected?'NEXUS MODS · '+state.user:t("LOCAL LIBRARY");
+ $('account').textContent=state.connected?state.user+'  ▾':t("Connect Nexus");
  $('crumb').textContent=titles[view];$('heading').textContent=heading[view];
  $('railCount').textContent=rows.length||'';$('railUpdates').textContent=updates||'';
- $('refresh').disabled=state.busy;$('refresh').textContent=state.busy?(state.refreshTotal?t("Проверено ")+state.refreshDone+' / '+state.refreshTotal:t("Проверяю…")):t("↻   Проверить обновления");
+ $('refresh').disabled=state.busy;$('refresh').textContent=state.busy?(state.refreshTotal?t("Checked ")+state.refreshDone+' / '+state.refreshTotal:t("Checking…")):t("↻ Check for mod updates");
  $('import').disabled=state.busy;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view));
  drawSidebarGames(xgames);
  const metrics=$('metrics');metrics.replaceChildren();
- for(const [icon,num,txt,cls,dest] of [['▦',rows.length,t("Модов в библиотеке"),'','library'],['↻',updates,t("С обновлениями"),'warm','updates'],['✓',rows.filter(m=>m.changed===false).length,t("Без обновлений"),'green','current'],['?',rows.filter(m=>m.changed==null).length,t("Без статуса"),'','unknown']]){
+ for(const [icon,num,txt,cls,dest] of [['▦',rows.length,t("Mods in library"),'','library'],['↻',updates,t("With updates"),'warm','updates'],['✓',rows.filter(m=>m.changed===false).length,t("No updates"),'green','current'],['?',rows.filter(m=>m.changed==null).length,t("No status"),'','unknown']]){
   const b=btn('','metric '+cls,()=>selectView(dest,true));const body=el('div');body.append(el('strong','',num),el('small','',txt));b.append(el('span','',icon),body);metrics.append(b);
  }
  if(!keepPosition&&view!=='catalog'&&game&&!xgames.includes(game)&&!(view==='tracked'&&trackedLibraryState==='loading'))game='';
@@ -139,14 +139,14 @@ function paint(keepPosition=false){
  else if(view!=='catalog'&&view!=='collections')draw();
  restore();
 }
-titles.current=t("Актуальные");heading.current=t("Без обновлений");
+titles.current=t("Up-to-date mods");heading.current=t("No updates");
 function draw(){
  document.body.classList.toggle('library-list',view!=='catalog'&&layout==='list');
  const search=$('search').value.toLocaleLowerCase().trim(),order=$('order').value;
  let rows=libraryBaseRows().filter(m=>(!game||m.game===game)&&(!search||[m.name,m.author,label(m.game)].join(' ').toLocaleLowerCase().includes(search)));
  rows.sort((a,b)=>order==='name'?a.name.localeCompare(b.name,DeckLocale.language):order==='likes'?b.endorsements-a.endorsements:order==='updated'?(b.updated||'').localeCompare(a.updated||''):(b.downloaded||'').localeCompare(a.downloaded||''));
  const out=$('cards');out.classList.toggle('list',layout==='list');$('gridBtn').classList.toggle('active',layout==='grid');$('listBtn').classList.toggle('active',layout==='list');
- out.replaceChildren(...rows.slice(0,shown).map(x=>layout==='list'?neatRow(x):card(x)));if(!rows.length&&!(view==='tracked'&&(!search&&!game||trackedLibraryState!=='ready')))out.append(el('div','empty',search||game?t("По этим фильтрам ничего не нашлось."):state.entries.length?t("В этом разделе пока пусто."):t("Импортируй историю, чтобы заполнить библиотеку.")));
+ out.replaceChildren(...rows.slice(0,shown).map(x=>layout==='list'?neatRow(x):card(x)));if(!rows.length&&!(view==='tracked'&&(!search&&!game||trackedLibraryState!=='ready')))out.append(el('div','empty',search||game?t("Nothing matches these filters."):state.entries.length?t("There's nothing here yet."):t("Import your history to fill your library.")));
  $('more').hidden=rows.length<=shown;
 }
 function artwork(m){
@@ -159,29 +159,29 @@ function artwork(m){
 }
 function card(m){
  const box=el('article','card'),fav=btn(state.stars[m.uid]?'★':'☆','favor'+(state.stars[m.uid]?' on':''),()=>send('star',m.uid));
- fav.setAttribute('aria-label',t("Избранное: ")+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
- if(m.modId){const get=btn('↓','grab',()=>showFiles(m));get.setAttribute('aria-label',t("Скачать ")+m.name);get.title=t("Выбрать файл для скачивания");box.append(get);}
+ fav.setAttribute('aria-label',t("Favorite: ")+m.name);fav.setAttribute('aria-pressed',String(!!state.stars[m.uid]));
+ if(m.modId){const get=btn('↓','grab',()=>showFiles(m));get.setAttribute('aria-label',t("Download ")+m.name);get.title=t("Choose a file to download");box.append(get);}
  box.dataset.uid=m.uid;const body=el('div','body');const name=btn(m.name,'name',()=>details(m));name.title=m.name;
- body.append(name,typeof appendAuthorBy==='function'?appendAuthorBy(el('div','by'),m.author,null,'',t("Автор: ")):el('div','by',m.author?t("Автор: ")+m.author:'Nexus Mods'));
+ body.append(name,typeof appendAuthorBy==='function'?appendAuthorBy(el('div','by'),m.author,null,'',t("Author: ")):el('div','by',m.author?t("Author: ")+m.author:'Nexus Mods'));
  const [txt,css]=status(m), meta=el('div','meta');meta.append(el('span','tag '+css,txt),el('span','',m.downloaded?formatDate(m.downloaded):m.version?'v'+m.version:''));body.append(view==='tracked'?catalogBadge({mod:m}):meta);
- if(m.updated)body.append(el('small','cat-updated',t("Обновлён ")+formatDate(m.updated)));
+ if(m.updated)body.append(el('small','cat-updated',t("Updated ")+formatDate(m.updated)));
  box.append(artwork(m),fav,body);return box;
 }
 function modal(nodes){if(typeof clearInlineNexus==='function')clearInlineNexus();$('modal').replaceChildren(...nodes);if(!$('dialog').open)$('dialog').showModal();}
 function details(m){ if(m.modId&&typeof showModFromLibrary==="function"){showModFromLibrary(m);return;} fileView=null;
  const [txt,css]=status(m), row=el('div','row');row.append(el('span','tag '+css,txt));
- if(m.modId){row.append(btn(t("Страница Nexus ↗"),'primary',()=>send('open',m.uid)),btn(t("Скачать"),'primary',()=>showFiles(m)),btn(t("Изменения ↗"),'secondary',()=>send('open',m.uid,'logs')));}
- modal([el('div','caption',label(m.game)),el('h2','',m.name),el('p','',m.summary||t("Описание не загружено.")),el('p','',t("Скачан: ")+formatDate(m.downloaded)+t(" · Последнее обновление: ")+formatDate(m.updated)),el('p','',m.version?t("Версия на Nexus: ")+m.version+t(" · Рекомендации: ")+m.endorsements:t("Версия на Nexus: неизвестна")),row]);
+ if(m.modId){row.append(btn(t("Nexus page ↗"),'primary',()=>send('open',m.uid)),btn(t("Download"),'primary',()=>showFiles(m)),btn(t("Changes ↗"),'secondary',()=>send('open',m.uid,'logs')));}
+ modal([el('div','caption',label(m.game)),el('h2','',m.name),el('p','',m.summary||t("Description not loaded.")),el('p','',t("Downloaded: ")+formatDate(m.downloaded)+t(" · Last updated: ")+formatDate(m.updated)),el('p','',m.version?t("Nexus version: ")+m.version+t(" · Endorsements: ")+m.endorsements:t("Nexus version: unknown")),row]);
 }
 function settings(){ fileView=null;
  const appUpdateRow=el('div','row');
- appUpdateRow.append(el('span','tag','Nexus Deck '+(state.programVersion||'')),btn(t("Проверить обновление программы"),'secondary',()=>send('appUpdateCheck')));
- const key=el('input');key.type='password';key.autocomplete='off';key.spellcheck=false;key.placeholder=t("Личный API-ключ Nexus Mods");key.setAttribute('aria-label',key.placeholder);
- const keyHelp=el('p','',t("Открой страницу доступа к API по кнопке ниже. В своём аккаунте Nexus Mods создай или скопируй Personal API Key, вставь его сюда и нажми «Подключить ключ»."));keyHelp.id='nexus-api-key-help';key.setAttribute('aria-describedby',keyHelp.id);
+ appUpdateRow.append(el('span','tag','Nexus Deck '+(state.programVersion||'')),btn(t("Check for app updates"),'secondary',()=>send('appUpdateCheck')));
+ const key=el('input');key.type='password';key.autocomplete='off';key.spellcheck=false;key.placeholder=t("Personal Nexus Mods API key");key.setAttribute('aria-label',key.placeholder);
+ const keyHelp=el('p','',t("Use the button below to open API Access. Create or copy your Personal API Key in your Nexus Mods account, paste it here, and select “Connect API key”."));keyHelp.id='nexus-api-key-help';key.setAttribute('aria-describedby',keyHelp.id);
  const a=el('div','row'),b=el('div','row');
- a.append(btn(t("Открыть доступ API ↗"),'secondary',()=>send('keypage')),btn(t("Подключить ключ"),'primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
- b.append(btn(t("Показать демо"),'secondary',()=>{$('dialog').close();send('demo');}),btn(t("Моя библиотека"),'secondary',()=>{$('dialog').close();send('showlibrary');}),btn(t("Отключить и очистить"),'secondary',()=>{$('dialog').close();send('disconnect');}));
- modal([el('div','caption',t("НАСТРОЙКИ")),el('h2','',state.connected?t("Аккаунт: ")+state.user:t("Подключение Nexus Mods")),keyHelp,key,a,el('p','',t("Ключ нужен для проверки обновлений, отслеживаемых модов и загрузок. Для импорта истории войди на сайте Nexus Mods в тот же аккаунт. Ключ хранится на этом ПК в зашифрованном виде.")),el('p','',t("Статус считается относительно последнего скачивания с Nexus, а не файлов, установленных в игре.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Синхронизация")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Перевод")),DeckTranslation.settings()]:[]),el('h3','',t("Внешний вид")),deckLayoutSettings(),el('p','',t("Масштаб: Ctrl + колёсико или Ctrl + «+» / «−»; сброс: Ctrl + 0."))]);
+ a.append(btn(t("Open API access ↗"),'secondary',()=>send('keypage')),btn(t("Connect API key"),'primary',()=>{const v=key.value;key.value='';$('dialog').close();send('savekey',v);}));
+ b.append(btn(t("Show demo"),'secondary',()=>{$('dialog').close();send('demo');}),btn(t("My library"),'secondary',()=>{$('dialog').close();send('showlibrary');}),btn(t("Disconnect and clear data"),'secondary',()=>{$('dialog').close();send('disconnect');}));
+ modal([el('div','caption',t("SETTINGS")),el('h2','',state.connected?t("Account: ")+state.user:t("Connect to Nexus Mods")),keyHelp,key,a,el('p','',t("The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.")),el('p','',t("Update status compares with your last Nexus download, not with the files installed in your game.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Sync")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Translation")),DeckTranslation.settings()]:[]),el('h3','',t("Appearance")),deckLayoutSettings(),el('p','',t("Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0."))]);
 }
 for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
 $('account').onclick=$('settings').onclick=settings;
@@ -190,14 +190,14 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data?.type!=='appUpdate')return;
  const control=$('appUpgrade'),version=String(e.data.version||'');
  control.hidden=!/^\d+\.\d+\.\d+$/.test(version);
- control.textContent=control.hidden?'':t("Обновить Nexus Deck до {0}",version);
+ control.textContent=control.hidden?'':t("Update Nexus Deck to {0}",version);
 });
 $('import').onclick=()=>send('history');$('refresh').onclick=()=>send('refresh');$('exports').onclick=()=>send('export');
 $('close').onclick=()=>$('dialog').close();
 $('search').oninput=()=>{shown=48;draw();};$('order').onchange=draw;
 $('more').onclick=()=>{shown+=48;draw();};$('gridBtn').onclick=()=>setLayout('grid');$('listBtn').onclick=()=>setLayout('list');
 function setLayout(v){layout=v;try{DeckDiskStorage.preferences.setItem('deckLayout',v);}catch{}draw();}
-window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint(true);const preferences=document.querySelector('.sync-settings');if(preferences){const hints=syncSettings().querySelectorAll('.sync-hint');preferences.querySelectorAll('.sync-hint').forEach((hint,i)=>hint.textContent=hints[i].textContent);}}if(e.data.type==='checkProgress')$('refresh').textContent=t("Проверено ")+e.data.refreshDone+' / '+e.data.refreshTotal;if(e.data.type==='notice')notice(e.data.message);if(e.data.type==='trackedMods')receiveTrackedLibrary(e.data);
+window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state'){state=e.data;paint(true);const preferences=document.querySelector('.sync-settings');if(preferences){const hints=syncSettings().querySelectorAll('.sync-hint');preferences.querySelectorAll('.sync-hint').forEach((hint,i)=>hint.textContent=hints[i].textContent);}}if(e.data.type==='checkProgress')$('refresh').textContent=t("Checked ")+e.data.refreshDone+' / '+e.data.refreshTotal;if(e.data.type==='notice')notice(e.data.message);if(e.data.type==='trackedMods')receiveTrackedLibrary(e.data);
  if(e.data.type==='catalogReset'||e.data.type==='catalogAuthChanged'){
   ++trackedLibraryId;trackedLibrary=[];trackedLibraryState='idle';trackedLibraryAt=0;
   if(view==='tracked')requestTrackedLibrary(true);
@@ -223,7 +223,7 @@ function requestFileBadges(uid,scope){
  window.chrome?.webview?.postMessage({action:'siteFileMarks',value:uid,tab:id,scope});
  return id;
 }
-const categories=[['MAIN',t("Основные файлы")],['UPDATE',t("Патчи и обновления")],['OPTIONAL',t("Дополнительные")],['MISCELLANEOUS',t("Прочие")],['OLD_VERSION',t("Старые версии")]];
+const categories=[['MAIN',t("Main files")],['UPDATE',t("Patches and updates")],['OPTIONAL',t("Optional files")],['MISCELLANEOUS',t("Miscellaneous")],['OLD_VERSION',t("Old versions")]];
 function startManagerDownload(uid,fileId){
  if(!fileId)return;
  send('managerDownload',uid,String(fileId));
@@ -231,19 +231,19 @@ function startManagerDownload(uid,fileId){
 }
 function showFiles(mod){
  fileView={uid:mod.uid,mod};
- modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',mod.name),el('p','',t("Загружаю список файлов с Nexus Mods…"))]);
+ modal([el('div','caption',t("DOWNLOAD")),el('h2','',mod.name),el('p','',t("Loading the Nexus Mods file list…"))]);
  send('files',mod.uid);
 }
-function displayBytes(n){if(!n||n<1)return '';if(n<1024)return n+t(" Б");if(n<1048576)return (n/1024).toLocaleString(DeckLocale.language,{maximumFractionDigits:1})+t(" КБ");if(n<1073741824)return (n/1048576).toLocaleString(DeckLocale.language,{maximumFractionDigits:1})+t(" МБ");return (n/1073741824).toLocaleString(DeckLocale.language,{maximumFractionDigits:2})+t(" ГБ");}
+function displayBytes(n){if(!n||n<1)return '';if(n<1024)return n+t(" B");if(n<1048576)return (n/1024).toLocaleString(DeckLocale.language,{maximumFractionDigits:1})+t(" KB");if(n<1073741824)return (n/1048576).toLocaleString(DeckLocale.language,{maximumFractionDigits:1})+t(" MB");return (n/1073741824).toLocaleString(DeckLocale.language,{maximumFractionDigits:2})+t(" GB");}
 function renderFilePicker(model){
  if(!$('dialog').open||fileView?.uid!==model.uid)return;
- const desc=el('p','',t("Выбери файл. Deck запустит обычную загрузку Nexus в фоне. Для Free используется вход через «Импорт истории»."));
- const rows=el('div','row'), site=btn(t("Файлы на сайте ↗"),'secondary',()=>send('open',model.uid,'files'));
+ const desc=el('p','',t("Choose a file. Deck will use the normal Nexus download in the background. Free accounts require sign-in via “Import history”."));
+ const rows=el('div','row'), site=btn(t("Files on the website ↗"),'secondary',()=>send('open',model.uid,'files'));
  if(!model.files.length){
-  rows.append(site);modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',model.title),el('p','',t("Nexus не показал доступных файлов для скачивания.")),rows]);return;
+  rows.append(site);modal([el('div','caption',t("DOWNLOAD")),el('h2','',model.title),el('p','',t("Nexus didn't list any downloadable files.")),rows]);return;
  }
- const list=el('select','file-select');list.setAttribute('aria-label',t("Версия файла"));
- let choose=document.createElement('label');choose.className='file-label';choose.append(el('span','',t("Файл и версия")),list);
+ const list=el('select','file-select');list.setAttribute('aria-label',t("File version"));
+ let choose=document.createElement('label');choose.className='file-label';choose.append(el('span','',t("File and version")),list);
  for(const [category,title] of categories){
   const files=model.files.filter(f=>f.category===category);if(!files.length)continue;
   const group=document.createElement('optgroup');group.label=title;group.dataset.fileCategory=category;
@@ -258,13 +258,13 @@ function renderFilePicker(model){
   selectedDescription.replaceChildren(...(description?[description]:[]));
   selectedDescription.hidden=!description;
  };
- const browser=el('select','file-browser');browser.setAttribute('aria-label',t("Браузер"));
- browser.append(new Option(t("Браузер по умолчанию"),'default'));
+ const browser=el('select','file-browser');browser.setAttribute('aria-label',t("Browser"));
+ browser.append(new Option(t("Default browser"),'default'));
  if(model.hasFirefox)browser.append(new Option('Firefox','firefox'));
  browser.value=model.preferFirefox&&model.hasFirefox?'firefox':'default';
  browser.onchange=()=>send('chooseBrowser',browser.value);
  const drawMeta=()=>{const f=model.files.find(f=>String(f.id)===list.value);meta.textContent=f?
-  [f.id===model.defaultId&&f.category==='MAIN'?t("Последний основной файл"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes),displayedFileDownload(f)?t("Скачан: ")+formatDate(displayedFileDownload(f)): ''].filter(Boolean).join(' · '):'';};
+  [f.id===model.defaultId&&f.category==='MAIN'?t("Latest main file"):categories.find(c=>c[0]===f.category)?.[1],formatDate(f.date,''),displayBytes(f.bytes),displayedFileDownload(f)?t("Downloaded: ")+formatDate(displayedFileDownload(f)): ''].filter(Boolean).join(' · '):'';};
  list.onchange=()=>{drawMeta();drawDescription();};drawMeta();drawDescription();
  fileView.noteReceipt=(id,date,site=false)=>{
   const f=model.files.find(file=>file.id===id),option=[...list.options].find(x=>Number(x.value)===id);
@@ -277,15 +277,15 @@ function renderFilePicker(model){
   for(const f of model.files.filter(f=>f.siteDownloaded))fileView.noteReceipt(f.id,'',true);
   fileView.websiteId='';
  };
- const download=btn(t("Скачать в фоне"),'primary',()=>{
+ const download=btn(t("Download in background"),'primary',()=>{
   if (!list.value)return;
   if(!window.qaFileMode){void DeckDependencies.prompt(model.uid,Number(list.value));return;}
   window.chrome.webview.postMessage({action:(window.qaFileMode&&!window.qaNative)?'download':'nativeDownload',value:model.uid,tab:list.value,browser:browser.value});if(!window.qaFileMode)openDownloads();
  });
  download.id='download-selected';
- const manager=btn(t("В менеджер модов"),'secondary',()=>startManagerDownload(model.uid,list.value));
- rows.append(download,manager,site,btn(t("Вставить NXM"),'secondary',()=>authLink({uid:model.uid,fileId:Number(list.value),message:t("Если Nexus уже выдал ссылку на выбранный файл, можно использовать её.")})));
- modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',model.title),desc,choose,meta,selectedDescription,rows]);
+ const manager=btn(t("Download with Manager"),'secondary',()=>startManagerDownload(model.uid,list.value));
+ rows.append(download,manager,site,btn(t("Paste NXM link"),'secondary',()=>authLink({uid:model.uid,fileId:Number(list.value),message:t("Use the link Nexus has already issued for this file, if available.")})));
+ modal([el('div','caption',t("DOWNLOAD")),el('h2','',model.title),desc,choose,meta,selectedDescription,rows]);
  if(!window.qaFileMode)fileView.websiteId=requestFileBadges(model.uid,'library');
  if(window.qaFileMode){
   const old=list.querySelector('optgroup[data-file-category="OLD_VERSION"] option');const chosen=list.selectedOptions[0];
@@ -310,40 +310,40 @@ window.chrome?.webview?.addEventListener('message',e=>{
  if(e.data.type==='filesError'){
   if(window.qaFileMode)window.fileQaResult={error:e.data.message};
   if(fileView?.uid!==e.data.uid||!$('dialog').open)return;
-  modal([el('div','caption',t("СКАЧИВАНИЕ")),el('h2','',fileView.mod.name),el('p','',e.data.message),btn(t("Файлы на сайте ↗"),'secondary',()=>send('open',e.data.uid,'files'))]);
+  modal([el('div','caption',t("DOWNLOAD")),el('h2','',fileView.mod.name),el('p','',e.data.message),btn(t("Files on the website ↗"),'secondary',()=>send('open',e.data.uid,'files'))]);
  }
  if(e.data.type==='downloadQa'&&window.qaFileMode)window.fileQaResult={...window.qaFileModel,url:e.data.url};
 });
 
 let downloads=[];
 function authLink(data){
- const input=el('input');input.type='password';input.autocomplete='off';input.placeholder='nxm://…';input.setAttribute('aria-label',t("Разрешение Nexus на выбранный файл"));
+ const input=el('input');input.type='password';input.autocomplete='off';input.placeholder='nxm://…';input.setAttribute('aria-label',t("Nexus download permission for the selected file"));
  const row=el('div','row');
- row.append(btn(t("Начать загрузку"),'primary',()=>{
-  const text=input.value.trim();if(!text){notice(t("Вставь NXM-ссылку на этот файл."));return;}
+ row.append(btn(t("Start download"),'primary',()=>{
+  const text=input.value.trim();if(!text){notice(t("Paste the NXM link for this file."));return;}
   input.value='';$('dialog').close();
   window.chrome.webview.postMessage({action:'nativeDownload',value:data.uid,tab:String(data.fileId),link:text});
- }),btn(t("Открыть файл на Nexus ↗"),'secondary',()=>send('open',data.uid,'files')));
- modal([el('div','caption',t("РАЗРЕШЕНИЕ NEXUS")),el('h2','',t("Нужна ссылка от Nexus Mods")),el('p','',data.message),el('p','',t("Для бесплатного аккаунта выбери на сайте «Mod Manager Download» и подтверди загрузку. Если у тебя есть выданная Nexus ссылка nxm://, вставь её сюда: файл загрузится в Nexus Deck. Браузер открывается только по отдельной кнопке «Открыть файл на Nexus».")),input,row]);
+ }),btn(t("Open file on Nexus ↗"),'secondary',()=>send('open',data.uid,'files')));
+ modal([el('div','caption',t("NEXUS DOWNLOAD PERMISSION")),el('h2','',t("A Nexus Mods link is required")),el('p','',data.message),el('p','',t("With a free account, choose “Mod Manager Download” on the website and confirm. If Nexus has issued an nxm:// link, paste it here to download in Nexus Deck. Your browser only opens if you choose “Open file on Nexus”.")),input,row]);
 }
 function drawDownloads(){
  const node=$('downloadRows');if(!node)return;
  node.replaceChildren();
- if(!downloads.length){node.append(el('p','',t("Пока нет загрузок в этом сеансе.")));return;}
- const labels={queued:t("В очереди"),link:t("Получаю ссылку"),authorization:t("Нужно разрешение"),active:t("Скачивается"),complete:t("Готово"),handedOff:t("Передано менеджеру"),cancelled:t("Отменено"),error:t("Ошибка")};
+ if(!downloads.length){node.append(el('p','',t("No downloads in this session yet.")));return;}
+ const labels={queued:t("Queued"),link:t("Getting link"),authorization:t("Permission required"),active:t("Downloading"),complete:t("Done"),handedOff:t("Sent to manager"),cancelled:t("Canceled"),error:t("Error")};
  for(const d of downloads){
   const item=el('div','transfer');const head=el('div','transfer-head');head.append(el('b','',d.name+(d.version?' · '+d.version:'')),el('span','tag',labels[d.status]||d.status));item.append(head);
-  if(d.status==='active'){const bar=el('progress');if(d.expected){bar.max=d.expected;bar.value=d.loaded;}item.append(bar,el('small','',displayBytes(d.loaded)+(d.expected?t(" из ")+displayBytes(d.expected):'')));}
-  if(d.queuedAt)item.append(el('small','',d.completedAt?t("Завершено ")+formatDate(d.completedAt):t("Добавлено ")+formatDate(d.queuedAt)));
+  if(d.status==='active'){const bar=el('progress');if(d.expected){bar.max=d.expected;bar.value=d.loaded;}item.append(bar,el('small','',displayBytes(d.loaded)+(d.expected?t(" of ")+displayBytes(d.expected):'')));}
+  if(d.queuedAt)item.append(el('small','',d.completedAt?t("Completed ")+formatDate(d.completedAt):t("Added ")+formatDate(d.queuedAt)));
   if(d.message)item.append(el('p','transfer-info',d.message));
-  if(['queued','link','active'].includes(d.status))item.append(btn(t("Отменить"),'secondary',()=>send('cancelDownload',d.id)));
-  if(d.manager&&d.status==='error')item.append(btn(t("Открыть файл на Nexus"),'secondary',()=>send('managerWebsite',d.modUid,String(d.fileId))));
+  if(['queued','link','active'].includes(d.status))item.append(btn(t("Cancel task"),'secondary',()=>send('cancelDownload',d.id)));
+  if(d.manager&&d.status==='error')item.append(btn(t("Open file on Nexus"),'secondary',()=>send('managerWebsite',d.modUid,String(d.fileId))));
   node.append(item);
  }
 }
-function refreshDownloadBadge(){$('downloadQueue').textContent=t("↓ Загрузки")+(downloads.some(x=>x.status==='active'||x.status==='link'||x.status==='queued')||window.DeckCollectionDownloads?.hasActive()?' •':'');}
+function refreshDownloadBadge(){$('downloadQueue').textContent=t("↓ Downloads")+(downloads.some(x=>x.status==='active'||x.status==='link'||x.status==='queued')||window.DeckCollectionDownloads?.hasActive()?' •':'');}
 function openDownloads(){
- const list=el('div','transfer-list');list.id='downloadRows';modal([el('div','caption','NEXUS MODS'),el('h2','',t("Загрузки")),...(window.DeckCollectionDownloads?[window.DeckCollectionDownloads.queueNode()]:[]),list,btn(t("Открыть папку загрузок"),'secondary',()=>send('downloadsFolder'))]);drawDownloads();
+ const list=el('div','transfer-list');list.id='downloadRows';modal([el('div','caption','NEXUS MODS'),el('h2','',t("Downloads")),...(window.DeckCollectionDownloads?[window.DeckCollectionDownloads.queueNode()]:[]),list,btn(t("Open downloads folder"),'secondary',()=>send('downloadsFolder'))]);drawDownloads();
 }
 $('downloadQueue').onclick=openDownloads;
 window.chrome?.webview?.addEventListener('message',e=>{
