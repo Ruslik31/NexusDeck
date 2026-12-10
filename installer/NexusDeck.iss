@@ -85,7 +85,7 @@ Filename: "{app}\NexusDeck.exe"; WorkingDir: "{app}"; Flags: nowait runasorigina
 #else
 Filename: "{app}\NexusDeck.exe"; Parameters: "--qa-startup-window"; WorkingDir: "{app}"; Flags: runasoriginaluser skipifnotsilent; Check: IsDeckUpdate
 #endif
-Filename: "{app}\NexusDeck.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchDeck}"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\NexusDeck.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchDeck}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const WebViewRegistryPath = 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
