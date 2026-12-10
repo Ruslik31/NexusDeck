@@ -64,7 +64,7 @@ sealed partial class Deck : Form {
  void Save<T>(string file,T value)=>storage.Save(file,value);
  async Task Init() {
   if(storageStartError!=null){storage.Initialize();storageStartError=null;LoadInterfaceLocale();RefreshNativeSectionTitle();}
-  bool qa=args.Contains("--qa-mod-relations")||args.Contains("--qa-collections-ui")||args.Contains("--qa-storage-ui")||args.Contains("--qa-localization")||args.Contains("--qa-catalog-filters")||args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
+  bool qa=args.Contains("--qa-section-speed")||args.Contains("--qa-mod-relations")||args.Contains("--qa-collections-ui")||args.Contains("--qa-storage-ui")||args.Contains("--qa-localization")||args.Contains("--qa-catalog-filters")||args.Contains("--qa-catalog-authors")||args.Contains("--qa-deck-links")||args.Contains("--qa-dependencies")||args.Contains("--qa-translation-long")||args.Contains("--qa-view-history")||args.Contains("--qa-deck-translation")||args.Contains("--qa-nla-media")||args.Contains("--qa-mod-media")||args.Contains("--qa-sync")||args.Contains("--qa-layout")||args.Contains("--qa-native-sections")||args.Contains("--qa-catalog")||args.Contains("--qa")||args.Contains("--qa-login")||QaFiles||nativeTesting;
   bool diskStorageEnabled=!qa||args.Contains("--qa-storage-ui");
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
@@ -131,6 +131,7 @@ sealed partial class Deck : Form {
     case "dependencyFetch": await DependencyFetch(p);break;
     case "resolveDeckLink": await ResolveDeckLink(p);break;
     case "catalogSearchLink": await CatalogSearchLink(p);break;
+    case "cancelNexusPane": sectionRequest?.Cancel();sectionRequest=null;break;
     case "loadNexusSection": await LoadNexusSection(p);break;
     case "catalogFiles": await SendCatalogFiles(value,S(p,"tab"));break;
     case "siteFileMarks": if(!qa)await SendWebsiteFileMarks(value,S(p,"tab"),S(p,"scope"));break;
@@ -219,6 +220,11 @@ sealed partial class Deck : Form {
   if(args.Contains("--qa-collections-ui"))c.NavigationCompleted+=async (_,e)=>{
    try{if(e.IsSuccess)await VerifyCollectionsUi();}
    catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-collections-ui.json"),JsonSerializer.Serialize(new{error=ex.ToString()}));}
+   finally{Close();}
+  };
+  if(args.Contains("--qa-section-speed"))c.NavigationCompleted+=async (_,e)=>{
+   try{if(e.IsSuccess)await VerifySectionSpeed();}
+   catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-section-speed-error.txt"),ex.ToString());}
    finally{Close();}
   };
   if(args.Contains("--qa-mod-relations"))c.NavigationCompleted+=async (_,e)=>{

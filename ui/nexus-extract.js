@@ -80,8 +80,9 @@
    const url=urlFor(block);
    const adult=url.searchParams.get('show_adult_content')==='1'?'1':'0';
    url.search='';
-   url.searchParams.set('page',String(page));url.searchParams.set('show_adult_content',adult);
-   url.searchParams.set('sort','ASC');
+   url.searchParams.set('show_adult_content',adult);
+   // The first page uses the same URL as the Nexus accordion; page and sort are only needed for follow-up requests.
+   if(page>1||term){url.searchParams.set('page',String(page));url.searchParams.set('sort','ASC');}
    if(term)url.searchParams.set('search',term);
    const response=await fetch(url,{credentials:'same-origin',redirect:'error',headers:{'X-Requested-With':'XMLHttpRequest'},signal:AbortSignal.timeout(6500)});
    if(!response.ok)return status(response.status===401||response.status===403?'blocked':'unavailable');

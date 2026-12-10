@@ -141,6 +141,8 @@ dotnet build NexusDeck.csproj -c Release -o review-build
 
 Для проверки публичного каталога на живых данных запусти собранный `NexusDeck.exe` с `--qa-deck-links` (поиск по ссылкам и ID) или `--qa-catalog-filters` (фильтры и их импорт). Эти проверки не скачивают моды и не используют личный аккаунт.
 
+Для замера вкладок карточки запусти `NexusDeck.exe --qa-section-speed` с чистым тестовым профилем. Чтобы первой открылась вкладка «Переводы», добавь `--translations-first`. Результаты и время загрузки записываются в `qa-section-speed.json`.
+
 ## Сборка установщика и portable ZIP
 
 Оба пакета собираются из одной самодостаточной сборки Windows x64 и включают .NET Desktop Runtime, но не WebView2 и не пользовательские данные. Для EXE-установщика дополнительно нужен [Inno Setup 6.7.4 или новее](https://jrsoftware.org/inno-setup/downloads); для portable ZIP компилятор Inno Setup не нужен.

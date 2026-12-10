@@ -145,6 +145,8 @@ dotnet build NexusDeck.csproj -c Release -o review-build
 
 For live public catalog checks, run the built `NexusDeck.exe` with `--qa-deck-links` (URL and ID search) or `--qa-catalog-filters` (filters and import). These checks do not download mods or use a personal account.
 
+For mod tabs, run `NexusDeck.exe --qa-section-speed` on a clean test profile. Add `--translations-first` to measure a cold Translations tab. Results and timings are recorded in `qa-section-speed.json`.
+
 ## Build the installer and portable ZIP
 
 Both packages use the same self-contained Windows x64 build. They include the .NET Desktop Runtime but not WebView2 or user data. Building the Setup EXE also requires [Inno Setup 6.7.4 or newer](https://jrsoftware.org/inno-setup/downloads). The portable ZIP needs no Inno Setup compiler.

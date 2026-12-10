@@ -75,7 +75,7 @@ test('site dependency table keeps Nexus rows and notes, with one validated reque
   querySelectorAll:()=>[node({textContent:'3'})]};
  const window={};
  let done;
- const result=new Promise(resolve=>{done=resolve;});
+ let result=new Promise(resolve=>{done=resolve;});
  Object.defineProperty(window,'__deckParsed',{set(value){this.parsed=value;if(value.data)done(value.data);},get(){return this.parsed;}});
  const calls=[];
  const context={window,URL,AbortSignal,location:{origin:'https://www.nexusmods.com',href:'https://www.nexusmods.com/skyrimspecialedition/mods/12604?tab=description'},
@@ -84,5 +84,9 @@ test('site dependency table keeps Nexus rows and notes, with one validated reque
   async fetch(url,options){calls.push([String(url),options.redirect]);return {ok:true,text:async()=>'<table></table>'};}};
  vm.runInNewContext('('+source+')({tab:"mod-dependents",modId:12604,page:2,term:"MCM & Patch",token:"fixture"})',context);
  assert.deepEqual(JSON.parse(JSON.stringify(await result)),{state:'ok',rows:[{title:'MCM Patch',url:'https://www.nexusmods.com/skyrimspecialedition/mods/182085',notes:'optional'}],page:2,pages:3,total:null});
- assert.deepEqual(calls,[['https://www.nexusmods.com/api/games/1704/mods/12604/required-by?page=2&show_adult_content=0&sort=ASC&search=MCM+%26+Patch','error']]);
+ assert.deepEqual(calls,[['https://www.nexusmods.com/api/games/1704/mods/12604/required-by?show_adult_content=0&page=2&sort=ASC&search=MCM+%26+Patch','error']]);
+ result=new Promise(resolve=>{done=resolve;});
+ vm.runInNewContext('('+source+')({tab:"mod-dependents",modId:12604,token:"first-page"})',context);
+ assert.equal((await result).state,'ok');
+ assert.deepEqual(calls.at(-1),['https://www.nexusmods.com/api/games/1704/mods/12604/required-by?show_adult_content=0','error']);
 });

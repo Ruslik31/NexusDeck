@@ -11,8 +11,7 @@ sealed partial class Deck
  sealed record RelationSearchCache(DateTime expires,long total,List<RelationRow> rows);
  readonly Dictionary<string,RelationSearchCache> relationSearchCache=new();
  readonly Dictionary<string,(DateTime expires,JsonElement data)> modTranslations=new();
- CancellationTokenSource? activeRelations;
- CancellationTokenSource? activeTranslationList;
+ readonly Dictionary<(string uid,int page,string term),(DateTime expires,JsonElement data)> fullRelationsPages=new();
 
  async Task LoadModRelations(JsonElement request)
  {
@@ -24,23 +23,12 @@ sealed partial class Deck
   if(mod is null||mod.modId<=0||!ValidGame(mod.game)){
    Send(new{type="modRelations",id,uid,kind,state="unavailable"});return;
   }
-  async Task<JsonElement> ReadRelationsPage(string tab,int page,string term,CancellationToken token){
-   if(sectionSource is null){
-    sectionSource=new NexusSectionSource(ProfileAt("nexus-data-guest"));
-    Controls.Add(sectionSource.Control);
-    sectionSource.Control.SendToBack();
-   }
-   return await sectionSource.ReadAsync(mod,tab,page,0,token,term);
-  }
-  bool isTranslation=kind=="translations";
-  CancellationTokenSource? Current()=>isTranslation?activeTranslationList:activeRelations;
-  void SetCurrent(CancellationTokenSource? value){if(isTranslation)activeTranslationList=value;else activeRelations=value;}
-  Current()?.Cancel();
-  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(24));SetCurrent(work);
+  sectionRequest?.Cancel();
+  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(14));sectionRequest=work;
   try{
    if(kind=="translations"){
     if(!modTranslations.TryGetValue(uid,out var cached)||cached.expires<=DateTime.UtcNow){
-     var data=await ReadRelationsPage("mod-translations",1,"",work.Token);
+     var data=await SectionSource().ReadAsync(mod,"mod-translations",1,0,work.Token);
      cached=(DateTime.UtcNow.AddMinutes(6),data);
      if(S(data,"state") is "ok" or "empty"){
       if(modTranslations.Count>=40&&!modTranslations.ContainsKey(uid))modTranslations.Remove(modTranslations.Keys.First());
@@ -53,11 +41,27 @@ sealed partial class Deck
    }
    var term=CatInput(request,"term",100);
    var page=int.TryParse(S(request,"page"),out var p)?Math.Clamp(p,1,10000):1;
-   JsonElement web=default;
-   using(var primary=CancellationTokenSource.CreateLinkedTokenSource(work.Token)){
-    primary.CancelAfter(TimeSpan.FromSeconds(11));
-    try{web=await ReadRelationsPage("mod-dependents",page,term,primary.Token);}
-    catch when(!work.IsCancellationRequested){}
+   var cacheKey=(uid,page,term);
+   JsonElement web;
+   if(fullRelationsPages.TryGetValue(cacheKey,out var full)&&full.expires>DateTime.UtcNow)web=full.data;
+   else{
+    web=default;
+    using var primary=CancellationTokenSource.CreateLinkedTokenSource(work.Token);
+    primary.CancelAfter(TimeSpan.FromSeconds(8));
+    try{
+     var source=SectionSource();
+     web=await source.ReadAsync(mod,"mod-dependents",page,0,primary.Token,term);
+     // A short-lived site error should not immediately downgrade to the incomplete API.
+     // Do not retry denied responses or extend the request's original budget.
+     if(S(web,"state")=="unavailable"){
+      await Task.Delay(250,primary.Token);
+      web=await source.ReadAsync(mod,"mod-dependents",page,0,primary.Token,term);
+     }
+    }catch when(!work.IsCancellationRequested){}
+    if(S(web,"state") is "ok" or "empty"){
+     if(fullRelationsPages.Count>=80&&!fullRelationsPages.ContainsKey(cacheKey))fullRelationsPages.Remove(fullRelationsPages.Keys.First());
+     fullRelationsPages[cacheKey]=(DateTime.UtcNow.AddMinutes(3),web);
+    }
    }
    work.Token.ThrowIfCancellationRequested();
    if(S(web,"state") is "ok" or "empty"){
@@ -96,9 +100,9 @@ sealed partial class Deck
    }
    work.Token.ThrowIfCancellationRequested();
    Send(new{type="modRelations",id,uid,kind,state=rows.Length>0?"ok":"empty",rows,total,page,pages=Math.Clamp((int)Math.Min(10000,(total+RelationsPageSize-1)/RelationsPageSize),1,10000),partial,apiFallback=true});
-  }catch(OperationCanceledException) when(!ReferenceEquals(Current(),work)){Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
-  catch{if(ReferenceEquals(Current(),work))Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
-  finally{if(ReferenceEquals(Current(),work))SetCurrent(null);}
+  }
+  catch{if(ReferenceEquals(sectionRequest,work))Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
+  finally{if(ReferenceEquals(sectionRequest,work))sectionRequest=null;}
  }
 
  async Task<JsonElement[]> FetchRelations(Entry mod,string gameId,int offset,int size,int groups,CancellationToken cancel)

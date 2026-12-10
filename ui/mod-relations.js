@@ -37,7 +37,7 @@ window.DeckModRelations=(()=>{
  }
  function renderModPaneFor(sheet,pane){
   const kind=sheet.tab,state=read(sheet,kind),translations=kind==='translations';
-  if(!state.waiting&&!state.data)start(sheet,kind);
+  if(!state.waiting&&!state.data)start(sheet,kind,state.page,state.term);
   const section=el('section','mod-relations');
   section.dataset.state=state.waiting?'loading':state.data?.state||'unavailable';
   const heading=el('h3','mod-rel-heading',translations?t("Translations"):t("Mods using this mod"));
@@ -70,7 +70,7 @@ window.DeckModRelations=(()=>{
   if(state.data.apiFallback){
    const p=el('p','muted',t("Showing the public API list. The Nexus page may have more results."));
    p.setAttribute('role','status');
-   section.append(p,btn(t("Open on Nexus ↗"),'secondary',nexus));
+   section.append(p,btn(t("Retry"),'secondary',()=>{start(sheet,kind,state.page,state.term);renderModPane();}),btn(t("Open on Nexus ↗"),'secondary',nexus));
   }
   if(state.data.partial){
    const p=el('p','muted',t("Search is limited to the first 8,000 entries."));p.setAttribute('role','status');section.append(p);
@@ -132,5 +132,12 @@ window.DeckModRelations=(()=>{
    startQuickCatalog(d.card,job.button,job.sheet);
   }
  });
- return {renderModPane:renderModPaneFor};
+ function cancel(sheet){
+  for(const state of Object.values(sheet.relationTabs||{})){
+   if(!state.waiting)continue;
+   pending.delete(state.request);
+   state.request=null;state.waiting=false;
+  }
+ }
+ return {renderModPane:renderModPaneFor,cancel};
 })();

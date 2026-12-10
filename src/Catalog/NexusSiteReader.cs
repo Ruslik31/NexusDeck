@@ -16,6 +16,16 @@ sealed partial class Deck
 {
  NexusSectionSource? sectionSource;
  CancellationTokenSource? sectionRequest;
+ NexusSectionSource SectionSource()
+ {
+  if(sectionSource is null)
+  {
+   sectionSource=new NexusSectionSource(ProfileAt("nexus-data-guest"));
+   Controls.Add(sectionSource.Control);
+   sectionSource.Control.SendToBack();
+  }
+  return sectionSource;
+ }
  readonly Dictionary<string,(DateTime time,JsonElement data)> sectionCache=new();
 
  async Task LoadNexusSection(JsonElement p)
@@ -26,7 +36,7 @@ sealed partial class Deck
   var page=int.TryParse(S(p,"page"),out var pn)?Math.Clamp(pn,1,1000):1;
   var item=int.TryParse(S(p,"item"),out var found)&&found>0?found:0;
   sectionRequest?.Cancel();
-  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(24));sectionRequest=work;
+  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(12));sectionRequest=work;
   var cacheKey=$"{mod.game}/{mod.modId}/{tab}/{page}/{item}";
   try
   {
@@ -35,16 +45,7 @@ sealed partial class Deck
     data=cached.data;
    else if(tab=="stats")
     data=await QueryNexusStats(mod,work.Token);
-   else
-   {
-    if(sectionSource is null)
-    {
-     sectionSource=new NexusSectionSource(ProfileAt("nexus-data-guest"));
-     Controls.Add(sectionSource.Control);
-     sectionSource.Control.SendToBack();
-    }
-    data=await sectionSource.ReadAsync(mod,tab,page,item,work.Token);
-   }
+   else data=await SectionSource().ReadAsync(mod,tab,page,item,work.Token);
    if((S(data,"state") is "ok" or "empty") &&
       (!data.TryGetProperty("partial",out var partial)||partial.ValueKind!=JsonValueKind.True))
    {
@@ -154,6 +155,8 @@ sealed class NexusSectionSource
  CoreWebView2? core;
  Uri? target;
  bool readingBug;
+ Uri? readyDescription;
+ DateTime descriptionExpires;
  readonly string extract=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui","nexus-extract.js"));
  public NexusSectionSource(string cacheFolder)=>folder=cacheFolder;
 
@@ -186,6 +189,12 @@ sealed class NexusSectionSource
   c.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
   c.WebResourceRequested+=(_,e)=>
   {
+   // This reader extracts native data, not a rendered site. Media and third-party scripts can delay DOM readiness.
+   if(e.ResourceContext is CoreWebView2WebResourceContext.Image or CoreWebView2WebResourceContext.Media or CoreWebView2WebResourceContext.Font ||
+      e.ResourceContext==CoreWebView2WebResourceContext.Script && Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out var scriptUri) &&
+      !IsSectionScript(scriptUri)){
+    e.Response=env.CreateWebResourceResponse(null,204,"No Content","Cache-Control: no-store\r\n");return;
+   }
    if(e.Request.Method is "GET" or "HEAD" or "OPTIONS")return;
    if(Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out var u)&&u.Scheme=="https"&&u.IsDefaultPort&&
       (u.IdnHost is "nexusmods.com" or "www.nexusmods.com" or "challenges.cloudflare.com")&&
@@ -196,6 +205,14 @@ sealed class NexusSectionSource
    e.Response=env.CreateWebResourceResponse(null,405,"Method Not Allowed","Cache-Control: no-store\r\n");
   };
   core=c;
+ }
+ static bool IsSectionScript(Uri uri)
+ {
+  if(uri.Scheme!="https"||!uri.IsDefaultPort)return false;
+  if(uri.IdnHost is "nexusmods.com" or "challenges.cloudflare.com"||uri.IdnHost.EndsWith(".nexusmods.com",StringComparison.Ordinal))return true;
+  // Nexus uses these libraries to initialize its comment/pagination widgets.
+  return uri.IdnHost=="cdnjs.cloudflare.com"&&uri.AbsolutePath is
+   "/ajax/libs/PapaParse/5.0.0/papaparse.min.js" or "/ajax/libs/toastr.js/latest/toastr.min.js";
  }
  static JsonElement Error(string state)=>JsonSerializer.SerializeToElement(new{state});
  public async Task<JsonElement> ReadAsync(Entry mod,string tab,int page,int item,CancellationToken cancel,string term="")
@@ -209,43 +226,53 @@ sealed class NexusSectionSource
    readingBug=tab=="bugs"&&item>0;
    target=NexusReaderRoutes.Section(mod.game,mod.modId,tab);
    if(tab=="articles"&&item>0)target=new Uri("https://www.nexusmods.com/"+Uri.EscapeDataString(mod.game)+"/articles/"+item.ToString(CultureInfo.InvariantCulture));
-   var completion=new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>();
-   var dom=new TaskCompletionSource();
    bool relations=tab is "mod-translations" or "mod-dependents";
-   ulong navId=0;
-   EventHandler<CoreWebView2NavigationStartingEventArgs> started=(_,e)=>{if(!e.Cancel)navId=e.NavigationId;};
-   EventHandler<CoreWebView2NavigationCompletedEventArgs> done=(_,e)=>{if(e.NavigationId==navId)completion.TrySetResult(e);};
-   EventHandler<CoreWebView2DOMContentLoadedEventArgs> ready=(_,e)=>{if(e.NavigationId==navId)dom.TrySetResult();};
-   c.NavigationStarting+=started;c.NavigationCompleted+=done;
-   if(relations)c.DOMContentLoaded+=ready;
-   try
+   bool early=relations||tab is "docs" or "images" or "videos";
+   if(!relations||readyDescription!=target||descriptionExpires<=DateTime.UtcNow)
    {
-    c.Navigate(target.AbsoluteUri);
-    // These tables are present at DOM readiness; ads/media must not hold up the reader.
-    if(!relations||await Task.WhenAny(completion.Task,dom.Task).WaitAsync(cancel)==completion.Task){
-     var result=await completion.Task.WaitAsync(cancel);
-     if(!result.IsSuccess||result.HttpStatusCode>=400)
-      return Error(result.HttpStatusCode is 401 or 403 ? "blocked":"unavailable");
+    readyDescription=null;
+    var completion=new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>();
+    var dom=new TaskCompletionSource();
+    ulong? navId=null;
+    EventHandler<CoreWebView2NavigationStartingEventArgs> started=(_,e)=>{if(!e.Cancel)navId=e.NavigationId;};
+    EventHandler<CoreWebView2NavigationCompletedEventArgs> done=(_,e)=>{if(e.NavigationId==navId)completion.TrySetResult(e);};
+    EventHandler<CoreWebView2DOMContentLoadedEventArgs> ready=(_,e)=>{if(e.NavigationId==navId)dom.TrySetResult();};
+    c.NavigationStarting+=started;c.NavigationCompleted+=done;
+    if(early)c.DOMContentLoaded+=ready;
+    try
+    {
+     c.Navigate(target.AbsoluteUri);
+     if(!early||await Task.WhenAny(completion.Task,dom.Task).WaitAsync(cancel)==completion.Task){
+      var result=await completion.Task.WaitAsync(cancel);
+      if(!result.IsSuccess||result.HttpStatusCode>=400)
+       return Error(result.HttpStatusCode is 401 or 403 ? "blocked":"unavailable");
+     }
     }
+    finally{c.NavigationStarting-=started;c.NavigationCompleted-=done;if(early)c.DOMContentLoaded-=ready;}
    }
-   finally{c.NavigationStarting-=started;c.NavigationCompleted-=done;if(relations)c.DOMContentLoaded-=ready;}
    cancel.ThrowIfCancellationRequested();
    var token=Guid.NewGuid().ToString("N");
    var options=JsonSerializer.Serialize(new{tab,page,item,token,modId=mod.modId,term});
    await c.ExecuteScriptAsync("("+extract+")("+options+")").WaitAsync(cancel);
    // Allow the bounded page fetch and optional emoticon reads to finish within the outer cancellation deadline.
-   for(int i=0;i<72;i++)
+   for(int i=0;i<100;i++)
    {
-    await Task.Delay(160,cancel);
+    if(i>0)await Task.Delay(100,cancel);
     var raw=await c.ExecuteScriptAsync("window.__deckParsed?.token==="+JsonSerializer.Serialize(token)+"?window.__deckParsed?.data:null").WaitAsync(cancel);
     if(raw=="null"||raw.Length>700000)continue;
-    return JsonSerializer.Deserialize<JsonElement>(raw);
+    var data=JsonSerializer.Deserialize<JsonElement>(raw);
+    if(relations&&data.TryGetProperty("state",out var state)&&state.GetString() is "ok" or "empty")
+    {
+     readyDescription=target;
+     descriptionExpires=DateTime.UtcNow.AddMinutes(2);
+    }
+    return data;
    }
    return Error("unavailable");
   }
   finally
   {
-   try{if(cancel.IsCancellationRequested)core?.Stop();}catch{}
+   try{if(cancel.IsCancellationRequested){readyDescription=null;core?.Stop();}}catch{}
    readingBug=false;gate.Release();
   }
  }

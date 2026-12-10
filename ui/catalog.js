@@ -541,7 +541,13 @@ function updateModCover(d){
  cover.append(photo);photo.src=preferred;
 }
 function showModFromLibrary(m,tab='desc'){const existing=catRows.find(x=>x.mod.uid===m.uid);showCatalogDetails(existing||{mod:m,gameName:label(m.game),category:'',downloads:null},tab);}
+function cancelNexusPane(sheet){
+ if(!sheet)return;
+ window.DeckModRelations?.cancel(sheet);
+ if(nexusReaderTabs[sheet.tab]||['translations','dependents'].includes(sheet.tab))catSend('cancelNexusPane',{});
+}
 function showCatalogDetails(c,tab='desc',files=null,preferredDownload=null){
+ cancelNexusPane(modSheet);
  if(c.mod.modId>0&&typeof recordViewingHistory==='function')recordViewingHistory({...c.mod,image:c.mod.image||c.picture||''},statusOfMod(c),c.gameName);
  fileView=null;
  const sheet=el('div','mod-sheet'),head=el('div','mod-sheet-head'),tabs=el('div','mod-tabs'),pane=el('div','mod-tab-panel'),footer=el('div','mod-sheet-footer');
@@ -562,7 +568,7 @@ function showCatalogDetails(c,tab='desc',files=null,preferredDownload=null){
 function switchModTab(tab){
  const d=modSheet;
  if(!d)return;
- d.tab=tab;d.tabs.replaceChildren();
+ cancelNexusPane(d);d.tab=tab;d.tabs.replaceChildren();
  for(const [key,labelText] of modTabs){
   const tabButton=btn(labelText,'mod-tab',()=>{if(d.tab!==key)switchModTab(key);});
   tabButton.id='mod-tab-'+key;tabButton.dataset.modTab=key;tabButton.setAttribute('role','tab');
@@ -754,7 +760,7 @@ $('catReset').onclick=()=>{
  loadCatalogGames();loadCatalogCategories();loadCatalog(0);
 };
 $('catRetry').onclick=()=>loadCatalog(catPage);
-$('dialog').addEventListener('close',()=>{if(!$('dialog').open){modSheet=null;closeGalleryViewer();}});
+$('dialog').addEventListener('close',()=>{if(!$('dialog').open){cancelNexusPane(modSheet);modSheet=null;closeGalleryViewer();}});
 window.chrome?.webview?.addEventListener('message',e=>{
  const d=e.data;
  if(d.type==='catalogSearchLink'){acceptCatalogSearchLink(d);return;}
