@@ -198,7 +198,7 @@ sealed class NexusSectionSource
   core=c;
  }
  static JsonElement Error(string state)=>JsonSerializer.SerializeToElement(new{state});
- public async Task<JsonElement> ReadAsync(Entry mod,string tab,int page,int item,CancellationToken cancel)
+ public async Task<JsonElement> ReadAsync(Entry mod,string tab,int page,int item,CancellationToken cancel,string term="")
  {
   await gate.WaitAsync(cancel);
   try
@@ -210,21 +210,28 @@ sealed class NexusSectionSource
    target=NexusReaderRoutes.Section(mod.game,mod.modId,tab);
    if(tab=="articles"&&item>0)target=new Uri("https://www.nexusmods.com/"+Uri.EscapeDataString(mod.game)+"/articles/"+item.ToString(CultureInfo.InvariantCulture));
    var completion=new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>();
+   var dom=new TaskCompletionSource();
+   bool relations=tab is "mod-translations" or "mod-dependents";
    ulong navId=0;
    EventHandler<CoreWebView2NavigationStartingEventArgs> started=(_,e)=>{if(!e.Cancel)navId=e.NavigationId;};
    EventHandler<CoreWebView2NavigationCompletedEventArgs> done=(_,e)=>{if(e.NavigationId==navId)completion.TrySetResult(e);};
+   EventHandler<CoreWebView2DOMContentLoadedEventArgs> ready=(_,e)=>{if(e.NavigationId==navId)dom.TrySetResult();};
    c.NavigationStarting+=started;c.NavigationCompleted+=done;
+   if(relations)c.DOMContentLoaded+=ready;
    try
    {
     c.Navigate(target.AbsoluteUri);
-    var result=await completion.Task.WaitAsync(cancel);
-    if(!result.IsSuccess||result.HttpStatusCode>=400)
-     return Error(result.HttpStatusCode is 401 or 403 ? "blocked":"unavailable");
+    // These tables are present at DOM readiness; ads/media must not hold up the reader.
+    if(!relations||await Task.WhenAny(completion.Task,dom.Task).WaitAsync(cancel)==completion.Task){
+     var result=await completion.Task.WaitAsync(cancel);
+     if(!result.IsSuccess||result.HttpStatusCode>=400)
+      return Error(result.HttpStatusCode is 401 or 403 ? "blocked":"unavailable");
+    }
    }
-   finally{c.NavigationStarting-=started;c.NavigationCompleted-=done;}
+   finally{c.NavigationStarting-=started;c.NavigationCompleted-=done;if(relations)c.DOMContentLoaded-=ready;}
    cancel.ThrowIfCancellationRequested();
    var token=Guid.NewGuid().ToString("N");
-   var options=JsonSerializer.Serialize(new{tab,page,item,token});
+   var options=JsonSerializer.Serialize(new{tab,page,item,token,modId=mod.modId,term});
    await c.ExecuteScriptAsync("("+extract+")("+options+")").WaitAsync(cancel);
    // Allow the bounded page fetch and optional emoticon reads to finish within the outer cancellation deadline.
    for(int i=0;i<72;i++)

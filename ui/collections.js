@@ -2,7 +2,7 @@
 window.DeckCollections=(()=>{
  const web=window.chrome?.webview, jobs=new Map(), seen=new WeakMap();
  let seq=0, root, list, status, top, bottom, detail, filter, form, gameWords, gameSelect, query, sort, savedOnly, active=false, started=false;
- let listRev=0, gameRev=0, detailRev=0, owner=null, detailCard=null, detailState=null;
+ let listRev=0, gameRev=0, detailRev=0, owner=null, detailCard=null, detailState=null, detailAdult='';
  const validGame=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9_-]{0,80}$/.test(value);
  const validSlug=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(value);
  const num=value=>new Intl.NumberFormat(DeckLocale.language).format(Number(value)||0);
@@ -157,7 +157,7 @@ window.DeckCollections=(()=>{
  }
  function sync(){
   init();const was=active;active=view==='collections';root.hidden=!active;
-  if(!active){if(was){detailRev++;detailCard=null;detailState=null;owner=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();}return;}
+  if(!active){if(was){detailRev++;detailCard=null;detailState=null;detailAdult='';owner=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();}return;}
   if(!started){started=true;games('');load(0);}
  }
  function openFromList(row,trigger){
@@ -172,7 +172,7 @@ window.DeckCollections=(()=>{
   const v=view;
   $('dialog').close();
   selectView('collections');
-  show(row,0,()=>{selectView(v);showCatalogDetails(d.c,'collections');});
+  show(row,0,()=>{selectView(v);showCatalogDetails(d.c,'collections');},true,null,'any');
  }
  function browseForGame(domain){
   if(!validGame(domain))return;
@@ -181,23 +181,23 @@ window.DeckCollections=(()=>{
   gameSelect.value=domain;query.value='';savedOnly.checked=false;load(0);root.scrollIntoView({block:'start'});
  }
  function closeDetail(back=true){
-  detailRev++;detailCard=null;detailState=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();const restore=owner;owner=null;
+  detailRev++;detailCard=null;detailState=null;detailAdult='';filter.hidden=false;detail.hidden=true;detail.replaceChildren();const restore=owner;owner=null;
   if(back&&restore)restore();else if(active){root.scrollIntoView({block:'start'});$('ndcQuery').focus({preventScroll:true});}
  }
- async function show(row,revision=0,returnTo=owner,scroll=true,remember=null){
+ async function show(row,revision=0,returnTo=owner,scroll=true,remember=null,adult=$('ndcAdult').checked?'any':''){
   if(!validCard(row))return;
   detailState=remember||(detailCard&&key(row)===key(detailCard)?detailState:null)||{tab:'description',query:'',kind:'',limit:60};
-  detailCard=row;owner=returnTo;const version=++detailRev;
+  detailCard=row;detailAdult=adult;owner=returnTo;const version=++detailRev;
   filter.hidden=true;detail.hidden=false;
   const back=()=>{const control=button(t("← Back"),'secondary',()=>closeDetail());control.dataset.collectionBack='';return control;};
   detail.replaceChildren(back(),live(el('p','ndc-meta',t("Fetching results…"))));if(scroll)root.scrollIntoView({block:'start'});
   try{
-   const data=await call('collectionDetails',{game:row.game,slug:row.slug,revision:String(revision),adult:$('ndcAdult').checked?'any':''});
+   const data=await call('collectionDetails',{game:row.game,slug:row.slug,revision:String(revision),adult});
    if(version!==detailRev||!active)return;
-   renderDetail(data,back(),detailState);
+   renderDetail(data,back(),detailState,adult);
   }catch{
    if(version!==detailRev||!active)return;
-   const retry=button(t("Retry"),'secondary',()=>show(row,revision,returnTo,false));
+   const retry=button(t("Retry"),'secondary',()=>show(row,revision,returnTo,false,null,adult));
    const site=onNexus(t("Nexus page ↗"),row.url||'https://www.nexusmods.com/'+row.game+'/collections/'+row.slug);
    detail.replaceChildren(back(),live(el('p','ndc-meta',t("Could not open this collection."))),retry,...(site?[site]:[]));
   }
@@ -237,7 +237,7 @@ window.DeckCollections=(()=>{
   detail.append(anchor,bar,...Object.values(panels));
   return panels;
  }
- function renderDetail(data,back,state){
+ function renderDetail(data,back,state,adult){
   const row=validCard(data.card)?data.card:detailCard;
   const selected=data.selected||{},hero=el('section','ndc-hero'),heading=el('div'),avatar=image(row.image);
   if(avatar){hero.append(avatar);avatar.addEventListener('error',()=>{avatar.remove();hero.classList.add('ndc-noart');},{once:true});}else hero.classList.add('ndc-noart');
@@ -258,7 +258,7 @@ window.DeckCollections=(()=>{
    if(!Number.isInteger(rev)||rev<1)continue;
    const date=r?.updated||r?.created;revisions.add(new Option('v'+rev+(date?' · '+formatDate(date):''),String(rev)));
   }
-  if(revisions.options.length){revisions.value=String(selectedNo);revisions.onchange=()=>show(row,Number(revisions.value),owner,false);tools.append(labelFor(t("Collection revision"),revisions));}
+  if(revisions.options.length){revisions.value=String(selectedNo);revisions.onchange=()=>show(row,Number(revisions.value),owner,false,null,adult);tools.append(labelFor(t("Collection revision"),revisions));}
   const sizes=(Number(selected.totalSize)>0?num(Math.round(Number(selected.totalSize)/1048576))+' MB':'');
   if(sizes||selected.gameVersions?.length)tools.append(el('p','ndc-meta',[sizes,(selected.gameVersions||[]).map(v=>typeof v==='string'?v:v.version||v.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')));
   detail.replaceChildren(back,hero,tools);
@@ -320,16 +320,17 @@ window.DeckCollections=(()=>{
   }
   async function request(n){
    if(entry.pending)return;entry.page=n;entry.pending=true;entry.error=false;entry.render?.();
-   try{entry.result=await call('modCollections',{uid:d.c.mod.uid,sort:'likes',page:String(n),adult:$('ndcAdult').checked?'any':''});}
+   try{entry.result=await call('modCollections',{uid:d.c.mod.uid,sort:'likes',page:String(n),adult:'any'});}
    catch{entry.error=true;}finally{entry.pending=false;entry.render?.();}
   }
   entry.render=paint;paint();if(!entry.result&&!entry.pending&&!entry.error)request(0);
  }
  function openLink(row){
   init();if(!validCard(row))return;
-  const v=view, previous=detailCard, previousOwner=owner, previousState=detailState;
+  const v=view, previous=detailCard, previousOwner=owner, previousState=detailState, previousAdult=detailAdult;
   selectView('collections');
-  show(row,row.revision||0,v!=='collections'?()=>selectView(v):previous&&key(row)!==key(previous)?()=>show(previous,previous.revision||0,previousOwner,true,previousState):previousOwner);
+  const same=previous&&key(row)===key(previous);
+  show(row,row.revision||0,v!=='collections'?()=>selectView(v):previous&&!same?()=>show(previous,previous.revision||0,previousOwner,true,previousState,previousAdult):previousOwner,true,null,same?previousAdult:undefined);
  }
  return {sync,renderModPane,browseForGame,collectionLink,openLink};
 })();

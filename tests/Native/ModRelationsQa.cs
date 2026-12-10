@@ -56,6 +56,18 @@ sealed partial class Deck
    diag["filteredCount"]=await core.ExecuteScriptAsync("document.querySelector('.mod-rel-count')?.textContent||''");
   }
   else {checks["secondPage"]=false;checks["searchByName"]=false;}
+  var inventory=new Entry("7318624451073","Show Player In Inventory","skyrimspecialedition",178689);
+  library.Add(inventory);
+  await core.ExecuteScriptAsync("showModFromLibrary("+JsonSerializer.Serialize(inventory,json)+",'translations')");
+  checks["inventoryTranslations"]=(await Wait("[...document.querySelectorAll('.mod-rel-language > span')].some(e=>e.textContent==='Russian')")).ValueKind==JsonValueKind.True;
+  diag["inventoryLanguages"]=await core.ExecuteScriptAsync("[...document.querySelectorAll('.mod-rel-language > span')].map(e=>e.textContent)");
+  await core.ExecuteScriptAsync("showModFromLibrary("+JsonSerializer.Serialize(inventory,json)+",'dependents')");
+  checks["inventoryFullDependents"]=(await Wait("[...document.querySelectorAll('.mod-rel-title')].some(e=>e.textContent==='Apparel Preview')")).ValueKind==JsonValueKind.True;
+  diag["inventoryDependencyCount"]=await core.ExecuteScriptAsync("document.querySelectorAll('.mod-rel-title').length");
+  if(checks["inventoryFullDependents"]){
+   await core.ExecuteScriptAsync("(()=>{const form=document.querySelector('.mod-rel-search');form.querySelector('input').value='Apparel';form.requestSubmit();})()");
+   checks["inventorySearchOnWebsiteList"]=(await Wait("document.querySelector('.mod-relations')?.dataset.state==='ok'&&document.querySelectorAll('.mod-rel-title').length===1&&document.querySelector('.mod-rel-title')?.textContent==='Apparel Preview'")).ValueKind==JsonValueKind.True;
+  }
   checks["noDownloadOrBrowser"]=transfers.Count==0&&Application.OpenForms.Count==1&&sectionSource?.Control.Visible!=true;
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-mod-relations.json"),JsonSerializer.Serialize(new{checks,diag}));
  }

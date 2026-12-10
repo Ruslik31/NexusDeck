@@ -53,3 +53,36 @@ test('translations report proper empty and unavailable states for missing or unp
  assert.deepEqual(await run([]),{state:'empty',rows:[]});
  assert.deepEqual(await run([table([row('https://example.com/translation','Not listed on Nexus')])]),{state:'unavailable',rows:[]});
 });
+
+test('site dependency table keeps Nexus rows and notes, with one validated request per search page',async()=>{
+ const get=n=>name=>name==='href'?n:null;
+ const heading=node({tagName:'DT',textContent:'Mods using this mod (2,030)'});
+ const block=url=>node({parentElement:{previousElementSibling:heading},getAttribute:()=>url});
+ const root=node({querySelectorAll:s=>s.includes('data-lazy-url')?[
+  block('https://outside.example/api/games/1704/mods/12604/required-by'),
+  block('/api/games/1704/mods/123/required-by'),
+  block('/api/games/1704/mods/12604/required-by?show_adult_content=0&ignored=1')
+ ]:[]});
+ const makeRow=(href,title,notes='')=>node({querySelector:s=>({
+  'td.table-require-name > a':node({getAttribute:get(href),textContent:title}),
+  'td.table-require-notes':node({textContent:notes})
+ })[s]||null});
+ const table=node({querySelectorAll:s=>s==='tbody > tr'?[
+  makeRow('/skyrimspecialedition/mods/182085?source=example','MCM Patch','optional'),
+  makeRow('https://outside.example/skyrimspecialedition/mods/182085','Foreign')
+ ]:[]});
+ const doc={querySelector:s=>s==='table.required-by-table'?table:null,
+  querySelectorAll:()=>[node({textContent:'3'})]};
+ const window={};
+ let done;
+ const result=new Promise(resolve=>{done=resolve;});
+ Object.defineProperty(window,'__deckParsed',{set(value){this.parsed=value;if(value.data)done(value.data);},get(){return this.parsed;}});
+ const calls=[];
+ const context={window,URL,AbortSignal,location:{origin:'https://www.nexusmods.com',href:'https://www.nexusmods.com/skyrimspecialedition/mods/12604?tab=description'},
+  document:{querySelector:s=>s==='.tabcontent-mod-page'?root:null},
+  DOMParser:class{parseFromString(){return doc;}},
+  async fetch(url,options){calls.push([String(url),options.redirect]);return {ok:true,text:async()=>'<table></table>'};}};
+ vm.runInNewContext('('+source+')({tab:"mod-dependents",modId:12604,page:2,term:"MCM & Patch",token:"fixture"})',context);
+ assert.deepEqual(JSON.parse(JSON.stringify(await result)),{state:'ok',rows:[{title:'MCM Patch',url:'https://www.nexusmods.com/skyrimspecialedition/mods/182085',notes:'optional'}],page:2,pages:3,total:null});
+ assert.deepEqual(calls,[['https://www.nexusmods.com/api/games/1704/mods/12604/required-by?page=2&show_adult_content=0&sort=ASC&search=MCM+%26+Patch','error']]);
+});

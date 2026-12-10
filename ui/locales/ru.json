@@ -721,6 +721,7 @@
   "No translations found.": "Переводы не найдены.",
   "No dependent mods found.": "Связанные моды не найдены.",
   "Could not load translations.": "Не удалось загрузить переводы.",
+  "Showing the public API list. The Nexus page may have more results.": "Показаны данные из открытого API. На сайте Nexus список может быть полнее.",
   "Could not load dependent mods.": "Не удалось загрузить связанные моды.",
   "Download translation": "Скачать перевод",
   "Could not open this translation.": "Не удалось открыть этот перевод.",

@@ -45,6 +45,7 @@ window.DeckModRelations=(()=>{
   if(typeof count==='number')heading.append(el('span','mod-rel-count',format(count)));
   pane.append(section);
   section.append(heading);
+  const nexus=()=>send('open',sheet.c.mod.uid,'description');
   if(!translations){
    const form=el('form','mod-rel-search');form.setAttribute('role','search');
    const input=el('input');input.type='search';input.maxLength=100;input.value=state.term;
@@ -63,8 +64,13 @@ window.DeckModRelations=(()=>{
   }
   if(!state.data||!['ok','empty'].includes(state.data.state)){
    const p=el('p','muted',translations?t("Could not load translations."):t("Could not load dependent mods."));p.setAttribute('role','status');
-   section.append(p,btn(t("Retry"),'secondary',()=>{start(sheet,kind,state.page,state.term);renderModPane();}));
+   section.append(p,btn(t("Retry"),'secondary',()=>{start(sheet,kind,state.page,state.term);renderModPane();}),btn(t("Open on Nexus ↗"),'secondary',nexus));
    return;
+  }
+  if(state.data.apiFallback){
+   const p=el('p','muted',t("Showing the public API list. The Nexus page may have more results."));
+   p.setAttribute('role','status');
+   section.append(p,btn(t("Open on Nexus ↗"),'secondary',nexus));
   }
   if(state.data.partial){
    const p=el('p','muted',t("Search is limited to the first 8,000 entries."));p.setAttribute('role','status');section.append(p);

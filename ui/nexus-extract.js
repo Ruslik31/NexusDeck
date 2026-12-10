@@ -1,5 +1,5 @@
 ((options)=>{
- const {tab,page=1,item=0}=options, result={groups:[],pages:1,page};
+ const {tab,page=1,item=0,modId=0,term=""}=options, result={groups:[],pages:1,page};
  const $=(s,r=document)=>r?.querySelector(s), all=(s,r=document)=>Array.from(r?.querySelectorAll(s)||[]);
  const text=(node,max=500)=>String(node?.textContent||'').trim().replace(/\s+/g,' ').slice(0,max);
  const html=(node,max=24000)=>String(node?.innerHTML||'').slice(0,max);
@@ -64,6 +64,50 @@
   if(!root){
    if(/sign in|access denied|just a moment/i.test(document.title))return status('blocked');
    return status('unavailable');
+  }
+  if(tab==='mod-dependents'){
+   const own=':scope > .tab-description > .accordionitems > dl.accordion > dd > .tabbed-block[data-lazy-url]';
+   const blocks=all(own,root);
+   const requestPath=new RegExp('^/api/games/[1-9][0-9]*/mods/'+String(modId)+'/required-by$');
+   const urlFor=block=>{
+    try{
+     const u=new URL(block.getAttribute('data-lazy-url'),location.href);
+     return u.origin===location.origin&&!u.username&&!u.password&&requestPath.test(u.pathname)?u:null;
+    }catch{return null;}
+   };
+   const block=blocks.find(b=>b.parentElement?.previousElementSibling?.tagName==='DT'&&urlFor(b));
+   if(!block)return status('unavailable');
+   const url=urlFor(block);
+   const adult=url.searchParams.get('show_adult_content')==='1'?'1':'0';
+   url.search='';
+   url.searchParams.set('page',String(page));url.searchParams.set('show_adult_content',adult);
+   url.searchParams.set('sort','ASC');
+   if(term)url.searchParams.set('search',term);
+   const response=await fetch(url,{credentials:'same-origin',redirect:'error',headers:{'X-Requested-With':'XMLHttpRequest'},signal:AbortSignal.timeout(6500)});
+   if(!response.ok)return status(response.status===401||response.status===403?'blocked':'unavailable');
+   const resultText=await response.text();
+   if(resultText.length>500000)return status('unavailable');
+   const doc=new DOMParser().parseFromString(resultText,'text/html');
+   const table=$('table.required-by-table',doc);
+   if(!table)return status('unavailable');
+   const rows=[], known=new Set();
+   for(const tr of all('tbody > tr',table)){
+    const a=$('td.table-require-name > a',tr);
+    if(!a)continue;
+    let u;
+    try{u=new URL(a.getAttribute('href'),location.href);}catch{continue;}
+    if(u.protocol!=='https:'||u.port||u.username||u.password||!['www.nexusmods.com','nexusmods.com'].includes(u.hostname))continue;
+    if(!/^\/(?:games\/)?[a-z0-9][a-z0-9_-]{0,80}\/mods\/[1-9][0-9]{0,9}\/?$/i.test(u.pathname))continue;
+    u.search='';u.hash='';
+    const title=text(a,240);
+    if(!title||known.has(u.pathname))continue;
+    known.add(u.pathname);
+    rows.push({title,url:u.href,notes:text($('td.table-require-notes',tr),3000)});
+   }
+   const pages=Math.max(1,page,...all('.pagination a[data-required-by-page-url]',doc).map(a=>Number(text(a))).filter(n=>Number.isSafeInteger(n)&&n<=10000));
+   const label=text(block.parentElement.previousElementSibling,180);
+   const total=Number(label.match(/\(([0-9,. ]+)\)\s*$/)?.[1]?.replace(/[^0-9]/g,''));
+   return {state:rows.length?'ok':'empty',rows,page,pages,total:!term&&Number.isSafeInteger(total)?total:null};
   }
   if(tab==='mod-translations'){
    // Only the site-owned accordion before the author description, not matching tables in user HTML.

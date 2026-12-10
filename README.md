@@ -85,7 +85,7 @@ Use **Backspace**, **Alt + Left Arrow**, or the browser Back button on your keyb
 
 ## Nexus Mods Collections
 
-In **Collections**, search for collections, select a game, sort results, and save local favorites. Adult collections are hidden unless you enable them. Mod and collection links can open in Deck or in a browser.
+In **Collections**, search for collections, select a game, sort results, and save local favorites. The general collections catalog hides adult collections unless you enable them. The **Collections containing this mod** tab lists all matching collections, including those marked 18+. Mod and collection links can open in Deck or in a browser.
 
 Collection details have three tabs: **Description**, **Changelog**, and **Mods**. **Changelog** follows the selected revision. **Mods** opens the searchable list of required and optional mods and external resources directly, without scrolling through the description or expanding the list. Going back to the catalog returns you to the same place in the results.
 

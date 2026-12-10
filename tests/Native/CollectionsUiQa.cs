@@ -94,14 +94,23 @@ sealed partial class Deck {
    checks["collectionBackspaceReturnsToCollectionList"]=await Wait("document.querySelector('#ndcDetail').hidden&&!document.querySelector('#ndcCatalog').hidden");
   }
   await core.ExecuteScriptAsync("document.querySelector('#ndcAdult').checked=false");
-  var mod=await FindLinkedCard("skyrimspecialedition",12604,default);
+  var mod=await FindLinkedCard("skyrimspecialedition",178689,default);
+  var allForMod=await QueryCollections("skyrimspecialedition","","likes",0,mod.mod.uid,default,"any");
   await core.ExecuteScriptAsync("showCatalogDetails("+JsonSerializer.Serialize(mod,json)+",'collections')");
   checks["collectionsInModCard"]=await Wait("document.querySelectorAll('#mod-tab-panel .ndc-card').length>0");
   if(checks["collectionsInModCard"]){
-   await core.ExecuteScriptAsync("document.querySelector('#mod-tab-panel .ndc-card .ndc-link').click()");
-   checks["collectionOpenedFromMod"]=await Wait("!document.querySelector('#ndcDetail').hidden && !document.querySelector('#dialog').open && document.querySelector('#ndcDetail h1')!==null");
-   await core.ExecuteScriptAsync("document.querySelector('#ndc-tab-description').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
-   checks["backToMod"]=await Wait("document.querySelector('#dialog').open && document.querySelector('#mod-tab-collections')?.getAttribute('aria-selected')==='true'");
+   checks["modCollectionsIncludeAdultWithoutCatalogOptIn"]=await Wait("!document.querySelector('#ndcAdult').checked&&!!document.querySelector('#mod-tab-panel .ndc-card .ndc-adult')");
+   var count=allForMod.total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+   checks["modCollectionsShowUnfilteredApiCount"]=await Wait("document.querySelector('#mod-tab-panel [role=status]')?.textContent.includes(new Intl.NumberFormat(DeckLocale.language).format("+count+"))");
+   checks["modCollectionsPaginateAllResults"]=await Wait("document.querySelector('#mod-tab-panel .catalog-jump input')?.value==='1'&&!document.querySelector('#mod-tab-panel nav.catalog-pages').hidden");
+   await core.ExecuteScriptAsync("document.querySelector('#mod-tab-panel .ndc-card:has(.ndc-adult) .ndc-link')?.click()");
+   checks["collectionOpenedFromMod"]=await Wait("!document.querySelector('#ndcDetail').hidden && !document.querySelector('#dialog').open && document.querySelector('#ndcDetail h1')!==null && !!document.querySelector('#ndcDetail .ndc-hero .ndc-adult') && !document.querySelector('#ndcAdult').checked");
+   if(checks["collectionOpenedFromMod"]){
+    await core.ExecuteScriptAsync("(()=>{const rev=document.querySelector('#ndcDetail .ndc-detail-tools select');const target=[...rev.options].find(o=>o.value!==rev.value);if(!target)return;window.qaScopedRevision=target.value;rev.value=target.value;rev.dispatchEvent(new Event('change'));})()");
+    checks["modCollectionRevisionKeepsScopedAccess"]=await Wait("window.qaScopedRevision&&document.querySelector('#ndcDetail .ndc-detail-tools select')?.value===window.qaScopedRevision&&!document.querySelector('#ndcAdult').checked");
+    await core.ExecuteScriptAsync("document.querySelector('#ndc-tab-description')?.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+    checks["backToMod"]=await Wait("document.querySelector('#dialog').open && document.querySelector('#mod-tab-collections')?.getAttribute('aria-selected')==='true' && !document.querySelector('#ndcAdult').checked");
+   }
   }
   await core.ExecuteScriptAsync("if(document.querySelector('#dialog').open)document.querySelector('#dialog').close()");
   checks["unsafeCollectionLinksRejected"]=await Wait("!window.DeckCollections.collectionLink('https://www.nexusmods.com.evil.example/games/skyrimspecialedition/collections/qdurkx')");
