@@ -1,6 +1,6 @@
 # Nexus Deck localization
 
-The original Russian messages act as source keys. UI and native messages share the flat UTF-8 JSON maps under `ui/locales`. A locale is listed in `available.json` only after passable UI, native dialog, and settings coverage. Unrecognized Windows UI languages fall back to English; an unavailable individual translation falls back to English and then to the original source.
+Russian is the source language: its text is already embedded in `ui/index.html`, the UI scripts and the C# source. It is listed in `ui/locales/available.json`, but no `ru.json` is needed. The source inventories are `ui-source.json`, `native-source.json`, and `preferences-source.json` in this directory. Other languages use the flat UTF-8 JSON maps under `ui/locales`. A locale is listed in `available.json` only after passable UI, native dialog, and settings coverage. Unrecognized Windows UI languages fall back to English; an unavailable individual translation falls back to English and then to the original source.
 
 - Keep indexed placeholders such as `{0}` and `{1}` intact. They can change order. Prefer one phrase with placeholders over translated pieces joined with strings.
 - Do not translate game names, mod names, account names, API enum values, or CSS selectors. Preserve names and terms supplied by Nexus Mods in catalog data. Distinguish **Endorsements**, **Tracked mods**, and **Favorites**; use **Files**, **Requirements**, and **Download History** where they refer to the matching Nexus features.

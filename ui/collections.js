@@ -18,9 +18,9 @@ window.DeckCollections=(()=>{
  }
  function call(action,data={}){
   return new Promise((resolve,reject)=>{
-   if(!web){rejet(new Error());return;}
+   if(!web){reject(new Error());return;}
    const value='collections-'+(++seq);
-   const timer=setTimeout(()=>{jobs.delete(value);rejet(new Error());},21000);
+   const timer=setTimeout(()=>{jobs.delete(value);reject(new Error());},21000);
    jobs.set(value,{resolve,reject,timer});
    web.postMessage({action,value,...data});
   });
@@ -29,7 +29,7 @@ window.DeckCollections=(()=>{
   const msg=e.data;
   if(!['collectionResults','modCollectionResults','collectionDetail','collectionGames'].includes(msg?.type))return;
   const job=jobs.get(msg.id);if(!job)return;
-  jobs.delete(msg.id);clearTimeout(job.timer);if(msg.error)job.rejet(new Error());else job.resolve(msg.result??msg.rows);
+  jobs.delete(msg.id);clearTimeout(job.timer);if(msg.error)job.reject(new Error());else job.resolve(msg.result??msg.rows);
  });
  const button=(label,css,fn)=>{const b=btn(label,css,fn);b.type='button';return b;};
  const search=(caption,max=100)=>{const e=el('input');e.type='search';e.maxLength=max;e.placeholder=caption;return e;};
@@ -99,11 +99,20 @@ window.DeckCollections=(()=>{
   where.replaceChildren();if(!result||!result.pageSize){where.hidden=true;return;}
   const count=Math.max(1,Math.min(416,Math.ceil(result.total/result.pageSize)));
   where.hidden=count===1;if(where.hidden)return;
-  const prev=button(t("← Назад"),'secondary',()=>reload(result.page-1)),next=button(t("Далее →"),'secondary',()=>reload(result.page+1));
+  const prev=button(t("← Назад"),'secondary',()=>reload(result.page-1)),next=button(t("Дальше →"),'secondary',()=>reload(result.page+1));
   prev.disabled=result.page===0;next.disabled=result.page>=count-1;
-  const jump=el('form'),n=el('input');n.type='number';n.min='1';n.max=String(count);n.step='1';n.value=String(result.page+1);n.setAttribute('aria-label',t("Страница"));
-  const go=el('button','secondary',t("Перейти"));go.type='submit';jump.append(n,el('span','ndc-meta','/ '+num(count)),go);
-  jump.onsubmit=e=>{e.preventDefault();const p=Number(n.value);if(Number.isInteger(p)&&p>=1&&p<=count&&p-1!==result.page)reload(p-1);};
+  const jump=el('form','catalog-jump'),n=el('input');jump.noValidate=true;
+  n.type='text';n.inputMode='numeric';n.pattern='[0-9]+';n.maxLength=5;n.autocomplete='off';n.value=String(result.page+1);n.setAttribute('aria-label',t("Страница"));
+  const total=el('span','',t("из ")+num(count));total.setAttribute('data-page-total','');
+  const go=el('button','secondary',t("Перейти"));go.type='submit';jump.append(el('span','',t("Страница")),n,total,go);
+  n.oninput=()=>n.removeAttribute('aria-invalid');
+  jump.onsubmit=e=>{
+   e.preventDefault();const raw=n.value.trim(),p=Number(raw);
+   if(!/^\d+$/.test(raw)||p<1||p>count){
+    n.setAttribute('aria-invalid','true');notice(t("Введи номер страницы от 1 до {0}.",num(count)));n.focus();n.select();return;
+   }
+   n.value=String(p);n.removeAttribute('aria-invalid');if(p-1!==result.page)reload(p-1);
+  };
   where.append(prev,jump,next);
  }
  function drawList(result){
@@ -250,7 +259,7 @@ window.DeckCollections=(()=>{
   if(!d?.c?.mod?.uid||d.c.mod.modId<=0){pane.append(el('p','ndc-meta',t("Коллекции не найдены.")));return;}
   let entry=seen.get(d);
   if(!entry){entry={page:0,result:null,pending:false,error:false};seen.set(d,entry);}
-  const node=el('section'),message=live(el('p','ndc-meta')),results=el('div','ndc-grid'),pages=el('nav','ndc-pagebar');
+  const node=el('section'),message=live(el('p','ndc-meta')),results=el('div','ndc-grid'),pages=el('nav','catalog-pages');
   node.append(message,results,pages);pane.append(node);
   function paint(){
    if(d.tab!=='collections'||!node.isConnected)return;

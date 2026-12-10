@@ -2,7 +2,7 @@
 .grab{position:absolute;z-index:2;right:43px;top:7px;background:#171b20e9;color:#ffad67;width:31px;height:31px;border-radius:7px;font-size:19px}.list .grab{top:8px;left:71px;right:auto}.file-label{display:grid;gap:6px;color:var(--muted);font-size:12px}.file-select{max-width:none;width:100%;font-size:14px}.file-meta{margin:8px 0 15px;color:var(--muted);font-size:12px}.file-browser{margin-bottom:3px}
 .top-actions{display:flex;gap:8px}.transfer-list{max-height:48vh;overflow:auto;margin:8px 0}.transfer{padding:10px 0;border-bottom:1px solid #34383e}.transfer-head{display:flex;justify-content:space-between;gap:7px}.transfer progress{width:100%;margin:7px 0 2px;accent-color:#ffad67}.transfer small,.transfer .transfer-info{color:#aeb9c4;font-size:12px}.transfer .secondary{display:block;margin:6px 0 0;padding:4px 8px}
 [hidden]{display:none!important}
-#catalog{padding:16px clamp(14px,2.4vw,36px) 36px}
+:is(#catalog,#deckCollections){padding:16px clamp(14px,2.4vw,36px) 36px}
 .catalog-head{padding:26px 26px 20px;margin-bottom:18px;border:1px solid #38312d;border-radius:20px;background:linear-gradient(112deg,#302320,#17191c 74%)}
 .catalog-head h1{font-size:clamp(2rem,4vw,3.8rem);margin:.15em 0;letter-spacing:-.05em}.catalog-head p{margin:.5em 0;color:#d4c9c4}
 .catalog-filters{display:grid;grid-template-columns:1.6fr 1.15fr 1fr 1fr;gap:12px;align-items:start;margin-bottom:12px}
@@ -64,7 +64,7 @@ dialog:has(.mod-sheet) .close{background:#262a2e;border-color:#42484c;z-index:2}
 .mod-gallery img{width:100%;height:auto;max-height:360px;object-fit:contain;background:#15191c;border-radius:8px}
 
 .catalog-pages{flex-wrap:wrap;gap:8px}.catalog-pages-top{margin:8px 0 14px;scroll-margin-top:12px}
-.catalog-jump{display:flex;align-items:center;gap:7px}.catalog-jump input{width:3.75rem;text-align:center;border:1px solid #44494d;border-radius:8px;background:#1a1f23;color:#f5efea;padding:7px 4px;font:inherit;font-variant-numeric:tabular-nums}
+.catalog-jump{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;min-width:0;max-width:100%}.catalog-jump input{width:3.75rem;min-height:36px;text-align:center;border:1px solid #44494d;border-radius:var(--filter-radius);background:var(--filter-bg);color:var(--ink);padding:7px 4px;font:inherit;font-variant-numeric:tabular-nums}
 .catalog-jump input[aria-invalid="true"]{border-color:#fa9a91}.catalog-jump input:disabled{opacity:.55}
 .catalog-jump [data-page-total]{min-width:3.35em;font-variant-numeric:tabular-nums}
 

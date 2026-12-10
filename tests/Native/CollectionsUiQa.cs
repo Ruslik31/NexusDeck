@@ -15,6 +15,24 @@ sealed partial class Deck {
   checks["onlyCollectionsVisible"]=await Wait("!document.querySelector('#deckCollections').hidden && document.querySelector('#catalog').hidden && document.querySelector('.collection').hidden && document.querySelector('.hero').hidden");
   checks["realCatalogCards"]=await Wait("document.querySelectorAll('#ndcList .ndc-card').length>=2");
   if(checks["realCatalogCards"]){
+   checks["sharedCollectionPager"]=await Wait("""
+    (()=>{const fields=[...document.querySelectorAll('#ndcTop .catalog-jump input,#ndcBottom .catalog-jump input')];
+     const reference=getComputedStyle(document.querySelector('#catPageInputTop'));
+     return fields.length===2&&fields.every(e=>e.type==='text'&&e.inputMode==='numeric'&&e.value==='1'
+      &&e.closest('form').querySelector('[data-page-total]').textContent.trim().length>0
+      &&['backgroundColor','borderTopLeftRadius','minHeight'].every(k=>getComputedStyle(e)[k]===reference[k]));})()
+    """);
+   checks["collectionPagerRejectsInvalidInput"]=await Wait("""
+    (()=>{const input=document.querySelector('#ndcTop .catalog-jump input');if(!input)return false;
+     input.value='1e2';input.form.dispatchEvent(new Event('submit',{cancelable:true}));
+     const rejected=input.getAttribute('aria-invalid')==='true';
+     input.value='1';input.dispatchEvent(new Event('input'));
+     return rejected&&!input.hasAttribute('aria-invalid')&&document.querySelectorAll('#ndcList .ndc-card').length>=2;})()
+    """);
+   await core.ExecuteScriptAsync("(()=>{const n=document.querySelector('#ndcTop .catalog-jump input');if(n){n.value='2';n.form.requestSubmit();}})()");
+   checks["collectionPagerOpensRequestedPage"]=await Wait("[...document.querySelectorAll('#ndcTop .catalog-jump input,#ndcBottom .catalog-jump input')].filter(e=>e.value==='2').length===2");
+   await core.ExecuteScriptAsync("document.querySelector('#ndcTop button')?.click()");
+   checks["collectionPagerReturnsToFirstPage"]=await Wait("document.querySelector('#ndcTop .catalog-jump input')?.value==='1' && document.querySelectorAll('#ndcList .ndc-card').length>=2");
    checks["collectionCardsSeparateStats"]=await Wait("!!document.querySelector(\'#ndcList .ndc-identity\') && !!document.querySelector(\'#ndcList .ndc-stats .ndc-chip\') && getComputedStyle(document.querySelector(\'#ndcList .ndc-summary\')).webkitLineClamp===\'5\'");
    checks["collectionCoversUniform"]=await Wait("[...document.querySelectorAll(\'#ndcList .ndc-art\')].every(e=>Math.abs(e.clientWidth/e.clientHeight-16/9)<0.035)");
    await core.ExecuteScriptAsync("document.querySelector('#ndcList .ndc-actions button:last-child').click();document.querySelector('#ndcSaved').click()");

@@ -58,15 +58,22 @@ dialog .layout-setting input{width:auto;accent-color:var(--hot);margin:0}
 
 /* Shared filter surfaces, including the game picker when moved to the library. */
 :root{--filter-bg:var(--surface);--filter-border:var(--line);--filter-radius:9px;--filter-height:40px}
-.catalog-filters :is(input,select),.cat-game-trigger,.toolbar .search,.toolbar select,#catGamePanel #catGameQuery,#catGamePanel #catGameSort{
+:is(.catalog-filters,.ndc-filters,.ndc-detail-tools,.ndc-native-search,.view-history-filters,.mod-rel-search,.filter-section) :is(input:not([type=checkbox]),select),
+.nd-section-search,.cat-game-trigger,.toolbar .search,.toolbar select,#catGamePanel #catGameQuery,#catGamePanel #catGameSort{
  min-height:var(--filter-height);background-color:var(--filter-bg);border:1px solid var(--filter-border);border-radius:var(--filter-radius);color:var(--ink);font-weight:500;
 }
-.catalog-filters :is(input,select),.cat-game-trigger,#catGamePanel #catGameQuery{padding:9px 11px}
-.catalog-filters :is(input,select),.cat-game-trigger{font-size:.875rem}
-.catalog-filters label,#catGameLabel,#catGamePanel label{color:var(--muted)}
-.catalog-filters input::placeholder,#catGamePanel #catGameQuery::placeholder{color:var(--muted);opacity:1}
-:is(.catalog-filters,.toolbar,#catGamePanel) select{padding-inline:10px;text-overflow:ellipsis}
-:is(.catalog-filters,.toolbar,#catGamePanel) select option{background:var(--filter-bg);color:var(--ink)}
+:is(.catalog-filters,.ndc-filters,.ndc-detail-tools,.ndc-native-search,.view-history-filters,.mod-rel-search,.filter-section) :is(input:not([type=checkbox]),select),
+.nd-section-search,.cat-game-trigger,#catGamePanel #catGameQuery{padding:9px 11px;min-width:0;max-inline-size:100%}
+input[type=checkbox]{accent-color:var(--hot)}
+:is(.catalog-filters,.ndc-filters,.ndc-detail-tools,.ndc-native-search,.view-history-filters,.mod-rel-search,.filter-section) :is(input:not([type=checkbox]),select),
+.nd-section-search,.cat-game-trigger{font-size:.875rem}
+:is(.catalog-filters,.ndc-filters,.ndc-detail-tools,.view-history-filters) label:not(.ndc-check){
+ display:grid;gap:6px;color:var(--muted);font-size:.81rem;font-weight:650;
+}
+#catGameLabel,#catGamePanel label{color:var(--muted)}
+input::placeholder,.nd-section-search::placeholder{color:var(--muted);opacity:1}
+select{text-overflow:ellipsis}
+select option{background:var(--filter-bg);color:var(--ink)}
 .cat-game-trigger[aria-expanded=true]{border-color:var(--hot)}
 .cat-game-trigger>span:last-child{flex:none;color:var(--muted);width:14px;text-align:center}
 #catGamePanel label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:.81rem;font-weight:650;margin:0 0 9px}

@@ -86,6 +86,21 @@ sealed partial class Deck
     return Array.from(groups.values()).some(a=>a.length>1)&&Array.from(groups.values()).every(a=>Math.max(...a)-Math.min(...a)<1.1);})()
    """);
   checks["pageFitsAt125"]=await Is("document.documentElement.scrollWidth<=window.innerWidth+1");
+  checks["sharedFilterAppearance"]=await Is("""
+   (()=>{const base=document.querySelector('#catQuery');
+    const keys=['backgroundColor','borderTopColor','borderTopWidth','borderTopLeftRadius','minHeight','fontSize','color'];
+    return ['ndcQuery','ndcGameWords','ndcGame','ndcSort','viewHistorySearch','viewHistoryFrom','viewHistoryGame','catFilterLink']
+     .every(id=>keys.every(key=>getComputedStyle(document.getElementById(id))[key]===getComputedStyle(base)[key]));})()
+   """);
+  checks["collectionFiltersFitAt125"]=await Is("""
+   (()=>{const catalog=document.querySelector('#catalog'),collections=document.querySelector('#deckCollections');
+    catalog.hidden=true;collections.hidden=false;
+    try{const fields=[...collections.querySelectorAll('#ndcFilters input:not([type=checkbox]),#ndcFilters select')];
+     const bounds=collections.getBoundingClientRect();
+     return fields.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=bounds.left&&r.right<=bounds.right&&r.height>=39;})
+      &&document.documentElement.scrollWidth<=window.innerWidth+1;
+    }finally{collections.hidden=true;catalog.hidden=false;}})()
+   """);
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-layout.json"),JsonSerializer.Serialize(checks));
  }
 }

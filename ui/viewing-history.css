@@ -3,8 +3,8 @@
 .view-history-head h1{margin:6px 0}
 .view-history-head p{margin:0;color:var(--muted)}
 .view-history-filters{display:grid;grid-template-columns: minmax(170px,1.3fr) repeat(2,minmax(125px,1fr)) repeat(2,minmax(120px,0.75fr));gap:10px;margin:18px 0 10px}
-.view-history-filters label{display:grid;min-width:0;gap:5px;font-size:12px;color:var(--muted)}
-.view-history-filters input,.view-history-filters select{width:100%;min-width:0;box-sizing:border-box;min-height:var(--filter-height,40px);padding:7px 8px;border:1px solid var(--filter-border,var(--line));border-radius:var(--filter-radius,9px);background:var(--filter-bg,var(--surface));color:var(--ink)}
+.view-history-filters label{min-width:0}
+.view-history-filters input,.view-history-filters select{width:100%;max-width:none}
 .view-history-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .view-history-note,.view-history-context,.view-history-opened small{color:var(--muted)}
 .view-history-note{font-size:13px}
