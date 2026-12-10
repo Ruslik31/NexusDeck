@@ -2,7 +2,7 @@
 window.DeckCollections=(()=>{
  const web=window.chrome?.webview, jobs=new Map(), seen=new WeakMap();
  let seq=0, root, list, status, top, bottom, detail, filter, form, gameWords, gameSelect, query, sort, savedOnly, active=false, started=false;
- let listRev=0, gameRev=0, detailRev=0, owner=null, detailCard=null;
+ let listRev=0, gameRev=0, detailRev=0, owner=null, detailCard=null, detailState=null;
  const validGame=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9_-]{0,80}$/.test(value);
  const validSlug=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(value);
  const num=value=>new Intl.NumberFormat(DeckLocale.language).format(Number(value)||0);
@@ -90,8 +90,9 @@ window.DeckCollections=(()=>{
    if(thumb.complete&&thumb.naturalHeight){fit();thumb.removeEventListener('load',fit);}
   }
   const base=el('div','ndc-card-main'),title=el('h3'),actions=el('div','ndc-actions');
-  const open=button(row.name,'ndc-link',()=>enter(row));open.title=row.name;title.append(open);
-  actions.append(button(t("Open collection"),'secondary',()=>enter(row)),favoriteButton(row,rerender));
+  const open=button(row.name,'ndc-link',()=>enter(row,open));open.title=row.name;title.append(open);
+  const openAction=button(t("Open collection"),'secondary',()=>enter(row,openAction));
+  actions.append(openAction,favoriteButton(row,rerender));
   base.append(title,metadata(row));if(row.summary?.trim())base.append(el('p','ndc-summary',row.summary.trim()));base.append(actions);
   box.append(art,base);return box;
  }
@@ -156,10 +157,16 @@ window.DeckCollections=(()=>{
  }
  function sync(){
   init();const was=active;active=view==='collections';root.hidden=!active;
-  if(!active){if(was){detailRev++;detailCard=null;owner=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();}return;}
+  if(!active){if(was){detailRev++;detailCard=null;detailState=null;owner=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();}return;}
   if(!started){started=true;games('');load(0);}
  }
- function openFromList(row){show(row,0,null);}
+ function openFromList(row,trigger){
+  const origin={left:scrollX,top:scrollY,behavior:'instant'};
+  show(row,0,()=>{
+   (trigger?.isConnected?trigger:query).focus({preventScroll:true});
+   scrollTo(origin);
+  });
+ }
  function openFromMod(row,d){
   if(!validCard(row))return;
   const v=view;
@@ -174,19 +181,20 @@ window.DeckCollections=(()=>{
   gameSelect.value=domain;query.value='';savedOnly.checked=false;load(0);root.scrollIntoView({block:'start'});
  }
  function closeDetail(back=true){
-  detailRev++;detailCard=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();const restore=owner;owner=null;
+  detailRev++;detailCard=null;detailState=null;filter.hidden=false;detail.hidden=true;detail.replaceChildren();const restore=owner;owner=null;
   if(back&&restore)restore();else if(active){root.scrollIntoView({block:'start'});$('ndcQuery').focus({preventScroll:true});}
  }
- async function show(row,revision=0,returnTo=owner,scroll=true){
+ async function show(row,revision=0,returnTo=owner,scroll=true,remember=null){
   if(!validCard(row))return;
+  detailState=remember||(detailCard&&key(row)===key(detailCard)?detailState:null)||{tab:'description',query:'',kind:'',limit:60};
   detailCard=row;owner=returnTo;const version=++detailRev;
   filter.hidden=true;detail.hidden=false;
-  const back=()=>button(t("← Back"),'secondary',()=>closeDetail());
+  const back=()=>{const control=button(t("← Back"),'secondary',()=>closeDetail());control.dataset.collectionBack='';return control;};
   detail.replaceChildren(back(),live(el('p','ndc-meta',t("Fetching results…"))));if(scroll)root.scrollIntoView({block:'start'});
   try{
    const data=await call('collectionDetails',{game:row.game,slug:row.slug,revision:String(revision),adult:$('ndcAdult').checked?'any':''});
    if(version!==detailRev||!active)return;
-   renderDetail(data,back());
+   renderDetail(data,back(),detailState);
   }catch{
    if(version!==detailRev||!active)return;
    const retry=button(t("Retry"),'secondary',()=>show(row,revision,returnTo,false));
@@ -195,7 +203,41 @@ window.DeckCollections=(()=>{
   }
  }
  function subsection(title){const block=el('section','ndc-body');block.append(el('h3','',title));return block;}
- function renderDetail(data,back){
+ function detailTabs(state){
+  const anchor=el('div','ndc-tabs-anchor'),bar=el('div','ndc-tabs'),panels={},tabs=[];
+  bar.setAttribute('role','tablist');bar.setAttribute('aria-label',t("Collections"));
+  const names=[['description',t("Description")],['changelog',t("Changelog")],['mods',t("Mods")]];
+  function select(index,focus=false,resetScroll=false){
+   const prev=state.tab;
+   state.tab=names[index][0];
+   const scrollToTop=resetScroll&&prev!==state.tab&&anchor.getBoundingClientRect().top<0;
+   tabs.forEach((tab,i)=>{
+    const selected=i===index;
+    tab.tabIndex=selected?0:-1;tab.setAttribute('aria-selected',String(selected));panels[names[i][0]].hidden=!selected;
+   });
+   if(scrollToTop)anchor.scrollIntoView({block:'start'});
+   if(focus)tabs[index].focus({preventScroll:true});
+  }
+  names.forEach(([id,label],i)=>{
+   const tab=button(label,'ndc-tab',()=>select(i,false,true)),panel=el('section','ndc-tab-panel');
+   tab.id='ndc-tab-'+id;panel.id='ndc-panel-'+id;
+   tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);
+   panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
+   tab.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const rtl=getComputedStyle(bar).direction==='rtl'? -1:1;
+    const step=e.key==='ArrowRight'?rtl:e.key==='ArrowLeft'?-rtl:0;
+    const target=step?(i+step+names.length)%names.length:e.key==='Home'?0:e.key==='End'?names.length-1:-1;
+    if(target<0)return;
+    e.preventDefault();select(target,true,true);
+   });
+   bar.append(tab);tabs.push(tab);panels[id]=panel;
+  });
+  select(Math.max(0,names.findIndex(([id])=>id===state.tab)));
+  detail.append(anchor,bar,...Object.values(panels));
+  return panels;
+ }
+ function renderDetail(data,back,state){
   const row=validCard(data.card)?data.card:detailCard;
   const selected=data.selected||{},hero=el('section','ndc-hero'),heading=el('div'),avatar=image(row.image);
   if(avatar){hero.append(avatar);avatar.addEventListener('error',()=>{avatar.remove();hero.classList.add('ndc-noart');},{once:true});}else hero.classList.add('ndc-noart');
@@ -209,6 +251,7 @@ window.DeckCollections=(()=>{
   hero.append(heading);
   const tools=el('div','ndc-detail-tools'),revisions=el('select');
   const selectedNo=Number(selected.revision??row.revision);
+  if(selectedNo>0)detailCard={...row,revision:selectedNo};
   const options=new Map((data.revisions||[]).map(r=>[Number(typeof r==='number'?r:r.revision??r.revisionNumber),r]));
   if(selectedNo>0&&!options.has(selectedNo))options.set(selectedNo,selected);
   for(const [rev,r] of [...options].sort((a,b)=>b[0]-a[0])){
@@ -222,23 +265,27 @@ window.DeckCollections=(()=>{
   const download=window.DeckCollectionDownloads?.controls(row,selected);if(download?.children.length)detail.append(download);
   const tags=[...(data.badges||[]),row.category,...(data.tags||[])].filter(Boolean);
   if(tags.length){const chips=el('div','ndc-chips');for(const tag of new Set(tags))chips.append(el('span','tag',tag));detail.append(chips);}
+  const panels=detailTabs(state);
   const gallery=(data.media||[]).map(item=>({title:item.title,src:imageSource(item.url)})).filter(item=>item.src);
-  if(gallery.length){const gallerySection=subsection(t("Images")),strip=el('div','ndc-gallery');gallery.forEach((item,index)=>{const a=button('','secondary',()=>showGalleryViewer(gallery.map(x=>x.src),index,a));a.setAttribute('aria-label',item.title||t("Images"));a.append(image(item.src));strip.append(a);});gallerySection.append(strip);detail.append(gallerySection);}
-  if(data.description){const desc=subsection(t("Description"));desc.append(descriptionBlock(CollectionMarkdown.markup(data.description),null,true));detail.append(desc);}
-  if(selected.installationInfo){const instructions=subsection(t("Installation instructions"));instructions.append(descriptionBlock(CollectionMarkdown.markup(selected.installationInfo),null,true));detail.append(instructions);}
-  if(selected.changelog){const changes=subsection(t("Changelog"));changes.append(descriptionBlock(CollectionMarkdown.markup(selected.changelog),null,true));detail.append(changes);}
+  if(gallery.length){const gallerySection=subsection(t("Images")),strip=el('div','ndc-gallery');gallery.forEach((item,index)=>{const a=button('','secondary',()=>showGalleryViewer(gallery.map(x=>x.src),index,a));a.setAttribute('aria-label',item.title||t("Images"));a.append(image(item.src));strip.append(a);});gallerySection.append(strip);panels.description.append(gallerySection);}
+  if(data.description){const desc=subsection(t("Description"));desc.append(descriptionBlock(CollectionMarkdown.markup(data.description),null,true));panels.description.append(desc);}
+  else panels.description.append(el('p','ndc-meta',t("No full description available.")));
+  if(selected.installationInfo){const instructions=subsection(t("Installation instructions"));instructions.append(descriptionBlock(CollectionMarkdown.markup(selected.installationInfo),null,true));panels.description.append(instructions);}
+  if(selected.changelog){const changes=subsection(t("Changelog"));changes.append(descriptionBlock(CollectionMarkdown.markup(selected.changelog),null,true));panels.changelog.append(changes);}
+  else panels.changelog.append(el('p','ndc-meta',t("No entries yet.")));
   const items=Array.isArray(selected.items)?selected.items:[];
-  const contents=subsection(t("Collection contents")),controls=el('div','ndc-native-search'),q=search(t("Search by mod name…")),choice=el('select'),matches=live(el('span','ndc-meta')),output=el('div'), more=button(t("Show more"),'secondary',()=>{limit+=60;draw(false);});
+  const contents=subsection(t("Collection contents")),controls=el('div','ndc-native-search'),q=search(t("Search by mod name…")),choice=el('select'),matches=live(el('span','ndc-meta')),output=el('div'), more=button(t("Show more"),'secondary',()=>{state.limit+=60;draw(false);});
   q.setAttribute('aria-label',q.placeholder);
   for(const [value,name] of [['',t("All")],['required',t("Required")],['optional',t("Optional")]])choice.add(new Option(name,value));
   choice.setAttribute('aria-label',t("Collection contents"));controls.append(q,choice,matches);
-  let limit=60;
+  q.value=state.query;choice.value=state.kind;
   function draw(reset=true){
-   if(reset)limit=60;
+   if(reset)state.limit=60;
+   state.query=q.value;state.kind=choice.value;
    const term=q.value.trim().toLocaleLowerCase();
    const filtered=items.filter(item=>(!choice.value||(choice.value==='optional')===!!item.optional)&&(!term||[item.name,item.modName,item.fileName].some(v=>String(v||'').toLocaleLowerCase().includes(term))));
    matches.textContent=t("Mods: {0}",num(filtered.length));
-   output.replaceChildren(...filtered.slice(0,limit).map(item=>{
+   output.replaceChildren(...filtered.slice(0,state.limit).map(item=>{
     const line=el('div','ndc-row'),name=item.modName||item.name||item.fileName||'—';
     const gid=item.game||row.game,id=Number(item.modId);
     if(validGame(gid)&&Number.isSafeInteger(id)&&id>0)line.append(button(name,'ndc-link',()=>offerDeckLink('https://www.nexusmods.com/'+gid+'/mods/'+id)));
@@ -246,13 +293,13 @@ window.DeckCollections=(()=>{
     line.append(el('span','ndc-meta',[item.fileName&&item.fileName!==name?item.fileName:'',item.version,item.optional?t("Optional dependency"):t("Required dependency")].filter(Boolean).join(' · ')));return line;
    }));
    if(!filtered.length)output.append(el('p','ndc-meta',t("Nothing matches these filters.")));
-   more.hidden=filtered.length<=limit;
+   more.hidden=filtered.length<=state.limit;
   }
-  q.oninput=()=>draw();choice.onchange=()=>draw();draw();contents.append(controls,output,more);detail.append(contents);
+  q.oninput=()=>draw();choice.onchange=()=>draw();draw(false);contents.append(controls,output,more);panels.mods.append(contents);
   if(selected.resources?.length){
    const links=subsection(t("External resources"));
    for(const resource of selected.resources){const line=el('div','ndc-row'),link=deckLinkRoutes.valid(resource.url);line.append(link?button(resource.name,'ndc-link',()=>offerDeckLink(link.href)):el('strong','',resource.name),el('span','ndc-meta',[resource.author,resource.version,resource.optional?t("Optional dependency"):t("Required dependency")].filter(Boolean).join(' · ')));links.append(line);}
-   detail.append(links);
+   panels.mods.append(links);
   }
  }
  function renderModPane(d,pane){
@@ -280,9 +327,9 @@ window.DeckCollections=(()=>{
  }
  function openLink(row){
   init();if(!validCard(row))return;
-  const v=view, previous=detailCard, previousOwner=owner;
+  const v=view, previous=detailCard, previousOwner=owner, previousState=detailState;
   selectView('collections');
-  show(row,row.revision||0,v!=='collections'?()=>selectView(v):previous&&key(row)!==key(previous)?()=>show(previous,previous.revision||0,previousOwner):previousOwner);
+  show(row,row.revision||0,v!=='collections'?()=>selectView(v):previous&&key(row)!==key(previous)?()=>show(previous,previous.revision||0,previousOwner,true,previousState):previousOwner);
  }
  return {sync,renderModPane,browseForGame,collectionLink,openLink};
 })();

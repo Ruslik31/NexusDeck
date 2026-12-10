@@ -228,7 +228,7 @@ function renderViewingHistory(){
   historyCoverQueue.clear();
   const empty=el('div','empty');
   empty.append(el('p','',viewingRows.length?t("Nothing matches these filters."):t("Mods whose pages you open in Nexus Deck will show up here.")));
-  if(!viewingRows.length)empty.append(btn(t("Open catalog"),'secondary',()=>selectView('catalog',true)));
+  if(!viewingRows.length)empty.append(btn(t("Open catalog"),'secondary',()=>DeckNavigation.section('catalog')));
   list.append(empty);return;
  }
  const visible=matching.slice(0,viewingShown);
@@ -254,6 +254,7 @@ function refreshViewingHistory(){
 }
 function wireViewingHistory(){
  $('viewHistoryGame').onchange=()=>{
+  if(game!==$('viewHistoryGame').value)DeckNavigation.remember();
   game=$('viewHistoryGame').value;viewingShown=48;paint();
  };
  for(const id of ['viewHistorySearch','viewHistoryKind','viewHistoryFrom','viewHistoryTo'])

@@ -35,6 +35,10 @@ sealed partial class Deck {
    checks["collectionPagerReturnsToFirstPage"]=await Wait("document.querySelector('#ndcTop .catalog-jump input')?.value==='1' && document.querySelectorAll('#ndcList .ndc-card').length>=2");
    checks["collectionCardsSeparateStats"]=await Wait("!!document.querySelector(\'#ndcList .ndc-identity\') && !!document.querySelector(\'#ndcList .ndc-stats .ndc-chip\') && getComputedStyle(document.querySelector(\'#ndcList .ndc-summary\')).webkitLineClamp===\'5\'");
    checks["collectionCoversUniform"]=await Wait("[...document.querySelectorAll(\'#ndcList .ndc-art\')].every(e=>Math.abs(e.clientWidth/e.clientHeight-16/9)<0.035)");
+   await core.ExecuteScriptAsync("(()=>{const card=document.querySelectorAll('#ndcList .ndc-card .ndc-link')[5]||document.querySelector('#ndcList .ndc-card .ndc-link');card.scrollIntoView({block:'center',behavior:'instant'});window.qaOpenedFromList={card,y:scrollY};card.click();})()");
+   checks["collectionListOpensDetail"]=await Wait("!document.querySelector('#ndcDetail').hidden&&document.querySelector('#ndcDetail > [data-collection-back]')!==null");
+   await core.ExecuteScriptAsync("document.querySelector('#ndcDetail > [data-collection-back]').dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true}))");
+   checks["collectionListRestoresScrollAndFocus"]=await Wait("document.activeElement===window.qaOpenedFromList.card&&Math.abs(scrollY-window.qaOpenedFromList.y)<2 && document.querySelector('#ndcDetail').hidden");
    await core.ExecuteScriptAsync("document.querySelector('#ndcList .ndc-actions button:last-child').click();document.querySelector('#ndcSaved').click()");
    checks["savedLocally"]=await Wait("document.querySelectorAll('#ndcList .ndc-card').length===1 && document.querySelector('#ndcList .ndc-actions button:last-child').getAttribute('aria-pressed')==='true'");
   }
@@ -52,8 +56,20 @@ sealed partial class Deck {
    await core.ExecuteScriptAsync("document.querySelector(\'#dialog\').close()");
    checks["revisionChoices"]=await Wait("document.querySelector('#ndcDetail .ndc-detail-tools select')?.options.length>1");
    checks["formattedDescription"]=await Wait("document.querySelector('#ndcDetail .cat-text h3,#ndcDetail .cat-text ul,#ndcDetail .cat-text strong')!==null");
-   checks["nativeModList"]=await Wait("document.querySelector('#ndcDetail .ndc-native-search + div .ndc-row .ndc-link')!==null");
+   checks["collectionDescriptionTabDefault"]=await Wait("""
+    (()=>{const tabs=[...document.querySelectorAll('#ndcDetail [role=tab]')];
+     return tabs.length===3&&tabs.every((tab,i)=>{const panel=document.getElementById(tab.getAttribute('aria-controls'));
+      return panel?.getAttribute('aria-labelledby')===tab.id&&panel.hidden===(i!==0)&&tab.tabIndex===(i===0?0:-1)&&tab.getAttribute('aria-selected')===String(i===0);});})()
+    """);
+   await core.ExecuteScriptAsync("(()=>{const tab=document.querySelector('#ndc-tab-description');tab.focus();tab.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));})()");
+   checks["collectionChangelogKeyboardTab"]=await Wait("document.activeElement?.id==='ndc-tab-changelog'&&!document.querySelector('#ndc-panel-changelog').hidden&&document.querySelector('#ndc-panel-changelog').textContent.trim().length>0&&document.querySelector('#ndc-panel-description').hidden");
+   await core.ExecuteScriptAsync("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}))");
+   checks["nativeModList"]=await Wait("(()=>{const panel=document.querySelector('#ndc-panel-mods');const item=panel.querySelector('.ndc-native-search + div .ndc-row .ndc-link');return document.activeElement?.id==='ndc-tab-mods'&&!panel.hidden&&item?.getClientRects().length>0&&!item.closest('details');})()");
    checks["detailSearch"]=await Wait("(()=>{const q=document.querySelector('#ndcDetail .ndc-native-search input');if(!q)return false;q.value='nothing-qa-5373429';q.dispatchEvent(new Event('input'));return document.querySelector('#ndcDetail .ndc-native-search + div .ndc-row .ndc-link')===null;})()");
+   await core.ExecuteScriptAsync("document.querySelector('#ndc-tab-description').click();document.querySelector('#ndc-tab-mods').click()");
+   checks["collectionTabPreservesFilter"]=await Wait("document.querySelector('#ndc-panel-mods input')?.value==='nothing-qa-5373429' && !document.querySelector('#ndc-panel-mods .ndc-native-search + div .ndc-row .ndc-link')");
+   await core.ExecuteScriptAsync("(()=>{const rev=document.querySelector('#ndcDetail .ndc-detail-tools select');const target=[...rev.options].find(o=>o.value!==rev.value);window.qaCollectionRevision=target.value;rev.value=target.value;rev.dispatchEvent(new Event('change'));})()");
+   checks["collectionRevisionPreservesSelectedTab"]=await Wait("document.querySelector('#ndcDetail .ndc-detail-tools select')?.value===window.qaCollectionRevision && document.querySelector('#ndc-panel-mods')?.hidden===false && document.querySelector('#ndc-panel-mods input')?.value==='nothing-qa-5373429'");
   }
   await core.ExecuteScriptAsync("document.querySelector('#ndcAdult').checked=true;window.DeckCollections.openLink({game:'skyrimspecialedition',slug:'xxsqm4',name:'Immersive & Adult'})");
   checks["markdownLiveCard"]=await Wait("document.querySelector('#ndcDetail h1')?.textContent.includes('Immersive & Adult')===true");
@@ -66,6 +82,17 @@ sealed partial class Deck {
    checks["markdownDisclosuresToggle"]=await Wait("document.querySelector('#ndcDetail .cat-text details')?.open===true");
    checks["markdownExternalMediaAllowlist"]=await Wait("NexusDescription.collectionImageUrl('https://cdn.discordapp.com/attachments/1/2/example.gif').length>0&&!NexusDescription.collectionImageUrl('https://cdn.discordapp.com.evil.example/attachments/1/2/example.gif')&&!NexusDescription.collectionImageUrl('https://cdn.discordapp.com/elsewhere/example.gif')");
   }
+  if(checks["markdownLiveCard"]){
+   await core.ExecuteScriptAsync("scrollBy(0,document.querySelector('.ndc-tabs-anchor').getBoundingClientRect().top+600)");
+   checks["collectionTabsStayVisibleWhileReading"]=await Wait("document.querySelector('.ndc-tabs-anchor').getBoundingClientRect().top < -200 && Math.abs(document.querySelector('.ndc-tabs').getBoundingClientRect().top)<3");
+   await core.ExecuteScriptAsync("document.querySelector('#ndc-tab-mods').click()");
+   checks["collectionModsOpenAtTopAfterReading"]=await Wait("!document.querySelector('#ndc-panel-mods').hidden&&document.querySelector('#ndc-panel-mods .ndc-native-search').getBoundingClientRect().top>0&&document.querySelector('#ndc-panel-mods .ndc-native-search').getBoundingClientRect().top<innerHeight");
+   checks["collectionBackspaceDoesNotLeaveSearch"]=await Wait("(()=>{const q=document.querySelector('#ndc-panel-mods input');q.focus();return q.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true}))&&!document.querySelector('#ndcDetail').hidden;})()");
+   await core.ExecuteScriptAsync("(()=>{const tab=document.querySelector('#ndc-tab-mods');tab.focus();tab.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true}));})()");
+   checks["collectionBackspaceReturnsToPreviousCollection"]=await Wait("document.querySelector('#ndcDetail h1')?.textContent.includes('Sovngarde')");
+   await core.ExecuteScriptAsync("document.querySelector('#ndc-tab-mods')?.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true}))");
+   checks["collectionBackspaceReturnsToCollectionList"]=await Wait("document.querySelector('#ndcDetail').hidden&&!document.querySelector('#ndcCatalog').hidden");
+  }
   await core.ExecuteScriptAsync("document.querySelector('#ndcAdult').checked=false");
   var mod=await FindLinkedCard("skyrimspecialedition",12604,default);
   await core.ExecuteScriptAsync("showCatalogDetails("+JsonSerializer.Serialize(mod,json)+",'collections')");
@@ -73,7 +100,7 @@ sealed partial class Deck {
   if(checks["collectionsInModCard"]){
    await core.ExecuteScriptAsync("document.querySelector('#mod-tab-panel .ndc-card .ndc-link').click()");
    checks["collectionOpenedFromMod"]=await Wait("!document.querySelector('#ndcDetail').hidden && !document.querySelector('#dialog').open && document.querySelector('#ndcDetail h1')!==null");
-   await core.ExecuteScriptAsync("document.querySelector('#ndcDetail > button').click()");
+   await core.ExecuteScriptAsync("document.querySelector('#ndc-tab-description').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
    checks["backToMod"]=await Wait("document.querySelector('#dialog').open && document.querySelector('#mod-tab-collections')?.getAttribute('aria-selected')==='true'");
   }
   await core.ExecuteScriptAsync("if(document.querySelector('#dialog').open)document.querySelector('#dialog').close()");

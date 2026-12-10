@@ -81,6 +81,8 @@ Before downloading, Deck shows the requirements and author notes from Nexus. Que
 
 ## Nexus Mods Collections
 
+Use **Backspace**, **Esc**, or **Alt + Left Arrow** to go back in the app. Backspace still edits text when a field is focused.
+
 In **Collections**, search for collections, select a game, sort results, and save local favorites. Collection details include the description, available revisions, changelog, instructions, required and optional mods, and external resources. Adult collections are hidden unless you enable them. Mod and collection links can open in Deck or in a browser.
 
 Deck does not install or deploy collections. It can hand off a Vortex collection to Vortex when Windows has the matching handler registered; otherwise, it opens the selected revision on Nexus. Wabbajack collections open on Nexus. Deck does not change the usual NXM handler.

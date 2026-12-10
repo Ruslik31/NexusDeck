@@ -130,7 +130,7 @@ function paint(keepPosition=false){
  drawSidebarGames(xgames);
  const metrics=$('metrics');metrics.replaceChildren();
  for(const [icon,num,txt,cls,dest] of [['▦',rows.length,t("Mods in library"),'','library'],['↻',updates,t("With updates"),'warm','updates'],['✓',rows.filter(m=>m.changed===false).length,t("No updates"),'green','current'],['?',rows.filter(m=>m.changed==null).length,t("No status"),'','unknown']]){
-  const b=btn('','metric '+cls,()=>selectView(dest,true));const body=el('div');body.append(el('strong','',num),el('small','',txt));b.append(el('span','',icon),body);metrics.append(b);
+  const b=btn('','metric '+cls,()=>DeckNavigation.section(dest));const body=el('div');body.append(el('strong','',num),el('small','',txt));b.append(el('span','',icon),body);metrics.append(b);
  }
  if(!keepPosition&&view!=='catalog'&&game&&!xgames.includes(game)&&!(view==='tracked'&&trackedLibraryState==='loading'))game='';
  if(view!=='history'&&typeof updateGamePickerContext==='function')updateGamePickerContext();
@@ -194,7 +194,7 @@ function settings(){ fileView=null;
  modal([el('div','caption',t("SETTINGS")),el('h2','',state.connected?t("Account: ")+state.user:t("Connect to Nexus Mods")),keyHelp,key,a,el('p','',t("The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.")),el('p','',t("Update status compares with your last Nexus download, not with the files installed in your game.")),b,appUpdateRow,DeckLocale.settings(),el('h3','',t("Sync")),syncSettings(),...(typeof DeckTranslation!=='undefined'&&typeof DeckTranslation.settings==='function'?[el('h3','',t("Translation")),DeckTranslation.settings()]:[]),el('h3','',t("Appearance")),deckLayoutSettings(),el('p','',t("Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0."))]);
  refreshSettingsUpdate();
 }
-for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>selectView(button.dataset.view,true);
+for(const button of document.querySelectorAll('#nav button'))button.onclick=()=>DeckNavigation.section(button.dataset.view);
 $('account').onclick=$('settings').onclick=settings;
 $('appUpgrade').onclick=()=>send('appUpdateCheck');
 window.chrome?.webview?.addEventListener('message',e=>{
@@ -397,7 +397,7 @@ function drawSidebarGames(xgames){
   const b=btn('','',()=>{
    if(view==='collections'){window.DeckCollections?.browseForGame(g);return;}
   if(view==='catalog'){pickCatalogGame(catGame===g?'':g,label(g));return;}
-   game=game===g?'':g;shown=48;paint();
+   DeckNavigation.remember();game=game===g?'':g;shown=48;paint();
   });
   const name=label(g),labelBox=el('span','game-name');
   b.setAttribute('aria-label',name);

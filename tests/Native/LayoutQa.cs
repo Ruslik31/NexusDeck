@@ -139,6 +139,34 @@ sealed partial class Deck
     return matchMedia('(prefers-reduced-motion: reduce)').matches&&row.title===row.getAttribute('aria-label')&&
      row.querySelector('.game-name-text').getAnimations().length===0;})()
    """);
+  checks["keyboardBackPreservesTextEditing"]=await Is("""
+   (()=>{selectView('library',true);document.querySelector('#nav [data-view=history]').click();
+    const search=$('viewHistorySearch');search.focus();search.value='typing';
+    const e=new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true});search.dispatchEvent(e);
+    return !e.defaultPrevented&&view==='history'&&document.activeElement===search;})()
+   """);
+  checks["escapeClosesOnlyTopOverlay"]=await Is("""
+   (()=>{settings();const d=$('dialog');
+    const e=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});d.dispatchEvent(e);
+    return e.defaultPrevented&&!d.open&&view==='history';})()
+   """);
+  checks["backspaceReturnsToPreviousSection"]=await Is("""
+   (()=>{document.querySelector('#nav [data-view=history]').focus();
+    const e=new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true});document.activeElement.dispatchEvent(e);
+    return e.defaultPrevented&&view==='library'&&document.querySelector('#nav [data-view=library]').matches(':focus');})()
+   """);
+  await Js("document.querySelector('#nav [data-view=updates]').click();document.querySelector('#nav [data-view=updates]').focus();");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",
+   JsonSerializer.Serialize(new{type="rawKeyDown",modifiers=1,key="ArrowLeft",code="ArrowLeft",windowsVirtualKeyCode=37}));
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",
+   JsonSerializer.Serialize(new{type="keyUp",modifiers=1,key="ArrowLeft",code="ArrowLeft",windowsVirtualKeyCode=37}));
+  checks["altLeftReturnsToPreviousSection"]=await Is("view==='library'");
+  checks["navigationHonorsModalCancelHandler"]=await Is("""
+   (()=>{const guard=document.createElement('dialog');
+    document.body.append(guard);guard.addEventListener('cancel',e=>e.preventDefault());guard.showModal();
+    try{guard.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true}));return guard.open;}
+    finally{guard.close();guard.remove();}})()
+   """);
   File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-layout.json"),JsonSerializer.Serialize(checks));
  }
 }

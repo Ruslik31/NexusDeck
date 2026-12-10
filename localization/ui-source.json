@@ -3147,6 +3147,12 @@
     ]
   },
   {
+    "source": "Mods",
+    "locations": [
+      "collections.js:209"
+    ]
+  },
+  {
     "source": "Collection contents",
     "locations": [
       "collections.js:189",
