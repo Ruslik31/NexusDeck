@@ -4,7 +4,7 @@
 
 Nexus Deck is an unofficial Windows app for Nexus Mods. Browse the catalog, keep track of downloads and recently viewed mods, check for updates, and queue downloads. Deck saves archives; it does not install mods into game folders.
 
-[Download the latest stable release for Windows x64](https://github.com/Ruslik31/NexusDeck/releases/latest)
+[Download for Windows x64 and see what’s new](https://github.com/Ruslik31/NexusDeck/releases/latest)
 
 **A personal Nexus Mods API key is required for update checks, tracked mods, and downloads.** The public catalog works without a key. See [how to connect your key](#personal-nexus-mods-api-key).
 
@@ -79,11 +79,15 @@ For supported mod pages and tabs, Deck offers a choice between opening the link 
 
 Before downloading, Deck shows the requirements and author notes from Nexus. Queue the main file and selected dependencies together, or download them individually. Deck uses the latest main file for a dependency. If the author calls for a specific version, open **Versions on Nexus** and choose that file. Check external dependencies and DLC manually.
 
+## Keyboard navigation
+
+Use **Backspace**, **Alt + Left Arrow**, or the browser Back button on your keyboard or mouse to go back. **Esc** closes the active dialog or panel first; otherwise it goes back. Backspace still deletes text when a field is focused.
+
 ## Nexus Mods Collections
 
-Use **Backspace**, **Esc**, or **Alt + Left Arrow** to go back in the app. Backspace still edits text when a field is focused.
+In **Collections**, search for collections, select a game, sort results, and save local favorites. Adult collections are hidden unless you enable them. Mod and collection links can open in Deck or in a browser.
 
-In **Collections**, search for collections, select a game, sort results, and save local favorites. Collection details include the description, available revisions, changelog, instructions, required and optional mods, and external resources. Adult collections are hidden unless you enable them. Mod and collection links can open in Deck or in a browser.
+Collection details have three tabs: **Description**, **Changelog**, and **Mods**. **Changelog** follows the selected revision. **Mods** opens the searchable list of required and optional mods and external resources directly, without scrolling through the description or expanding the list. Going back to the catalog returns you to the same place in the results.
 
 Deck does not install or deploy collections. It can hand off a Vortex collection to Vortex when Windows has the matching handler registered; otherwise, it opens the selected revision on Nexus. Wabbajack collections open on Nexus. Deck does not change the usual NXM handler.
 
