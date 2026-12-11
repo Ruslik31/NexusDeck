@@ -1,14 +1,24 @@
 "use strict";
-let nativeSection = null;
-function clearInlineNexus() {
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  nativeSection: [() => nativeSection, (v) => (nativeSection = v)],
+  clearInlineNexus: [() => clearInlineNexus],
+  cancelNativeSection: [() => cancelNativeSection],
+  mountNativeSection: [() => mountNativeSection],
+  readMedia: [() => readMedia],
+  showNexusVideo: [() => showNexusVideo],
+});
+export let nativeSection = null;
+export function clearInlineNexus() {
   cancelNativeSection();
   nativeSection = null;
 }
-function cancelNativeSection() {
+export function cancelNativeSection() {
   nativeSection?.abort?.abort();
   if (nativeSection) nativeSection.abort = null;
 }
-function mountNativeSection(pane, mod, tab) {
+export function mountNativeSection(pane, mod, tab) {
   cancelNativeSection();
   const root = el("section", "nd-section");
   pane.append(root);
@@ -39,7 +49,7 @@ function requestNativeSection(state, page = 1, item = 0, fresh = false) {
     renderNativeSection(state, ok ? reply.data : { state: "unavailable" });
   });
 }
-function readMedia(raw) {
+export function readMedia(raw) {
   try {
     const u = new URL(raw);
     if (u.protocol !== "https:" || u.port || u.username || u.password) return null;
@@ -65,7 +75,7 @@ function readMedia(raw) {
   } catch {}
   return null;
 }
-function showNexusVideo(media, title, anchor) {
+export function showNexusVideo(media, title, anchor) {
   closeGalleryViewer();
   const node = el("div", "media-viewer"),
     top = el("div", "media-viewer-actions"),

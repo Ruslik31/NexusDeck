@@ -207,3 +207,5 @@ window.DeckModRelations = (() => {
   }
   return { renderModPane: renderModPaneFor, cancel };
 })();
+// Loaded as an ES module; nothing outside this file uses its top-level names.
+export {};

@@ -1,6 +1,14 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  deckLinkRoutes: [() => deckLinkRoutes],
+  deckLinkChoice: [() => deckLinkChoice, (v) => (deckLinkChoice = v)],
+  dismissDeckLink: [() => dismissDeckLink],
+  offerDeckLink: [() => offerDeckLink],
+});
 
-const deckLinkRoutes = (() => {
+export const deckLinkRoutes = (() => {
   const tabs = new Map(
     Object.entries({
       description: "desc",
@@ -59,10 +67,10 @@ const deckLinkRoutes = (() => {
   return { valid, route };
 })();
 
-let deckLinkChoice = null,
+export let deckLinkChoice = null,
   deckLinkSerial = 0;
 
-function dismissDeckLink(cancelFocus = true) {
+export function dismissDeckLink(cancelFocus = true) {
   const choice = deckLinkChoice;
   if (!choice) return;
   deckLinkChoice = null;
@@ -71,7 +79,7 @@ function dismissDeckLink(cancelFocus = true) {
   if (choice.own && choice.dialog.open) choice.dialog.close();
   if (cancelFocus && choice.anchor?.isConnected) choice.anchor.focus({ preventScroll: true });
 }
-function offerDeckLink(raw, anchor) {
+export function offerDeckLink(raw, anchor) {
   const url = deckLinkRoutes.valid(raw);
   if (!url) {
     notice(t("This link can't be opened."));

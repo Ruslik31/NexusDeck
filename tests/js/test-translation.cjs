@@ -18,7 +18,7 @@ if (!exe) throw Error("Set NEXUS_CHROMIUM to a Chromium browser executable.");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-translation-test-"));
 try {
   const file = path.join(temp, "translation.html"),
-    code = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "deck-translation.js"), "utf8"),
+    code = require("./ui-script.cjs").uiScript("deck-translation.js"),
     bridgeCode = require("./ui-script.cjs").uiScript("bridge.js");
   function setup() {
     window.testBridge = new EventTarget();

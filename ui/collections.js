@@ -854,3 +854,5 @@ window.DeckCollections = (() => {
   DeckBridge.on("state", () => refreshGameOrder());
   return { sync, renderModPane, browseForGame, collectionLink, openLink, refreshGameOrder };
 })();
+// Loaded as an ES module; nothing outside this file uses its top-level names.
+export {};

@@ -172,3 +172,5 @@ window.DeckCollectionDownloads = (() => {
   });
   return { controls, queueNode, hasActive: () => jobs.some(active), hasJobs: () => jobs.length > 0 };
 })();
+// Loaded as an ES module; nothing outside this file uses its top-level names.
+export {};

@@ -1,5 +1,11 @@
+"use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  DeckDiskStorage: [() => DeckDiskStorage],
+});
 /* Nexus Deck settings are persisted by the native host. localStorage is a migration and recovery mirror. */
-const DeckDiskStorage = (() => {
+export const DeckDiskStorage = (() => {
   const seed = window.__nexusDeckStorage;
   const bridge = seed && window.chrome?.webview;
   const historyKey = "nexusDeck.viewingHistory.v1",

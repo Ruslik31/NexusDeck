@@ -123,3 +123,5 @@
   }).observe(games);
   render();
 })();
+// Loaded as an ES module; nothing outside this file uses its top-level names.
+export {};

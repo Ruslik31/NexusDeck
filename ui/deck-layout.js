@@ -1,7 +1,18 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  layoutPrefs: [() => layoutPrefs, (v) => (layoutPrefs = v)],
+  rememberLayout: [() => rememberLayout],
+  updateModWindow: [() => updateModWindow],
+  hideZoomTip: [() => hideZoomTip],
+  setDeckZoom: [() => setDeckZoom],
+  modResizeHandles: [() => modResizeHandles],
+  deckLayoutSettings: [() => deckLayoutSettings],
+});
 const zoomLevels = [70, 80, 90, 100, 110, 125, 140, 150, 160];
 const layoutStorage = "deckViewPreferences";
-let layoutPrefs = { zoom: 100, scaleModWindow: false, modWidth: 920, modHeight: 760, sidebarMode: "auto" };
+export let layoutPrefs = { zoom: 100, scaleModWindow: false, modWidth: 920, modHeight: 760, sidebarMode: "auto" };
 try {
   const saved = JSON.parse(DeckDiskStorage.preferences.getItem(layoutStorage) || "{}");
   if (zoomLevels.includes(saved.zoom)) layoutPrefs.zoom = saved.zoom;
@@ -10,12 +21,12 @@ try {
   if (Number.isFinite(saved.modWidth)) layoutPrefs.modWidth = Math.min(3000, Math.max(320, saved.modWidth));
   if (Number.isFinite(saved.modHeight)) layoutPrefs.modHeight = Math.min(2200, Math.max(300, saved.modHeight));
 } catch {}
-function rememberLayout() {
+export function rememberLayout() {
   try {
     DeckDiskStorage.preferences.setItem(layoutStorage, JSON.stringify(layoutPrefs));
   } catch {}
 }
-function updateModWindow() {
+export function updateModWindow() {
   const dialog = /** @type {HTMLDialogElement} */ (document.getElementById("dialog"));
   const factor = layoutPrefs.scaleModWindow ? 1 : layoutPrefs.zoom / 100;
   dialog.style.setProperty("--mod-gutter-x", 24 / (layoutPrefs.zoom / 100) + "px");
@@ -52,11 +63,11 @@ function zoomTipShown() {
   clearTimeout(tipTimer);
   tipTimer = setTimeout(hideZoomTip, 3600);
 }
-function hideZoomTip() {
+export function hideZoomTip() {
   if (!zoomTip.matches(":popover-open")) return;
   zoomTip.hidePopover();
 }
-function setDeckZoom(value, show = true) {
+export function setDeckZoom(value, show = true) {
   if (!zoomLevels.includes(value)) return;
   layoutPrefs.zoom = value;
   rememberLayout();
@@ -169,10 +180,10 @@ function resizeHandle(axis) {
   };
   return edge;
 }
-function modResizeHandles() {
+export function modResizeHandles() {
   return ["e", "s", "se"].map(resizeHandle);
 }
-function deckLayoutSettings() {
+export function deckLayoutSettings() {
   const row = document.createElement("label");
   row.className = "layout-setting";
   const checkbox = document.createElement("input");

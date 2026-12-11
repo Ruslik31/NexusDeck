@@ -1,6 +1,11 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  DeckTranslation: [() => DeckTranslation],
+});
 
-const DeckTranslation = (() => {
+export const DeckTranslation = (() => {
   const prefs = typeof DeckDiskStorage === "undefined" ? localStorage : DeckDiskStorage.preferences;
   const t = (source, ...args) =>
     typeof DeckLocale === "undefined"

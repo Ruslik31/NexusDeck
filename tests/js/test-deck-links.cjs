@@ -18,7 +18,7 @@ if (!exe) throw Error("Set NEXUS_CHROMIUM to a Chromium browser executable.");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-link-test-"));
 try {
   const file = path.join(temp, "links.html"),
-    code = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "deck-links.js"), "utf8");
+    code = require("./ui-script.cjs").uiScript("deck-links.js");
   function setup() {
     window.testBridge = new EventTarget();
     window.log = [];
