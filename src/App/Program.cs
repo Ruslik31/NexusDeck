@@ -364,14 +364,6 @@ sealed partial class Deck : Form
         {
             await SidebarArtwork(value);
         });
-        bridge.Map("trackedGames", async (p, value) =>
-        {
-            await SendTrackedGames(value);
-        });
-        bridge.Map("trackedMods", async (p, value) =>
-        {
-            await SendTrackedMods(value, S(p, "tab") == "refresh");
-        });
         bridge.Map("collectionDownloadStart", async (p, value) =>
         {
             if (!qa)
@@ -391,10 +383,6 @@ sealed partial class Deck : Form
         {
             if (!qa)
                 OpenCollectionInVortex(value);
-        });
-        bridge.Map("catalogSearchLink", async (p, value) =>
-        {
-            await CatalogSearchLink(p);
         });
         bridge.Map("siteFileMarks", async (p, value) =>
         {
@@ -652,6 +640,20 @@ sealed partial class Deck : Form
         );
         bridge.MapRequest("dependencyFetch", null, TimeSpan.FromMinutes(5), DependencyFetch, () =>
             new { error = L("Couldn't prepare the selected files."), count = 0 }
+        );
+        bridge.MapRequest("catalogSearchLink", "catalog-link", TimeSpan.FromSeconds(17), CatalogSearchLink, () =>
+            new { error = true }
+        );
+        // Tracked lists read every tracked mod from Nexus, which can take a while for long lists.
+        bridge.MapRequest(
+            "trackedGames",
+            "tracked-games",
+            TimeSpan.FromSeconds(60),
+            (_, call) => TrackedGames(call),
+            () => new { error = true }
+        );
+        bridge.MapRequest("trackedMods", TrackedModsSlot, TimeSpan.FromSeconds(90), TrackedMods, () =>
+            new { rows = Array.Empty<Entry>(), error = true }
         );
         // Collections: a new search, detail or game lookup replaces the one of its kind in flight.
         var collectionBudget = TimeSpan.FromSeconds(20);

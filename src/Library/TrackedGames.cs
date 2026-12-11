@@ -13,7 +13,7 @@ sealed partial class Deck
     readonly Dictionary<string, string> trackedGameNameCache = new(StringComparer.Ordinal);
     TrackedModResult? lastTrackedResult;
     DateTimeOffset trackedResultLoaded;
-    CancellationTokenSource? trackedModRequest;
+    const string TrackedModsSlot = "tracked-mods";
     const string TrackedModQuery =
         "query DeckTracked($uids:[ID!]!,$count:Int){modsByUid(uids:$uids,count:$count){nodes{uid modId name author summary thumbnailUrl pictureUrl updatedAt version endorsements viewerDownloaded viewerUpdateAvailable game{domainName name}}}}";
 
@@ -45,51 +45,19 @@ sealed partial class Deck
             .Select(g => new TrackedGame(g.Key, g.Count()))
             .ToArray();
 
-    async Task SendTrackedGames(string id)
+    // Request "trackedGames": the games of the mods the account tracks on Nexus.
+    async Task<object?> TrackedGames(BridgeRequest call)
     {
         string account = key;
         if (account.Length == 0)
-        {
-            Send(
-                new
-                {
-                    type = "trackedGames",
-                    id,
-                    connect = true,
-                }
-            );
-            return;
-        }
-        try
-        {
-            var rows = await GetTrackedGames(account);
-            if (account == key)
-                Send(
-                    new
-                    {
-                        type = "trackedGames",
-                        id,
-                        rows,
-                    }
-                );
-        }
-        catch
-        {
-            if (account == key)
-                Send(
-                    new
-                    {
-                        type = "trackedGames",
-                        id,
-                        error = true,
-                    }
-                );
-        }
+            return new { connect = true };
+        var rows = await GetTrackedGames(account);
+        return account == key ? new { rows } : new { error = true };
     }
 
     void ResetTrackedMods()
     {
-        trackedModRequest?.Cancel();
+        bridgeRouter?.CancelSlots(TrackedModsSlot);
         trackedModCache.Clear();
         lastTrackedResult = null;
         trackedResultLoaded = default;
@@ -217,84 +185,37 @@ sealed partial class Deck
         return new(rows.Values.ToArray(), names, Math.Max(0, references.Length - rows.Count));
     }
 
-    async Task SendTrackedMods(string id, bool force = false)
+    // Request "trackedMods": the mods the account tracks, from a 90 s cache unless "refresh" is "1".
+    async Task<object?> TrackedMods(JsonElement p, BridgeRequest call)
     {
-        if (id.Length > 48)
-            return;
         string account = key;
         if (account.Length == 0)
-        {
-            Send(
-                new
-                {
-                    type = "trackedMods",
-                    id,
-                    rows = Array.Empty<Entry>(),
-                    connect = true,
-                }
-            );
-            return;
-        }
-        trackedModRequest?.Cancel();
+            return new { rows = Array.Empty<Entry>(), connect = true };
         if (
-            !force
+            S(p, "refresh") != "1"
             && lastTrackedResult is { } cached
             && DateTimeOffset.UtcNow - trackedResultLoaded < TimeSpan.FromSeconds(90)
         )
+            return new
+            {
+                cached.rows,
+                cached.gameNames,
+                cached.unavailable,
+            };
+        var result = await GetTrackedMods(account, call.Cancel);
+        call.Cancel.ThrowIfCancellationRequested();
+        if (account != key)
+            return new { rows = Array.Empty<Entry>(), error = true };
+        trackedModCache.Clear();
+        foreach (var row in result.rows)
+            trackedModCache[row.uid] = row;
+        lastTrackedResult = result;
+        trackedResultLoaded = DateTimeOffset.UtcNow;
+        return new
         {
-            Send(
-                new
-                {
-                    type = "trackedMods",
-                    id,
-                    cached.rows,
-                    cached.gameNames,
-                    cached.unavailable,
-                }
-            );
-            return;
-        }
-        using var work = new CancellationTokenSource();
-        trackedModRequest = work;
-        try
-        {
-            var result = await GetTrackedMods(account, work.Token);
-            if (work.IsCancellationRequested || account != key)
-                return;
-            trackedModCache.Clear();
-            foreach (var row in result.rows)
-                trackedModCache[row.uid] = row;
-            lastTrackedResult = result;
-            trackedResultLoaded = DateTimeOffset.UtcNow;
-            Send(
-                new
-                {
-                    type = "trackedMods",
-                    id,
-                    result.rows,
-                    result.gameNames,
-                    result.unavailable,
-                }
-            );
-        }
-        catch (OperationCanceledException) when (work.IsCancellationRequested) { }
-        catch
-        {
-            if (!work.IsCancellationRequested && account == key)
-                Send(
-                    new
-                    {
-                        type = "trackedMods",
-                        id,
-                        rows = Array.Empty<Entry>(),
-                        error = true,
-                    }
-                );
-        }
-        finally
-        {
-            if (ReferenceEquals(trackedModRequest, work))
-                trackedModRequest = null;
-        }
+            result.rows,
+            result.gameNames,
+            result.unavailable,
+        };
     }
 }

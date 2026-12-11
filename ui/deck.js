@@ -139,7 +139,10 @@ function requestTrackedLibrary(force = false) {
   if (!force && trackedLibraryState === "ready" && Date.now() - trackedLibraryAt < 90000) return;
   trackedLibraryState = "loading";
   renderTrackedNotice();
-  send("trackedMods", String(++trackedLibraryId), force ? "refresh" : "");
+  const id = String(++trackedLibraryId);
+  DeckBridge.request("trackedMods", { refresh: force ? "1" : "" }).then((reply) =>
+    receiveTrackedLibrary({ ...(reply.status === "ok" && reply.data ? reply.data : { error: true }), id }),
+  );
 }
 function renderTrackedNotice() {
   const n = $("trackedNotice");
@@ -643,7 +646,6 @@ window.chrome?.webview?.addEventListener("message", (e) => {
   if (e.data.type === "checkProgress")
     $("refresh").textContent = t("Checked ") + e.data.refreshDone + " / " + e.data.refreshTotal;
   if (e.data.type === "notice") notice(e.data.message);
-  if (e.data.type === "trackedMods") receiveTrackedLibrary(e.data);
   if (e.data.type === "catalogReset" || e.data.type === "catalogAuthChanged") {
     ++trackedLibraryId;
     trackedLibrary = [];

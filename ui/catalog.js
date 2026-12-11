@@ -134,7 +134,9 @@ function startCatalogLink(target) {
     renderCatalogLinkStatus();
   }, 19000);
   drawCatalog(true);
-  catSend("catalogSearchLink", { value: id, ...target });
+  DeckBridge.request("catalogSearchLink", target).then((reply) =>
+    acceptCatalogSearchLink({ ...(reply.status === "ok" && reply.data ? reply.data : { error: true }), id }),
+  );
 }
 function acceptCatalogSearchLink(d) {
   const job = catalogLinkJob;
@@ -633,7 +635,12 @@ function loadCatalogGames(append = false, keyboard = false) {
     catGameBusy = true;
     trackedConnectionNeeded = false;
     drawGamePicker();
-    catSend("trackedGames", { value: String(token) });
+    DeckBridge.request("trackedGames").then((reply) =>
+      acceptTrackedGames({
+        ...(reply.status === "ok" && reply.data ? reply.data : { error: true }),
+        id: String(token),
+      }),
+    );
     return;
   }
   catGameBusy = true;
@@ -1690,11 +1697,6 @@ function acceptModFiles(sheet, id, d) {
 }
 window.chrome?.webview?.addEventListener("message", (e) => {
   const d = e.data;
-  if (d.type === "catalogSearchLink") {
-    acceptCatalogSearchLink(d);
-    return;
-  }
-  if (d.type === "trackedGames") acceptTrackedGames(d);
   if (d.type === "sidebarArtwork") updatePickerArtwork(d.rows || []);
   const sheet = modSheet;
   if (d.type === "latestDone") acceptCatalogQuick(d);
