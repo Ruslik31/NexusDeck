@@ -82,6 +82,7 @@ sealed partial class Deck : Form
     readonly NexusApiClient nexusApi;
     readonly NexusPages nexusPages;
     readonly CdnDownloader cdnDownloader;
+    readonly NexusCollectionsClient collections;
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
     readonly LibraryStore libraryStore = new();
     List<Entry> library
@@ -108,6 +109,7 @@ sealed partial class Deck : Form
         args = a;
         nexusApi = new(new HttpClientHandler { AllowAutoRedirect = false }, () => key, AppVersion);
         nexusPages = new(SectionSource, nexusApi);
+        collections = new(nexusApi);
         cdnDownloader = new(
             new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false },
             nexusApi,

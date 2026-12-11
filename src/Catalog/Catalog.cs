@@ -88,8 +88,7 @@ sealed partial class Deck
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-    static object EqualsFilter(string name, string value) =>
-        new Dictionary<string, object> { { name, new[] { new { value, op = "EQUALS" } } } };
+    static object EqualsFilter(string name, string value) => NexusApiClient.EqualsFilter(name, value);
 
     // Request "catalogSearch": one page of catalog cards. Download marks follow as "catalogMarks" pushes.
     async Task<object?> CatalogSearch(JsonElement p, BridgeRequest call)

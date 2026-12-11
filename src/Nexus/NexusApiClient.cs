@@ -24,6 +24,10 @@ sealed class NexusApiClient
         version = appVersion;
     }
 
+    /// <summary>A GraphQL search filter clause: <paramref name="name"/> equals <paramref name="value"/>.</summary>
+    public static object EqualsFilter(string name, string value) =>
+        new Dictionary<string, object> { { name, new[] { new { value, op = "EQUALS" } } } };
+
     /// <summary>Game ids by domain, from packed mod uids and from the API.</summary>
     public Dictionary<string, string> GameIds { get; } = new(StringComparer.OrdinalIgnoreCase);
 
