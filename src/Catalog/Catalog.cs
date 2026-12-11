@@ -71,20 +71,13 @@ sealed partial class Deck
         Send(new { type = "catalogReset" });
     }
 
-    static JsonElement Child(JsonElement item, string name) =>
-        item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var found) ? found : default;
+    static JsonElement Child(JsonElement item, string name) => NexusJson.Child(item, name);
 
-    static IEnumerable<JsonElement> ArrayOf(JsonElement node) =>
-        node.ValueKind == JsonValueKind.Array ? node.EnumerateArray().ToArray() : [];
+    static IEnumerable<JsonElement> ArrayOf(JsonElement node) => NexusJson.ArrayOf(node);
 
-    static long CatNumber(JsonElement item, string name) =>
-        long.TryParse(S(item, name), out var n) ? Math.Max(0, n) : 0;
+    static long CatNumber(JsonElement item, string name) => NexusJson.Number(item, name);
 
-    static string CatInput(JsonElement item, string name, int max)
-    {
-        var s = S(item, name).Trim();
-        return s.Length > max ? s[..max] : s;
-    }
+    static string CatInput(JsonElement item, string name, int max) => NexusJson.Input(item, name, max);
 
     async Task<JsonElement> CatalogQuery(string query, object variables, string field, CancellationToken cancel)
     {

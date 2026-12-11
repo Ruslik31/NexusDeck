@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -69,21 +68,6 @@ internal static class Program
         }
     }
 }
-
-sealed record Entry(
-    string uid,
-    string name,
-    string game,
-    int modId = 0,
-    string author = "",
-    string summary = "",
-    string image = "",
-    string version = "",
-    string? updated = null,
-    string? downloaded = null,
-    bool? changed = null,
-    int endorsements = 0
-);
 
 sealed partial class Deck : Form
 {
@@ -1188,14 +1172,9 @@ sealed partial class Deck : Form
         c.Navigate(AppUrl + "index.html");
     }
 
-    static string S(JsonElement e, string k) =>
-        e.ValueKind == JsonValueKind.Object
-        && e.TryGetProperty(k, out var v)
-        && v.ValueKind is JsonValueKind.String or JsonValueKind.Number
-            ? v.ToString()
-            : "";
+    static string S(JsonElement e, string k) => NexusJson.S(e, k);
 
-    static bool ValidGame(string v) => Regex.IsMatch(v, @"^[a-z0-9][a-z0-9_-]{0,80}$");
+    static bool ValidGame(string v) => NexusJson.ValidGame(v);
 
     void Send(object data) => main.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(data, json));
 
@@ -1820,28 +1799,6 @@ sealed partial class Deck : Form
         core.Navigate(loginTest ? LoginUrl : HistoryUrl);
     }
 
-    sealed record NexusFile(
-        int id,
-        string name,
-        string version,
-        string category,
-        long date,
-        long bytes,
-        bool primary,
-        List<string>? changes = null,
-        string? downloaded = null,
-        string description = ""
-    );
-
-    sealed record FilePicker(
-        string uid,
-        string title,
-        int defaultId,
-        List<NexusFile> files,
-        bool preferFirefox,
-        bool hasFirefox
-    );
-
     readonly Dictionary<string, (DateTime until, FilePicker data)> fileCache = new();
     bool preferFirefox = true;
     bool QaFiles => args.Contains("--qa-files");
@@ -2164,72 +2121,4 @@ sealed partial class Deck : Form
                 4180
             ),
         ];
-}
-
-static class Secrets
-{
-    [StructLayout(LayoutKind.Sequential)]
-    struct Blob
-    {
-        public int size;
-        public IntPtr data;
-    }
-
-    [DllImport("crypt32.dll", SetLastError = true)]
-    static extern bool CryptProtectData(
-        ref Blob input,
-        string desc,
-        IntPtr ent,
-        IntPtr r,
-        IntPtr prompt,
-        int flags,
-        out Blob output
-    );
-
-    [DllImport("crypt32.dll", SetLastError = true)]
-    static extern bool CryptUnprotectData(
-        ref Blob input,
-        IntPtr desc,
-        IntPtr ent,
-        IntPtr r,
-        IntPtr prompt,
-        int flags,
-        out Blob output
-    );
-
-    [DllImport("kernel32.dll")]
-    static extern IntPtr LocalFree(IntPtr p);
-
-    public static byte[] Protect(string s) => Bytes(Encoding.UTF8.GetBytes(s), true);
-
-    public static string Transform(byte[] b, bool encrypt) => Encoding.UTF8.GetString(Bytes(b, encrypt));
-
-    static byte[] Bytes(byte[] b, bool enc)
-    {
-        var input = new Blob { size = b.Length, data = Marshal.AllocHGlobal(b.Length) };
-        try
-        {
-            Marshal.Copy(b, 0, input.data, b.Length);
-            Blob o;
-            bool okay = enc
-                ? CryptProtectData(ref input, "Nexus Deck", 0, 0, 0, 1, out o)
-                : CryptUnprotectData(ref input, 0, 0, 0, 0, 1, out o);
-            if (!okay)
-                throw new InvalidOperationException(Deck.L("Windows couldn't process the encrypted key."));
-            try
-            {
-                var bytes = new byte[o.size];
-                Marshal.Copy(o.data, bytes, 0, o.size);
-                return bytes;
-            }
-            finally
-            {
-                LocalFree(o.data);
-            }
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(input.data);
-        }
-    }
 }
