@@ -107,11 +107,13 @@ export const DeckLocale = (() => {
       status.textContent = translate("Changing the interface language…");
       window.chrome.webview.postMessage({ action: "setInterfaceLocale", value: select.value });
     });
-    const stop = DeckBridge.on("localeError", () => {
+    // "state" arrives often, so a closed settings panel drops its handler soon.
+    const stop = DeckBridge.on(["localeError", "state"], (d) => {
       if (!wrapper.isConnected) {
         stop();
         return;
       }
+      if (d.type !== "localeError") return;
       select.disabled = false;
       select.value = manualLanguage;
       status.textContent = translate("Couldn't save the interface language.");
