@@ -40,7 +40,7 @@ sealed partial class Deck
     // The dependents site read may use 8 s; the API fallback needs the rest to search large lists.
     static readonly TimeSpan NexusReaderBudget = TimeSpan.FromSeconds(24);
 
-    static object UnavailableSection() => new { state = "unavailable" };
+    static object UnavailableSection() => NexusPages.Unavailable();
 
     NexusSectionSource? sectionSource;
 
@@ -55,8 +55,6 @@ sealed partial class Deck
         return sectionSource;
     }
 
-    readonly Dictionary<string, (DateTime time, JsonElement data)> sectionCache = new();
-
     // Request "loadNexusSection": replies with the extracted section, or the router's failure shape.
     async Task<object?> LoadNexusSection(NexusSectionRequest request, BridgeRequest call)
     {
@@ -64,98 +62,19 @@ sealed partial class Deck
         var mod = FindMod(request.Uid ?? "");
         if (mod is null || mod.modId <= 0 || !ValidGame(mod.game) || !NexusReaderRoutes.IsTab(tab))
             return UnavailableSection();
-        var page = Math.Clamp(request.Page, 1, 1000);
-        var item = Math.Max(request.Item, 0);
-        var cacheKey = $"{mod.game}/{mod.modId}/{tab}/{page}/{item}";
-        JsonElement data;
-        if (
-            request.Fresh != "1"
-            && sectionCache.TryGetValue(cacheKey, out var cached)
-            && DateTime.UtcNow - cached.time < TimeSpan.FromMinutes(6)
-        )
-            data = cached.data;
-        else if (tab == "stats")
-            data = await QueryNexusStats(mod, call.Cancel);
-        else
-            data = await SectionSource().ReadAsync(mod, tab, page, item, call.Cancel);
-        if (
-            (S(data, "state") is "ok" or "empty")
-            && (!data.TryGetProperty("partial", out var partial) || partial.ValueKind != JsonValueKind.True)
-        )
-        {
-            if (sectionCache.Count >= 90 && !sectionCache.ContainsKey(cacheKey))
-                sectionCache.Remove(sectionCache.Keys.First());
-            sectionCache[cacheKey] = (DateTime.UtcNow, data);
-        }
-        return data;
-    }
-
-    async Task<JsonElement> QueryNexusStats(Entry mod, CancellationToken cancel)
-    {
-        var gid = await ResolveGameId(mod, cancel);
-        if (string.IsNullOrEmpty(gid))
-            throw new InvalidOperationException();
-        const string q =
-            "query DeckCounters($modId:ID!,$gameId:ID!){mod(modId:$modId,gameId:$gameId){downloads endorsements createdAt updatedAt version}}";
-        var result = await CatalogQuery(
-            q,
-            new { modId = mod.modId.ToString(CultureInfo.InvariantCulture), gameId = gid },
-            "mod",
-            cancel
-        );
-        return JsonSerializer.SerializeToElement(
-            new
-            {
-                state = "ok",
-                page = 1,
-                pages = 1,
-                groups = new[]
-                {
-                    new
-                    {
-                        title = L("Mod details"),
-                        rows = new[]
-                        {
-                            new
-                            {
-                                title = L("Downloads"),
-                                info = CatNumber(result, "downloads").ToString("N0", InterfaceCulture),
-                                date = "",
-                            },
-                            new
-                            {
-                                title = L("Endorsements"),
-                                info = CatNumber(result, "endorsements").ToString("N0", InterfaceCulture),
-                                date = "",
-                            },
-                            new
-                            {
-                                title = L("Current version"),
-                                info = S(result, "version"),
-                                date = "",
-                            },
-                            new
-                            {
-                                title = L("Published on"),
-                                info = "",
-                                date = S(result, "createdAt"),
-                            },
-                            new
-                            {
-                                title = L("Updated"),
-                                info = "",
-                                date = S(result, "updatedAt"),
-                            },
-                        },
-                    },
-                },
-            }
+        return await nexusPages.LoadSectionAsync(
+            mod,
+            tab,
+            Math.Clamp(request.Page, 1, 1000),
+            Math.Max(request.Item, 0),
+            request.Fresh == "1",
+            call.Cancel
         );
     }
 }
 
 // The guest collector has no visible surface and no bridge to app or download cookies.
-sealed class NexusSectionSource
+sealed class NexusSectionSource : INexusPageSource
 {
     readonly WebView2 web = new()
     {

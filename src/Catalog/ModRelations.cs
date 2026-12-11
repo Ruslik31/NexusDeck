@@ -1,22 +1,5 @@
-using System.Globalization;
-using System.Text.Json;
-
 sealed partial class Deck
 {
-    const int RelationsPageSize = 24;
-    const int RelationBatchSize = 80;
-    const int RelationSearchLimit = 8000;
-    const string RelationFields = "totalCount nodes{modId modName gameId notes}";
-
-    sealed record RelationRow(string title, string url, string notes);
-
-    sealed record RelationSearchCache(DateTime expires, long total, List<RelationRow> rows);
-
-    readonly Dictionary<string, RelationSearchCache> relationSearchCache = new();
-    readonly Dictionary<string, (DateTime expires, JsonElement data)> modTranslations = new();
-    readonly Dictionary<(string uid, int page, string term), (DateTime expires, JsonElement data)> fullRelationsPages =
-        new();
-
     // Request "modRelations": replies with the translations or dependents, or the router's failure shape.
     async Task<object?> LoadModRelations(ModRelationsRequest request, BridgeRequest call)
     {
@@ -27,178 +10,14 @@ sealed partial class Deck
         var mod = FindMod(uid);
         if (mod is null || mod.modId <= 0 || !ValidGame(mod.game))
             return UnavailableSection();
-        var cancel = call.Cancel;
-        if (kind == "translations")
-        {
-            if (!modTranslations.TryGetValue(uid, out var cached) || cached.expires <= DateTime.UtcNow)
-            {
-                var data = await SectionSource().ReadAsync(mod, "mod-translations", 1, 0, cancel);
-                cached = (DateTime.UtcNow.AddMinutes(6), data);
-                if (S(data, "state") is "ok" or "empty")
-                {
-                    if (modTranslations.Count >= 40 && !modTranslations.ContainsKey(uid))
-                        modTranslations.Remove(modTranslations.Keys.First());
-                    modTranslations[uid] = cached;
-                }
-            }
-            cancel.ThrowIfCancellationRequested();
-            return new
-            {
-                state = S(cached.data, "state"),
-                rows = Child(cached.data, "rows").ValueKind == JsonValueKind.Array
-                    ? Child(cached.data, "rows")
-                    : JsonSerializer.SerializeToElement(Array.Empty<object>()),
-            };
-        }
-        var term = BridgeText.Clip(request.Term, 100);
-        var page = Math.Clamp(request.Page, 1, 10000);
-        var cacheKey = (uid, page, term);
-        JsonElement web;
-        if (fullRelationsPages.TryGetValue(cacheKey, out var full) && full.expires > DateTime.UtcNow)
-            web = full.data;
-        else
-        {
-            web = default;
-            using var primary = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-            primary.CancelAfter(TimeSpan.FromSeconds(8));
-            try
-            {
-                var source = SectionSource();
-                web = await source.ReadAsync(mod, "mod-dependents", page, 0, primary.Token, term);
-                // A short-lived site error should not immediately downgrade to the incomplete API.
-                // Do not retry denied responses or extend the request's original budget.
-                if (S(web, "state") == "unavailable")
-                {
-                    await Task.Delay(250, primary.Token);
-                    web = await source.ReadAsync(mod, "mod-dependents", page, 0, primary.Token, term);
-                }
-            }
-            catch when (!cancel.IsCancellationRequested) { }
-            if (S(web, "state") is "ok" or "empty")
-            {
-                if (fullRelationsPages.Count >= 80 && !fullRelationsPages.ContainsKey(cacheKey))
-                    fullRelationsPages.Remove(fullRelationsPages.Keys.First());
-                fullRelationsPages[cacheKey] = (DateTime.UtcNow.AddMinutes(3), web);
-            }
-        }
-        cancel.ThrowIfCancellationRequested();
-        if (S(web, "state") is "ok" or "empty")
-        {
-            return new
-            {
-                state = S(web, "state"),
-                rows = Child(web, "rows"),
-                total = Child(web, "total"),
-                page,
-                pages = Math.Clamp((int)CatNumber(web, "pages"), 1, 10000),
-                partial = false,
-            };
-        }
-        var gid = await ResolveGameId(mod, cancel);
-        if (!uint.TryParse(gid, out uint numericGame) || numericGame == 0)
-            throw new InvalidOperationException();
-        RelationRow[] rows;
-        long total;
-        bool partial = false;
-        if (term.Length == 0)
-        {
-            var block = (await FetchRelations(mod, gid, (page - 1) * RelationsPageSize, RelationsPageSize, 1, cancel))[
-                0
-            ];
-            total = CatNumber(block, "totalCount");
-            rows = ParseRelations(block, mod.game, numericGame).ToArray();
-        }
-        else
-        {
-            if (!relationSearchCache.TryGetValue(uid, out var cache) || cache.expires <= DateTime.UtcNow)
-            {
-                var first = (await FetchRelations(mod, gid, 0, RelationBatchSize, 1, cancel))[0];
-                var corpusTotal = CatNumber(first, "totalCount");
-                var dataset = ParseRelations(first, mod.game, numericGame).ToList();
-                var cap = (int)Math.Min(corpusTotal, RelationSearchLimit);
-                for (var offset = RelationBatchSize; offset < cap; offset += RelationBatchSize * 8)
-                {
-                    var groups = Math.Min(8, (cap - offset + RelationBatchSize - 1) / RelationBatchSize);
-                    var blocks = await FetchRelations(mod, gid, offset, RelationBatchSize, groups, cancel);
-                    foreach (var block in blocks)
-                        dataset.AddRange(ParseRelations(block, mod.game, numericGame));
-                }
-                cache = new(DateTime.UtcNow.AddMinutes(5), corpusTotal, dataset);
-                if (relationSearchCache.Count >= 6 && !relationSearchCache.ContainsKey(uid))
-                    relationSearchCache.Remove(relationSearchCache.Keys.First());
-                relationSearchCache[uid] = cache;
-            }
-            partial = cache.total > RelationSearchLimit;
-            var filtered = cache.rows.Where(x => x.title.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
-            total = filtered.LongLength;
-            rows = filtered.Skip((page - 1) * RelationsPageSize).Take(RelationsPageSize).ToArray();
-        }
-        cancel.ThrowIfCancellationRequested();
-        return new
-        {
-            state = rows.Length > 0 ? "ok" : "empty",
-            rows,
-            total,
-            page,
-            pages = Math.Clamp((int)Math.Min(10000, (total + RelationsPageSize - 1) / RelationsPageSize), 1, 10000),
-            partial,
-            apiFallback = true,
-        };
-    }
-
-    async Task<JsonElement[]> FetchRelations(
-        Entry mod,
-        string gameId,
-        int offset,
-        int size,
-        int groups,
-        CancellationToken cancel
-    )
-    {
-        // GraphQL returns at most 80 per alias. Aliases batch offset reads without increasing
-        // the depth of the query or issuing dozens of concurrent requests on search.
-        var fields = string.Join(
-            ' ',
-            Enumerable
-                .Range(0, groups)
-                .Select(i => $"p{i}:modsRequiringThisMod(offset:{offset + i * size},count:{size}){{{RelationFields}}}")
-        );
-        var q =
-            "query DeckDependents($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){modRequirements(skipDisabledRequirements:true){"
-            + fields
-            + "}}}";
-        var result = Child(
-            await CatalogQuery(
-                q,
-                new { m = mod.modId.ToString(CultureInfo.InvariantCulture), g = gameId },
-                "mod",
-                cancel
-            ),
-            "modRequirements"
-        );
-        var blocks = Enumerable.Range(0, groups).Select(i => Child(result, "p" + i)).ToArray();
-        if (blocks.Any(x => Child(x, "nodes").ValueKind != JsonValueKind.Array))
-            throw new InvalidOperationException();
-        return blocks;
-    }
-
-    static IEnumerable<RelationRow> ParseRelations(JsonElement block, string game, uint gameId)
-    {
-        foreach (var row in ArrayOf(Child(block, "nodes")))
-        {
-            var title = CatInput(row, "modName", 240);
-            if (title == "")
-                continue;
-            string url = "";
-            if (
-                uint.TryParse(S(row, "gameId"), out var neighbourGame)
-                && neighbourGame == gameId
-                && int.TryParse(S(row, "modId"), out var modId)
-                && modId > 0
-            )
-                url = $"https://www.nexusmods.com/{game}/mods/{modId}";
-            yield return new(title, url, CatInput(row, "notes", 3000));
-        }
+        return kind == "translations"
+            ? await nexusPages.LoadTranslationsAsync(mod, call.Cancel)
+            : await nexusPages.LoadDependentsAsync(
+                mod,
+                Math.Clamp(request.Page, 1, 10000),
+                BridgeText.Clip(request.Term, 100),
+                call.Cancel
+            );
     }
 
     // Request "modTranslationResolve": the catalog card of one translation listed on the open mod's tab.
@@ -207,14 +26,7 @@ sealed partial class Deck
         var uid = BridgeText.Clip(request.Uid, 120);
         var game = BridgeText.Clip(request.Game, 81);
         var modId = request.ModId;
-        if (
-            !ValidGame(game)
-            || modId <= 0
-            || modId > int.MaxValue
-            || !modTranslations.TryGetValue(uid, out var translations)
-            || !ArrayOf(Child(translations.data, "rows"))
-                .Any(row => S(row, "game") == game && CatNumber(row, "modId") == modId)
-        )
+        if (!ValidGame(game) || modId <= 0 || modId > int.MaxValue || !nexusPages.ListsTranslation(uid, game, modId))
             return new { error = true };
         return new { card = await FindLinkedCard(game, (int)modId, call.Cancel) };
     }

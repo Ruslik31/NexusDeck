@@ -80,6 +80,7 @@ sealed partial class Deck : Form
     readonly string[] args;
     readonly WebView2 main = new() { Dock = DockStyle.Fill };
     readonly NexusApiClient nexusApi;
+    readonly NexusPages nexusPages;
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
     List<Entry> library = [];
     Dictionary<string, bool> stars = new();
@@ -96,6 +97,7 @@ sealed partial class Deck : Form
     {
         args = a;
         nexusApi = new(new HttpClientHandler { AllowAutoRedirect = false }, () => key, AppVersion);
+        nexusPages = new(SectionSource, nexusApi);
         InitializeStorage();
         LoadInterfaceLocale();
         SetSectionTitle("library");
