@@ -256,12 +256,24 @@ function drawGamePicker({keepScroll=false,focusDomain=null}={}){
  if(focusDomain!==null)[...body.querySelectorAll('button')].find(x=>x.dataset.domain===focusDomain)?.focus({preventScroll:true});
 }
 function mineGameRows(term){
- const counts=new Map();
- if(!state.demo)for(const [domain,score] of DeckGameOrder.scores())counts.set(domain,score.total);
+ // Every game in the library is listed, also mods without a usable download date; the scores only order the list.
+ const counts=new Map(),seen=new Set();
+ if(!state.demo)for(const m of state.entries){
+  if(!m?.game)continue;
+  const k=m.game+':'+(m.modId||m.uid||'');
+  if(m.modId||m.uid){if(seen.has(k))continue;seen.add(k);}
+  counts.set(m.game,(counts.get(m.game)||0)+1);
+ }
  const items=[...counts].map(([domain,count])=>({domain,count,name:catGameCachedNames.get(domain)||label(domain)}));
  const match=term.toLocaleLowerCase().trim();
  return items.filter(g=>!match||(g.name+' '+g.domain).toLocaleLowerCase().includes(match))
   .sort((a,b)=>($('catGameSort').value==='name'?0:b.count-a.count)||a.name.localeCompare(b.name,DeckLocale.language));
+}
+function refreshMineGames(){
+ // State updates arrive often (downloads, syncs, stars); keep the list current without moving the user's place.
+ if(catGameBusy)return;
+ catGameRows=mineGameRows($('catGameQuery').value);
+ if(!$('catGamePanel').hidden&&pickerContext==='catalog')drawGamePicker({keepScroll:true});
 }
 function loadCatalogGames(append=false,keyboard=false){
  if(append&&(catGameBusy||!catCanMoreGames&&!(catGameFailed&&catGameAppend)))return;
@@ -821,7 +833,7 @@ window.chrome?.webview?.addEventListener('message',e=>{
    applyModFileReceipt(sheet,{uid:sheet.c.mod.uid,fileId:f.id,downloaded:''},true);
  }
  if(d.type==='refreshVisible')refreshVisibleLists(!!d.afterDownload);
- if(d.type==='state'){DeckTranslation.setAppLanguage(d.appLanguage);if(view==='catalog'&&catGameScope==='mine')loadCatalogGames();}
+ if(d.type==='state'){DeckTranslation.setAppLanguage(d.appLanguage);if(view==='catalog'&&catGameScope==='mine')refreshMineGames();}
  if(d.type==='state'&&view==='catalog'){
   for(const card of $('catCards').children){
    const favorite=card.querySelector('.favor,.dense-star');

@@ -36,7 +36,7 @@ sealed partial class Deck
   var page=int.TryParse(S(p,"page"),out var pn)?Math.Clamp(pn,1,1000):1;
   var item=int.TryParse(S(p,"item"),out var found)&&found>0?found:0;
   sectionRequest?.Cancel();
-  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(12));sectionRequest=work;
+  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(24));sectionRequest=work;
   var cacheKey=$"{mod.game}/{mod.modId}/{tab}/{page}/{item}";
   try
   {
@@ -52,15 +52,12 @@ sealed partial class Deck
     if(sectionCache.Count>=90&&!sectionCache.ContainsKey(cacheKey))sectionCache.Remove(sectionCache.Keys.First());
     sectionCache[cacheKey]=(DateTime.UtcNow,data);
    }
-   if(ReferenceEquals(sectionRequest,work))Send(new{type="nexusSection",id,uid,tab,data});
-  }
-  catch(OperationCanceledException)
-  {
-   if(ReferenceEquals(sectionRequest,work))Send(new{type="nexusSection",id,uid,tab,data=new{state="unavailable"}});
+   Send(new{type="nexusSection",id,uid,tab,data});
   }
   catch
   {
-   if(ReferenceEquals(sectionRequest,work))Send(new{type="nexusSection",id,uid,tab,data=new{state="unavailable"}});
+   // Always answer, also when another request replaced this one: the UI ignores ids it no longer waits for.
+   Send(new{type="nexusSection",id,uid,tab,data=new{state="unavailable"}});
   }
   finally{if(ReferenceEquals(sectionRequest,work))sectionRequest=null;}
  }
@@ -234,21 +231,29 @@ sealed class NexusSectionSource
     var completion=new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>();
     var dom=new TaskCompletionSource();
     ulong? navId=null;
+    int? documentStatus=null;
+    var documentUri=target.AbsoluteUri;
+    EventHandler<CoreWebView2WebResourceResponseReceivedEventArgs> response=(_,e)=>{if(e.Request.Uri==documentUri)documentStatus=e.Response.StatusCode;};
     EventHandler<CoreWebView2NavigationStartingEventArgs> started=(_,e)=>{if(!e.Cancel)navId=e.NavigationId;};
     EventHandler<CoreWebView2NavigationCompletedEventArgs> done=(_,e)=>{if(e.NavigationId==navId)completion.TrySetResult(e);};
     EventHandler<CoreWebView2DOMContentLoadedEventArgs> ready=(_,e)=>{if(e.NavigationId==navId)dom.TrySetResult();};
     c.NavigationStarting+=started;c.NavigationCompleted+=done;
     if(early)c.DOMContentLoaded+=ready;
+    if(early&&!relations)c.WebResourceResponseReceived+=response;
     try
     {
      c.Navigate(target.AbsoluteUri);
-     if(!early||await Task.WhenAny(completion.Task,dom.Task).WaitAsync(cancel)==completion.Task){
+     bool domFirst=early&&await Task.WhenAny(completion.Task,dom.Task).WaitAsync(cancel)!=completion.Task;
+     // Relations extractors detect error pages themselves. Other tabs would read a 403/404 page as empty,
+     // so they use the early DOM only when the document is known to have loaded with a success status.
+     if(domFirst&&!relations&&documentStatus is not (>=200 and <300))domFirst=false;
+     if(!domFirst){
       var result=await completion.Task.WaitAsync(cancel);
       if(!result.IsSuccess||result.HttpStatusCode>=400)
        return Error(result.HttpStatusCode is 401 or 403 ? "blocked":"unavailable");
      }
     }
-    finally{c.NavigationStarting-=started;c.NavigationCompleted-=done;if(early)c.DOMContentLoaded-=ready;}
+    finally{c.NavigationStarting-=started;c.NavigationCompleted-=done;if(early)c.DOMContentLoaded-=ready;if(early&&!relations)c.WebResourceResponseReceived-=response;}
    }
    cancel.ThrowIfCancellationRequested();
    var token=Guid.NewGuid().ToString("N");

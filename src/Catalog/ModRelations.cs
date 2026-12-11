@@ -24,7 +24,8 @@ sealed partial class Deck
    Send(new{type="modRelations",id,uid,kind,state="unavailable"});return;
   }
   sectionRequest?.Cancel();
-  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(14));sectionRequest=work;
+  // The site read may use 8 s; the API fallback needs the rest to search large dependent lists.
+  using var work=new CancellationTokenSource(TimeSpan.FromSeconds(24));sectionRequest=work;
   try{
    if(kind=="translations"){
     if(!modTranslations.TryGetValue(uid,out var cached)||cached.expires<=DateTime.UtcNow){
@@ -101,7 +102,8 @@ sealed partial class Deck
    work.Token.ThrowIfCancellationRequested();
    Send(new{type="modRelations",id,uid,kind,state=rows.Length>0?"ok":"empty",rows,total,page,pages=Math.Clamp((int)Math.Min(10000,(total+RelationsPageSize-1)/RelationsPageSize),1,10000),partial,apiFallback=true});
   }
-  catch{if(ReferenceEquals(sectionRequest,work))Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
+  // Always answer, also when another request replaced this one: the UI ignores ids it no longer waits for.
+  catch{Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
   finally{if(ReferenceEquals(sectionRequest,work))sectionRequest=null;}
  }
 

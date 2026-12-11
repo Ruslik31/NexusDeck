@@ -88,5 +88,5 @@ test('site dependency table keeps Nexus rows and notes, with one validated reque
  result=new Promise(resolve=>{done=resolve;});
  vm.runInNewContext('('+source+')({tab:"mod-dependents",modId:12604,token:"first-page"})',context);
  assert.equal((await result).state,'ok');
- assert.deepEqual(calls.at(-1),['https://www.nexusmods.com/api/games/1704/mods/12604/required-by?show_adult_content=0','error']);
+ assert.deepEqual(calls.at(-1),['https://www.nexusmods.com/api/games/1704/mods/12604/required-by?show_adult_content=0&page=1&sort=ASC','error']);
 });
