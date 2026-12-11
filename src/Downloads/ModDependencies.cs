@@ -188,9 +188,9 @@ sealed partial class Deck
     static bool DependencyRequestId(string id) =>
         id.Length is > 0 and <= 48 && Regex.IsMatch(id, @"\A[a-zA-Z0-9_-]+\z", RegexOptions.CultureInvariant);
 
-    static bool QueueActive(Transfer job) => job.Status is "queued" or "link" or "active";
+    static bool QueueActive(Transfer job) => DownloadQueue.IsActive(job);
 
-    bool IsQueued(string uid, int file) => transfers.Any(x => x.ModUid == uid && x.FileId == file && QueueActive(x));
+    bool IsQueued(string uid, int file) => downloads.IsQueued(uid, file);
 
     // Request "dependencyPlan": the main file and the requirements the user may queue with it.
     // "plan" is a UI-made id; dependencyFetch may later queue only the mods this plan allowed.

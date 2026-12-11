@@ -11,26 +11,9 @@ sealed partial class Deck
         Timeout = Timeout.InfiniteTimeSpan,
     };
     readonly SemaphoreSlim oneTransfer = new(1, 1);
-    readonly List<Transfer> transfers = [];
+    readonly DownloadQueue downloads = new();
+    IReadOnlyList<Transfer> transfers => downloads.Items;
     bool nativeTesting => args.Contains("--qa-native");
-
-    sealed class Transfer(string id, string name, string version)
-    {
-        public string Id { get; } = id;
-        public string ModUid { get; init; } = "";
-        public int FileId { get; init; }
-        public bool Manager { get; init; }
-        public string? CollectionFolder { get; init; }
-        public string Name { get; } = name;
-        public string Version { get; } = version;
-        public DateTimeOffset QueuedAt { get; } = DateTimeOffset.UtcNow;
-        public DateTimeOffset? CompletedAt { get; set; }
-        public string Status { get; set; } = "queued";
-        public string Message { get; set; } = "";
-        public long Expected { get; set; }
-        public long Loaded { get; set; }
-        public CancellationTokenSource Cancel { get; } = new();
-    }
 
     static bool TryNxm(string text, out Nxm? link, bool requireAuthorization = true) =>
         DownloadRules.TryNxm(text, out link, requireAuthorization);
@@ -52,36 +35,12 @@ sealed partial class Deck
 
     void BroadcastDownloads()
     {
-        Send(
-            new
-            {
-                type = "transfers",
-                rows = transfers
-                    .Where(x => x.CollectionFolder is null)
-                    .Select(x => new
-                    {
-                        x.Id,
-                        x.Name,
-                        x.Version,
-                        x.Status,
-                        x.Message,
-                        x.Expected,
-                        x.Loaded,
-                        x.QueuedAt,
-                        x.CompletedAt,
-                        x.Manager,
-                        x.ModUid,
-                        x.FileId,
-                    })
-                    .ToArray(),
-            }
-        );
+        Send(new { type = "transfers", rows = downloads.Rows() });
         if (CollectionBatchIsActive)
             BroadcastCollectionDownloads();
     }
 
-    void CancelTransfer(string id) =>
-        transfers.FirstOrDefault(x => x.Id == id && x.Status is ("queued" or "link" or "active"))?.Cancel.Cancel();
+    void CancelTransfer(string id) => downloads.Cancel(id);
 
     void OpenTransfersFolder()
     {
@@ -313,34 +272,14 @@ sealed partial class Deck
             );
             return;
         }
-        if (transfers.Any(t => t.ModUid == uid && t.FileId == fileId && t.Status is "queued" or "link" or "active"))
+        var job = downloads.TryAdd(uid, file, manager, collection?.folder, queueLimit, out var refusal);
+        if (job is null)
         {
-            Notice(L("This file is already queued."));
+            Notice(refusal);
             return;
         }
-        if (transfers.Count(x => x.Status is "queued" or "link" or "active") >= queueLimit)
-        {
-            Notice(L("The queue is full. Wait or cancel one of the downloads."));
-            return;
-        }
-        transfers.RemoveAll(x => x.Status == "authorization" && x.Name == file.name);
-        var job = new Transfer(Guid.NewGuid().ToString("N"), file.name, file.version)
-        {
-            Expected = file.bytes,
-            ModUid = uid,
-            FileId = fileId,
-            Manager = manager,
-            CollectionFolder = collection?.folder,
-        };
         collection?.attached(job);
         using var registration = (collection?.cancel ?? default).Register(() => job.Cancel.Cancel());
-        transfers.Insert(0, job);
-        if (transfers.Count > 50)
-        {
-            int prior = transfers.FindLastIndex(t => !QueueActive(t));
-            if (prior >= 0)
-                transfers.RemoveAt(prior);
-        }
         BroadcastDownloads();
         bool entered = false;
         try
