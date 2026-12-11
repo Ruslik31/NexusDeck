@@ -216,7 +216,9 @@ const DeckTranslation = (() => {
     const root =
       wrapper?.localName === "pre" &&
       !wrapper.attributes.length &&
-      Array.from(outer.childNodes).every((n) => n === wrapper || (n.nodeType === 3 && !n.data.trim()))
+      Array.from(outer.childNodes).every(
+        (n) => n === wrapper || (n.nodeType === 3 && !(/** @type {Text} */ (n).data.trim())),
+      )
         ? wrapper
         : outer;
     const values = Array(count);
@@ -230,7 +232,7 @@ const DeckTranslation = (() => {
       root.textContent.trim()
     )
       return [root.textContent.trim().slice(0, 8000)];
-    for (const node of root.childNodes) {
+    for (const node of /** @type {NodeListOf<Element & Text>} */ (root.childNodes)) {
       if (node.nodeType === 3) {
         const trailing = node.data.trim();
         if (!trailing) continue;
@@ -359,6 +361,7 @@ const DeckTranslation = (() => {
     transfers.set(key, slot);
     return slot.promise;
   }
+  /** @param {HTMLElement} container @param {string} scope @param {{targetLanguage?: string}} [options] */
   function mount(container, scope, { targetLanguage } = {}) {
     const previous = mounts.get(container);
     if (previous?.scope === scope && previous.bar.parentElement === container) {

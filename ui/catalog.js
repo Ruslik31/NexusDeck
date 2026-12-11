@@ -211,7 +211,9 @@ function observeGameArtwork() {
   if ($("catGamePanel").hidden) return;
   pickerArtObserver = new IntersectionObserver(
     (entries) => {
-      const domains = entries.filter((x) => x.isIntersecting).map((x) => x.target.dataset.domain);
+      const domains = entries
+        .filter((x) => x.isIntersecting)
+        .map((x) => /** @type {HTMLElement} */ (x.target).dataset.domain);
       if (domains.length) requestSidebarArtwork(domains);
     },
     { root: $("catGameScroll"), rootMargin: "150px 0px" },
@@ -308,7 +310,7 @@ function syncCatalogVisibility() {
   const active = view === "catalog",
     panel = $("catalog");
   panel.hidden = !active;
-  document.querySelectorAll(".hero,.metrics,.collection").forEach((n) => (n.hidden = active));
+  document.querySelectorAll(/** @type {"div"} */ (".hero,.metrics,.collection")).forEach((n) => (n.hidden = active));
   $("exports").hidden = active;
   if (!active) return;
   updateGamePickerContext();
@@ -987,7 +989,7 @@ function paintCatalogDownloadButton(button) {
     button.textContent = pending ? "…" : button.classList.contains("catalog-quick-mini") ? "↓" : t("↓ Download");
 }
 function updateCatalogDownloadButtons(uid) {
-  for (const button of document.querySelectorAll(".catalog-quick"))
+  for (const button of document.querySelectorAll(/** @type {"button"} */ (".catalog-quick")))
     if (button.dataset.quickUid === uid) paintCatalogDownloadButton(button);
 }
 function acceptCatalogQuick(d) {
@@ -1588,7 +1590,7 @@ function drawCatalogPages() {
   const pages = catalogPageCount(),
     current = String(catPage + 1),
     blocked = catBusy || catHasError || pages === 1;
-  for (const bar of document.querySelectorAll("[data-catalog-pager]")) {
+  for (const bar of document.querySelectorAll(/** @type {"div"} */ ("[data-catalog-pager]"))) {
     bar.hidden = !catTotal;
     bar.querySelector("[data-page-total]").textContent = t("of ") + catNum.format(pages);
     const input = bar.querySelector("input");
@@ -1598,9 +1600,9 @@ function drawCatalogPages() {
     }
     input.dataset.current = current;
     input.disabled = blocked;
-    bar.querySelector("button[type=submit]").disabled = blocked;
-    bar.querySelector("[data-page-prev]").disabled = blocked || catPage === 0;
-    bar.querySelector("[data-page-next]").disabled = blocked || catPage + 1 >= pages;
+    bar.querySelector(/** @type {"button"} */ ("button[type=submit]")).disabled = blocked;
+    bar.querySelector(/** @type {"button"} */ ("[data-page-prev]")).disabled = blocked || catPage === 0;
+    bar.querySelector(/** @type {"button"} */ ("[data-page-next]")).disabled = blocked || catPage + 1 >= pages;
   }
 }
 function catalogPage(page) {
@@ -1612,8 +1614,8 @@ function catalogPage(page) {
 for (const bar of document.querySelectorAll("[data-catalog-pager]")) {
   const input = bar.querySelector("input");
   input.oninput = () => input.removeAttribute("aria-invalid");
-  bar.querySelector("[data-page-prev]").onclick = () => catalogPage(catPage - 1);
-  bar.querySelector("[data-page-next]").onclick = () => catalogPage(catPage + 1);
+  bar.querySelector(/** @type {"button"} */ ("[data-page-prev]")).onclick = () => catalogPage(catPage - 1);
+  bar.querySelector(/** @type {"button"} */ ("[data-page-next]")).onclick = () => catalogPage(catPage + 1);
   bar.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     if (input.disabled) return;

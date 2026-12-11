@@ -1,4 +1,5 @@
 "use strict";
+/** Page elements by id; typed loosely because callers use dialog, input and select members. @type {(id: string) => any} */
 const $ = (id) => document.getElementById(id);
 let state = { entries: [], stars: {}, demo: true, user: "", connected: false, busy: false },
   view = "library",
@@ -55,6 +56,7 @@ function btn(txt, css, cb) {
   b.onclick = cb;
   return b;
 }
+/** @type {Intl.DateTimeFormatOptions} */
 const deckDateOptions = { year: "numeric", month: "short", day: "numeric" };
 const deckDateOnly = new Intl.DateTimeFormat(DeckLocale.language, { ...deckDateOptions, timeZone: "UTC" });
 const deckDateAndTime = new Intl.DateTimeFormat(DeckLocale.language, {
@@ -87,7 +89,7 @@ function formatDate(raw, fallback = "—") {
   } else return fallback;
   return Number.isFinite(+date) ? (precise ? deckDateAndTime : deckDateOnly).format(date) : fallback;
 }
-function status(m) {
+function entryStatus(m) {
   return m.changed === true
     ? [t("Update available"), "yes"]
     : m.changed === false
@@ -206,7 +208,7 @@ function neatRow(m, c = null) {
     detailsLine.append(el("small", "", "★ " + m.endorsements.toLocaleString(DeckLocale.language)));
   if (c || view === "tracked") stats.append(catalogBadge(c || { mod: m }));
   else {
-    const [txt, cls] = status(m);
+    const [txt, cls] = entryStatus(m);
     stats.append(el("span", "tag " + cls, txt));
     if (m.downloaded) stats.append(el("small", "", t("Downloaded ") + formatDate(m.downloaded)));
   }
@@ -235,9 +237,11 @@ function rememberListPosition(list) {
     );
   const anchors = visible.map((n) => [n.dataset.uid, n.getBoundingClientRect().top]);
   const active = document.activeElement,
-    activeCard = active?.closest("[data-uid]");
+    activeCard = /** @type {HTMLElement} */ (active?.closest("[data-uid]"));
   const buttonIndex =
-    activeCard && list.contains(activeCard) ? [...activeCard.querySelectorAll("button")].indexOf(active) : -1;
+    activeCard && list.contains(activeCard)
+      ? [...activeCard.querySelectorAll("button")].indexOf(/** @type {HTMLButtonElement} */ (active))
+      : -1;
   return () => {
     const current = new Map([...list.children].map((n) => [n.dataset.uid, n]));
     const anchor = anchors.find(([uid]) => current.has(uid));
@@ -306,7 +310,7 @@ function paint(keepPosition = false) {
   $("viewHistory").hidden = view !== "history";
   $("cards").closest("section").hidden = ["catalog", "history", "collections"].includes(view);
   $("exports").hidden = ["catalog", "history", "collections"].includes(view);
-  for (const n of document.querySelectorAll(".hero,.metrics"))
+  for (const n of document.querySelectorAll(/** @type {"div"} */ (".hero,.metrics")))
     n.hidden = ["catalog", "tracked", "history", "collections"].includes(view);
   $("railTracked").textContent = trackedLibraryState === "ready" ? String(trackedLibrary.length) : "";
   $("mode").textContent = state.demo
@@ -326,7 +330,9 @@ function paint(keepPosition = false) {
       : t("Checking…")
     : t("↻ Check for mod updates");
   $("import").disabled = state.busy;
-  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("selected", b.dataset.view === view));
+  document
+    .querySelectorAll(/** @type {"button"} */ ("#nav button"))
+    .forEach((b) => b.classList.toggle("selected", b.dataset.view === view));
   drawSidebarGames(xgames);
   const metrics = $("metrics");
   metrics.replaceChildren();
@@ -458,7 +464,7 @@ function card(m) {
       ? appendAuthorBy(el("div", "by"), m.author, null, "", t("Author: "))
       : el("div", "by", m.author ? t("Author: ") + m.author : "Nexus Mods"),
   );
-  const [txt, css] = status(m),
+  const [txt, css] = entryStatus(m),
     meta = el("div", "meta");
   meta.append(
     el("span", "tag " + css, txt),
@@ -480,7 +486,7 @@ function details(m) {
     return;
   }
   fileView = null;
-  const [txt, css] = status(m),
+  const [txt, css] = entryStatus(m),
     row = el("div", "row");
   row.append(el("span", "tag " + css, txt));
   if (m.modId) {
@@ -598,7 +604,7 @@ function settings() {
   ]);
   refreshSettingsUpdate();
 }
-for (const button of document.querySelectorAll("#nav button"))
+for (const button of document.querySelectorAll(/** @type {"button"} */ ("#nav button")))
   button.onclick = () => DeckNavigation.section(button.dataset.view);
 $("account").onclick = $("settings").onclick = settings;
 $("appUpgrade").onclick = () => send("appUpdateCheck");

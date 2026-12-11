@@ -94,7 +94,7 @@ function saveViewingHistory() {
   return false;
 }
 window.addEventListener("deckHistorySaved", (e) => {
-  viewingHistoryUnsaved = !e.detail;
+  viewingHistoryUnsaved = !(/** @type {CustomEvent} */ (e).detail);
   refreshViewingHistory();
 });
 function recordViewingHistory(mod, mark, gameName, when = new Date()) {
@@ -300,7 +300,9 @@ DeckBridge.on("viewedCovers", (d) => {
 function renderViewingHistory() {
   const gameSelect = $("viewHistoryGame"),
     list = $("viewHistoryRows");
-  const focusKey = list.contains(document.activeElement) ? document.activeElement?.dataset.viewHistoryKey : null;
+  const focusKey = list.contains(document.activeElement)
+    ? /** @type {HTMLElement} */ (document.activeElement)?.dataset.viewHistoryKey
+    : null;
   let focusButton;
   const gamesHere = viewingHistoryGames();
   if (game && !gamesHere.some(([id]) => id === game)) game = "";

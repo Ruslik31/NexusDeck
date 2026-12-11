@@ -159,6 +159,11 @@ const NexusDescription = (() => {
     }
     return null;
   }
+  /**
+   * @param {string} source
+   * @param {Function} openExternal
+   * @param {{openImage?: Function, openVideo?: Function, emoticons?: any, collection?: boolean}} [options]
+   */
   function render(source, openExternal, { openImage, openVideo, emoticons, collection = false } = {}) {
     const tpl = document.createElement("template");
     tpl.innerHTML = collection

@@ -60,7 +60,7 @@
   function updateHints() {
     const collapsed = compact(),
       fallbackNames = collapsed || reduced.matches;
-    for (const button of [...fixedButtons, ...games.children]) {
+    for (const button of /** @type {HTMLElement[]} */ ([...fixedButtons, ...games.children])) {
       const label = button.getAttribute("aria-label");
       if (label && fallbackNames) button.title = label;
       else button.removeAttribute("title");

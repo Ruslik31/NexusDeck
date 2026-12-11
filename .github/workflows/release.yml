@@ -33,6 +33,12 @@ jobs:
           npm run format:check
           if ($LASTEXITCODE -ne 0) { throw 'JS/CSS/HTML files are not formatted. Run: npm run format' }
 
+      - name: Type-check the UI scripts
+        shell: pwsh
+        run: |
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'UI type check failed. Run: npm run typecheck' }
+
       - name: Run all offline Node suites
         shell: pwsh
         run: |

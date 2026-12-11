@@ -95,7 +95,9 @@ window.DeckCollectionDownloads = (() => {
   }
   function repaintStatus(host, job) {
     const opened = host.querySelector("details")?.open,
-      focus = host.contains(document.activeElement) ? document.activeElement?.dataset.action : "";
+      focus = host.contains(document.activeElement)
+        ? /** @type {HTMLElement} */ (document.activeElement)?.dataset.action
+        : "";
     host.replaceChildren(...(job ? [statusNode(job)] : []));
     if (opened && host.querySelector("details")) host.querySelector("details").open = true;
     if (focus) host.querySelector("[data-action=" + focus + "]")?.focus({ preventScroll: true });

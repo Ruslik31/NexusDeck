@@ -380,6 +380,7 @@ window.DeckCollections = (() => {
     }
   }
   function openFromList(row, trigger) {
+    /** @type {ScrollToOptions} */
     const origin = { left: scrollX, top: scrollY, behavior: "instant" };
     show(row, 0, () => {
       (trigger?.isConnected ? trigger : query).focus({ preventScroll: true });

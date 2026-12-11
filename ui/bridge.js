@@ -17,6 +17,7 @@ const DeckBridge = (() => {
       host?.postMessage({ ...data, action });
     } catch {}
   }
+  /** @param {string} action @param {object} [data] @param {{signal?: AbortSignal}} [options] */
   function request(action, data = {}, { signal } = {}) {
     const requestId = prefix + "-" + ++serial;
     return new Promise((resolve) => {

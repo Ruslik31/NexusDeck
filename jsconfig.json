@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "files": [
+    "types/ui-globals.d.ts",
+    "ui/deck-errors.js",
+    "ui/bridge.js",
+    "ui/deck-locale.js",
+    "ui/deck-storage.js",
+    "ui/deck-layout.js",
+    "ui/deck-game-order.js",
+    "ui/deck-sidebar.js",
+    "ui/viewing-history.js",
+    "ui/deck.js",
+    "ui/nexus-description.js",
+    "ui/nexus-sections.js",
+    "ui/deck-translation.js",
+    "ui/catalog.js",
+    "ui/mod-relations.js",
+    "ui/deck-links.js",
+    "ui/mod-dependencies.js",
+    "ui/catalog-authors.js",
+    "ui/nexus-filter-link.js",
+    "ui/catalog-filters.js",
+    "ui/collection-markdown.js",
+    "ui/collection-downloads.js",
+    "ui/collections.js",
+    "ui/deck-navigation.js"
+  ]
+}

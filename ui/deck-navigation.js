@@ -24,7 +24,7 @@ const DeckNavigation = (() => {
       viewingShown = saved.viewingShown;
       if (view === "tracked") requestTrackedLibrary();
       paint();
-      document.querySelector("#nav button.selected")?.focus({ preventScroll: true });
+      document.querySelector(/** @type {"button"} */ ("#nav button.selected"))?.focus({ preventScroll: true });
       scrollTo(saved.scrollX, saved.scrollY);
       return true;
     }
@@ -32,7 +32,9 @@ const DeckNavigation = (() => {
   }
   function closeOverlay() {
     const active = document.activeElement;
-    const dialog = active?.closest?.("dialog[open]") || [...document.querySelectorAll("dialog[open]")].at(-1);
+    const dialog = /** @type {HTMLDialogElement & {requestClose?: () => void}} */ (
+      active?.closest?.("dialog[open]") || [...document.querySelectorAll("dialog[open]")].at(-1)
+    );
     if (dialog) {
       if (deckLinkChoice?.dialog === dialog) {
         dismissDeckLink();
@@ -56,8 +58,8 @@ const DeckNavigation = (() => {
   function back(allowPage) {
     if (closeOverlay()) return true;
     if (!allowPage) return false;
-    const collection = document.querySelector(
-      "#deckCollections:not([hidden]) #ndcDetail:not([hidden]) > [data-collection-back]",
+    const collection = /** @type {HTMLElement} */ (
+      document.querySelector("#deckCollections:not([hidden]) #ndcDetail:not([hidden]) > [data-collection-back]")
     );
     if (collection) {
       collection.click();

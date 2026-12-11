@@ -16,7 +16,7 @@ function rememberLayout() {
   } catch {}
 }
 function updateModWindow() {
-  const dialog = document.getElementById("dialog");
+  const dialog = /** @type {HTMLDialogElement} */ (document.getElementById("dialog"));
   const factor = layoutPrefs.scaleModWindow ? 1 : layoutPrefs.zoom / 100;
   dialog.style.setProperty("--mod-gutter-x", 24 / (layoutPrefs.zoom / 100) + "px");
   dialog.style.setProperty("--mod-gutter-y", 20 / (layoutPrefs.zoom / 100) + "px");
@@ -41,7 +41,7 @@ zoomTip.append(tipTitle, zoomValue, resetZoom);
 document.body.append(zoomTip);
 let tipTimer;
 function zoomTipShown() {
-  const dialog = document.getElementById("dialog");
+  const dialog = /** @type {HTMLDialogElement} */ (document.getElementById("dialog"));
   const parent = dialog.open ? dialog : document.body;
   if (zoomTip.parentElement !== parent) {
     if (zoomTip.matches(":popover-open")) zoomTip.hidePopover();

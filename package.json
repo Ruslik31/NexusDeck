@@ -4,9 +4,11 @@
   "description": "Development tools only; nothing here ships with the app.",
   "scripts": {
     "format": "prettier --write \"ui/**/*.{js,css,html}\" \"tests/js/**/*.cjs\" \"localization/*.cjs\" \"browser-helper/**/*.{js,css,html}\"",
-    "format:check": "prettier --check \"ui/**/*.{js,css,html}\" \"tests/js/**/*.cjs\" \"localization/*.cjs\" \"browser-helper/**/*.{js,css,html}\""
+    "format:check": "prettier --check \"ui/**/*.{js,css,html}\" \"tests/js/**/*.cjs\" \"localization/*.cjs\" \"browser-helper/**/*.{js,css,html}\"",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "devDependencies": {
-    "prettier": "3.10.2"
+    "prettier": "3.10.2",
+    "typescript": "7.0.2"
   }
 }
