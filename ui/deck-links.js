@@ -66,7 +66,6 @@ function dismissDeckLink(cancelFocus = true) {
   const choice = deckLinkChoice;
   if (!choice) return;
   deckLinkChoice = null;
-  clearTimeout(choice.timeout);
   choice.dialog.removeEventListener("close", choice.onClose);
   choice.shade.remove();
   if (choice.own && choice.dialog.open) choice.dialog.close();
@@ -121,12 +120,19 @@ function offerDeckLink(raw, anchor) {
         }
         internal.disabled = true;
         note.textContent = t("Loading the mod page…");
-        choice.timeout = setTimeout(() => {
-          if (deckLinkChoice !== choice) return;
-          note.textContent = t("Loading took too long. Try again or open it in your browser.");
-          internal.disabled = false;
-        }, 19000);
-        catSend("resolveDeckLink", { value: id, url: url.href });
+        // The host always answers, with an error message after its own 17 s limit.
+        DeckBridge.request("resolveDeckLink", { url: url.href }).then((reply) => {
+          if (deckLinkChoice !== choice || !choice.shade.isConnected) return;
+          const m = reply.data || {};
+          if (reply.status !== "ok" || m.error || !m.card?.mod || !m.tab) {
+            note.textContent = m.error || t("Mod not found.");
+            internal.disabled = false;
+            return;
+          }
+          dismissDeckLink(false);
+          if (choice.dependency?.open) choice.dependency.close();
+          showCatalogDetails(m.card, m.tab);
+        });
       })
     : null;
   if (internal) actions.append(internal);
@@ -163,20 +169,6 @@ function offerDeckLink(raw, anchor) {
   (internal || cancel).focus();
 }
 window.chrome?.webview?.addEventListener("message", (e) => {
-  const m = e.data,
-    c = deckLinkChoice;
-  if (m?.type === "deckLinkOffer") {
-    offerDeckLink(m.url);
-    return;
-  }
-  if (m?.type !== "deckLinkResolved" || !c || m.id !== c.id || !c.shade.isConnected) return;
-  clearTimeout(c.timeout);
-  if (m.error || !m.card?.mod || !m.tab) {
-    c.note.textContent = m.error || t("Mod not found.");
-    if (c.internal) c.internal.disabled = false;
-    return;
-  }
-  dismissDeckLink(false);
-  if (c.dependency?.open) c.dependency.close();
-  showCatalogDetails(m.card, m.tab);
+  const m = e.data;
+  if (m?.type === "deckLinkOffer") offerDeckLink(m.url);
 });

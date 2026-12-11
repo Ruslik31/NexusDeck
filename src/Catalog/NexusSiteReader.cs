@@ -58,19 +58,18 @@ sealed partial class Deck
     readonly Dictionary<string, (DateTime time, JsonElement data)> sectionCache = new();
 
     // Request "loadNexusSection": replies with the extracted section, or the router's failure shape.
-    async Task<object?> LoadNexusSection(JsonElement p, BridgeRequest call)
+    async Task<object?> LoadNexusSection(NexusSectionRequest request, BridgeRequest call)
     {
-        var uid = S(p, "uid");
-        var tab = S(p, "tab");
-        var mod = FindMod(uid);
+        var tab = request.Tab ?? "";
+        var mod = FindMod(request.Uid ?? "");
         if (mod is null || mod.modId <= 0 || !ValidGame(mod.game) || !NexusReaderRoutes.IsTab(tab))
             return UnavailableSection();
-        var page = int.TryParse(S(p, "page"), out var pn) ? Math.Clamp(pn, 1, 1000) : 1;
-        var item = int.TryParse(S(p, "item"), out var found) && found > 0 ? found : 0;
+        var page = Math.Clamp(request.Page, 1, 1000);
+        var item = Math.Max(request.Item, 0);
         var cacheKey = $"{mod.game}/{mod.modId}/{tab}/{page}/{item}";
         JsonElement data;
         if (
-            S(p, "fresh") != "1"
+            request.Fresh != "1"
             && sectionCache.TryGetValue(cacheKey, out var cached)
             && DateTime.UtcNow - cached.time < TimeSpan.FromMinutes(6)
         )

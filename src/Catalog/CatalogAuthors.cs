@@ -23,57 +23,25 @@ sealed partial class Deck
 
     readonly Dictionary<string, ModAuthor> authorProfiles = new(StringComparer.OrdinalIgnoreCase);
 
-    async Task CatalogAuthor(JsonElement message)
+    // Request "catalogAuthor": the member profile for an author name, or { profile: null } when there is none.
+    async Task<object?> CatalogAuthor(CatalogAuthorRequest request, BridgeRequest call)
     {
-        var id = CatInput(message, "value", 30);
-        var name = CatInput(message, "name", 100);
-        if (id.Length == 0 || name.Length == 0)
-            return;
+        var name = BridgeText.Clip(request.Name, 100);
+        if (name.Length == 0)
+            return new { error = true };
         if (authorProfiles.TryGetValue(name, out var profile))
+            return new { profile };
+        const string q = "query DeckAuthor($name:String!){userByName(name:$name){memberId name avatar modCount}}";
+        var profileData = await Request(CatalogApi, "", new { query = q, variables = new { name } }, call.Cancel);
+        if (Child(profileData, "errors").ValueKind == JsonValueKind.Array)
+            throw new InvalidOperationException("The author query returned errors.");
+        profile = ParseModAuthor(Child(Child(profileData, "data"), "userByName"));
+        if (profile is not null)
         {
-            Send(
-                new
-                {
-                    type = "catalogAuthor",
-                    id,
-                    profile,
-                }
-            );
-            return;
+            if (authorProfiles.Count >= 300)
+                authorProfiles.Remove(authorProfiles.Keys.First());
+            authorProfiles[name] = profile;
         }
-        using var work = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        try
-        {
-            const string q = "query DeckAuthor($name:String!){userByName(name:$name){memberId name avatar modCount}}";
-            var profileData = await Request(CatalogApi, "", new { query = q, variables = new { name } }, work.Token);
-            if (Child(profileData, "errors").ValueKind == JsonValueKind.Array)
-                throw new InvalidOperationException();
-            profile = ParseModAuthor(Child(Child(profileData, "data"), "userByName"));
-            if (profile is not null)
-            {
-                if (authorProfiles.Count >= 300)
-                    authorProfiles.Remove(authorProfiles.Keys.First());
-                authorProfiles[name] = profile;
-            }
-            Send(
-                new
-                {
-                    type = "catalogAuthor",
-                    id,
-                    profile,
-                }
-            );
-        }
-        catch
-        {
-            Send(
-                new
-                {
-                    type = "catalogAuthor",
-                    id,
-                    error = true,
-                }
-            );
-        }
+        return new { profile };
     }
 }

@@ -122,7 +122,7 @@ function openDeckAuthor(raw, known = null) {
   else authorSearchControls();
   loadCatalogCategories();
   loadCatalog(0);
-  if (!profile) catSend("catalogAuthor", { value: authorContext.id, name });
+  if (!profile) requestAuthorProfile(authorContext);
   $("catAuthorPanel").scrollIntoView({ block: "start" });
   $("catAuthorBack").focus({ preventScroll: true });
 }
@@ -198,18 +198,22 @@ $("catSearchMode").onchange = () => {
   authorSearchControls();
   loadCatalog(0);
 };
-window.chrome?.webview?.addEventListener("message", (e) => {
-  const d = e.data;
-  if (d?.type === "catalogAuthor" && authorContext?.id === d.id) {
-    authorContext.loading = false;
-    authorContext.error = !!d.error;
-    authorContext.profile = d.profile || null;
-    if (d.profile?.memberId) {
-      authorContext.scope = "published";
+function requestAuthorProfile(context) {
+  DeckBridge.request("catalogAuthor", { name: context.name }).then((reply) => {
+    if (authorContext !== context) return;
+    const d = reply.data || {};
+    context.loading = false;
+    context.error = reply.status !== "ok" || !!d.error;
+    context.profile = d.profile || null;
+    if (context.profile?.memberId) {
+      context.scope = "published";
       if (view === "catalog") loadCatalog(0);
     }
     authorSearchControls();
-  }
+  });
+}
+window.chrome?.webview?.addEventListener("message", (e) => {
+  const d = e.data;
   if (d?.type === "catalogResults" && catalogReturnScroll?.id === Number(d.id)) {
     const y = catalogReturnScroll.y;
     catalogReturnScroll = null;

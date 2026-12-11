@@ -40,6 +40,7 @@ try {
     window.notice = (message) => log.push(["notice", message]);
     window.send = (action, url) => log.push([action, url]);
     window.catSend = (action, data) => log.push([action, data]);
+    window.DeckBridge = { request: (action, data) => new Promise((resolve) => log.push([action, data, resolve])) };
     window.showCatalogDetails = (card, tab) => {
       log.push(["showMod", card.mod.modId, tab]);
     };
@@ -48,7 +49,11 @@ try {
       if (!$("dialog").open) $("dialog").showModal();
     };
   }
-  function test() {
+  async function test() {
+    const settle = async (reply) => {
+      reply();
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
     const url = "https://www.nexusmods.com/skyrimspecialedition/mods/189092",
       get = (selector) => document.querySelector(selector);
     const c = {};
@@ -84,11 +89,7 @@ try {
     get(".deck-link-actions button").click();
     c.internalResolutionOnly =
       log.length === 1 && log[0][0] === "resolveDeckLink" && log[0][1].url.endsWith("tab=files");
-    testBridge.dispatchEvent(
-      new MessageEvent("message", {
-        data: { type: "deckLinkResolved", id: log[0][1].value, card: { mod: { modId: 189092 } }, tab: "files" },
-      }),
-    );
+    await settle(() => log[0][2]({ status: "ok", data: { card: { mod: { modId: 189092 } }, tab: "files" } }));
     c.onExactResolvedTab = log.at(-1).join() === ["showMod", 189092, "files"].join();
     offerDeckLink("https://example.com/public");
     c.offsiteBrowserOnly = get(".deck-link-actions").children.length === 2;
@@ -116,11 +117,7 @@ try {
     c.cancelPreservesDependencies = dependency.open && !dependency.querySelector(".deck-link-panel");
     offerDeckLink(url, inside);
     dependency.querySelector(".deck-link-actions button").click();
-    testBridge.dispatchEvent(
-      new MessageEvent("message", {
-        data: { type: "deckLinkResolved", id: log.at(-1)[1].value, card: { mod: { modId: 189092 } }, tab: "desc" },
-      }),
-    );
+    await settle(() => log.at(-1)[2]({ status: "ok", data: { card: { mod: { modId: 189092 } }, tab: "desc" } }));
     c.internalClosesOnlyDependency = !dependency.open && $("dialog").open && log.at(-1)[0] === "showMod";
     $("result").textContent = JSON.stringify(c);
   }

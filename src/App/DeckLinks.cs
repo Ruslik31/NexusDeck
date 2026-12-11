@@ -138,47 +138,11 @@ sealed partial class Deck
         return card;
     }
 
-    async Task ResolveDeckLink(JsonElement message)
+    // Request "resolveDeckLink": the catalog card and tab for a Nexus mod address, or an error to show.
+    async Task<object?> ResolveDeckLink(DeckLinkRequest request, BridgeRequest call)
     {
-        var id = S(message, "value");
-        if (!Regex.IsMatch(id, @"^deck-link-\d{1,10}$"))
-            return;
-        if (!TryDeckModLink(S(message, "url"), out var domain, out var modId, out var tab))
-        {
-            Send(
-                new
-                {
-                    type = "deckLinkResolved",
-                    id,
-                    error = L("This address can only open in a browser."),
-                }
-            );
-            return;
-        }
-        try
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(17));
-            var card = await FindLinkedCard(domain, modId, timeout.Token);
-            Send(
-                new
-                {
-                    type = "deckLinkResolved",
-                    id,
-                    card,
-                    tab,
-                }
-            );
-        }
-        catch
-        {
-            Send(
-                new
-                {
-                    type = "deckLinkResolved",
-                    id,
-                    error = L("Couldn't load this mod in Nexus Deck. You can open it in a browser."),
-                }
-            );
-        }
+        if (!TryDeckModLink(request.Url ?? "", out var domain, out var modId, out var tab))
+            return new { error = L("This address can only open in a browser.") };
+        return new { card = await FindLinkedCard(domain, modId, call.Cancel), tab };
     }
 }

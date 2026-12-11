@@ -386,10 +386,6 @@ sealed partial class Deck : Form
         {
             await CatalogSearch(p);
         });
-        bridge.Map("catalogAuthor", async (p, value) =>
-        {
-            await CatalogAuthor(p);
-        });
         bridge.Map("catalogGames", async (p, value) =>
         {
             await CatalogGames(p);
@@ -446,10 +442,6 @@ sealed partial class Deck : Form
         {
             await CatalogDetails(p);
         });
-        bridge.Map("modTranslationResolve", async (p, value) =>
-        {
-            await ResolveModTranslation(p);
-        });
         bridge.Map("dependencyPlan", async (p, value) =>
         {
             await DependencyPlan(p);
@@ -457,10 +449,6 @@ sealed partial class Deck : Form
         bridge.Map("dependencyFetch", async (p, value) =>
         {
             await DependencyFetch(p);
-        });
-        bridge.Map("resolveDeckLink", async (p, value) =>
-        {
-            await ResolveDeckLink(p);
         });
         bridge.Map("catalogSearchLink", async (p, value) =>
         {
@@ -664,8 +652,33 @@ sealed partial class Deck : Form
             }
         });
         // The Nexus reader requests share one guest WebView, so a new one replaces the one in flight.
-        bridge.MapRequest("modRelations", NexusReaderSlot, NexusReaderBudget, LoadModRelations, UnavailableSection);
-        bridge.MapRequest("loadNexusSection", NexusReaderSlot, NexusReaderBudget, LoadNexusSection, UnavailableSection);
+        bridge.MapRequest<CatalogAuthorRequest>("catalogAuthor", null, TimeSpan.FromSeconds(15), CatalogAuthor, () =>
+            new { error = true }
+        );
+        bridge.MapRequest<ModTranslationResolveRequest>(
+            "modTranslationResolve",
+            null,
+            TimeSpan.FromSeconds(16),
+            ResolveModTranslation,
+            () => new { error = true }
+        );
+        bridge.MapRequest<DeckLinkRequest>("resolveDeckLink", null, TimeSpan.FromSeconds(17), ResolveDeckLink, () =>
+            new { error = L("Couldn't load this mod in Nexus Deck. You can open it in a browser.") }
+        );
+        bridge.MapRequest<ModRelationsRequest>(
+            "modRelations",
+            NexusReaderSlot,
+            NexusReaderBudget,
+            LoadModRelations,
+            UnavailableSection
+        );
+        bridge.MapRequest<NexusSectionRequest>(
+            "loadNexusSection",
+            NexusReaderSlot,
+            NexusReaderBudget,
+            LoadNexusSection,
+            UnavailableSection
+        );
         c.WebMessageReceived += async (_, e) =>
         {
             if (appUpdateShuttingDown || !e.Source.StartsWith(AppUrl, StringComparison.Ordinal))

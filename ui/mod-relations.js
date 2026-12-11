@@ -1,8 +1,6 @@
 "use strict";
 
 window.DeckModRelations = (() => {
-  let serial = 0;
-  const resolving = new Map();
   const read = (sheet, kind) =>
     ((sheet.relationTabs ??= {})[kind] ??= { page: 1, term: "", data: null, waiting: false });
   const format = (n) => Number(n || 0).toLocaleString(document.documentElement.lang);
@@ -38,11 +36,21 @@ window.DeckModRelations = (() => {
   }
   function quick(sheet, row, button) {
     if (button.disabled) return;
-    const id = "translation-" + ++serial;
     button.disabled = true;
     button.textContent = "…";
-    resolving.set(id, { sheet, button });
-    catSend("modTranslationResolve", { value: id, uid: sheet.c.mod.uid, game: row.game, modId: row.modId });
+    DeckBridge.request("modTranslationResolve", { uid: sheet.c.mod.uid, game: row.game, modId: row.modId }).then(
+      (reply) => {
+        button.disabled = false;
+        button.textContent = t("↓ Download");
+        if (!live(sheet, "translations")) return;
+        const card = reply.status === "ok" ? reply.data?.card : null;
+        if (!card?.mod) {
+          notice(t("Could not open this translation."));
+          return;
+        }
+        startQuickCatalog(card, button, sheet);
+      },
+    );
   }
   function pageBar(sheet, kind, state) {
     const nav = el("nav", "mod-rel-pager");
@@ -189,22 +197,6 @@ window.DeckModRelations = (() => {
     }
     if (!translations && state.data.pages > 1) section.append(pageBar(sheet, kind, state));
   }
-  window.chrome?.webview?.addEventListener("message", (e) => {
-    const d = e.data;
-    if (d?.type === "modTranslationResolved") {
-      const job = resolving.get(d.id);
-      if (!job || d.uid !== job.sheet.c.mod.uid) return;
-      resolving.delete(d.id);
-      job.button.disabled = false;
-      job.button.textContent = t("↓ Download");
-      if (!live(job.sheet, "translations")) return;
-      if (!d.card?.mod) {
-        notice(t("Could not open this translation."));
-        return;
-      }
-      startQuickCatalog(d.card, job.button, job.sheet);
-    }
-  });
   function cancel(sheet) {
     for (const state of Object.values(sheet.relationTabs || {})) {
       if (!state.waiting) continue;

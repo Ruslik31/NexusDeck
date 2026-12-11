@@ -35,7 +35,7 @@ function sentActions() {
 function registeredActions() {
   const code = read("src/App/Program.cs");
   const names = new Set(["cancelRequest"]); // handled by BridgeRouter itself
-  for (const m of code.matchAll(/bridge\.Map(?:Request)?\(\s*"(\w+)"/g)) names.add(m[1]);
+  for (const m of code.matchAll(/bridge\.Map(?:Request(?:<\w+>)?)?\(\s*"(\w+)"/g)) names.add(m[1]);
   return names;
 }
 

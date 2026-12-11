@@ -50,6 +50,28 @@ sealed partial class BridgeRouter(Action<object> send)
         requests.Add(action, new(slot, timeout, handler, failure));
     }
 
+    /// <summary>A request whose body is read into <typeparamref name="TRequest"/>; a body that does not fit replies "failed".</summary>
+    public void MapRequest<TRequest>(
+        string action,
+        string? slot,
+        TimeSpan timeout,
+        Func<TRequest, BridgeRequest, Task<object?>> handler,
+        Func<object> failure
+    ) =>
+        MapRequest(
+            action,
+            slot,
+            timeout,
+            (message, call) =>
+                handler(
+                    message.Deserialize<TRequest>(Json) ?? throw new JsonException("The request has no body."),
+                    call
+                ),
+            failure
+        );
+
+    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
     void Add(string action, Func<JsonElement, string, Task> handler)
     {
         EnsureNew(action);
@@ -110,7 +132,9 @@ sealed partial class BridgeRouter(Action<object> send)
                 lease.Cancelled ? "cancelled"
                 : error is null ? "ok"
                 : "failed";
-            if (error is not null && error is not OperationCanceledException)
+            if (error is OperationCanceledException && !lease.Cancelled)
+                DeckLog.Warn("UI request '" + action + "' timed out after " + route.Timeout.TotalSeconds + " s");
+            else if (error is not null && error is not OperationCanceledException)
                 DeckLog.Warn("UI request '" + action + "' failed", error);
             send(
                 new

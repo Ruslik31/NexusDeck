@@ -18,10 +18,10 @@ sealed partial class Deck
         new();
 
     // Request "modRelations": replies with the translations or dependents, or the router's failure shape.
-    async Task<object?> LoadModRelations(JsonElement request, BridgeRequest call)
+    async Task<object?> LoadModRelations(ModRelationsRequest request, BridgeRequest call)
     {
-        var uid = CatInput(request, "uid", 120);
-        var kind = S(request, "kind");
+        var uid = BridgeText.Clip(request.Uid, 120);
+        var kind = request.Kind;
         if (kind is not ("translations" or "dependents"))
             return UnavailableSection();
         var mod = FindMod(uid);
@@ -50,8 +50,8 @@ sealed partial class Deck
                     : JsonSerializer.SerializeToElement(Array.Empty<object>()),
             };
         }
-        var term = CatInput(request, "term", 100);
-        var page = int.TryParse(S(request, "page"), out var p) ? Math.Clamp(p, 1, 10000) : 1;
+        var term = BridgeText.Clip(request.Term, 100);
+        var page = Math.Clamp(request.Page, 1, 10000);
         var cacheKey = (uid, page, term);
         JsonElement web;
         if (fullRelationsPages.TryGetValue(cacheKey, out var full) && full.expires > DateTime.UtcNow)
@@ -201,52 +201,21 @@ sealed partial class Deck
         }
     }
 
-    async Task ResolveModTranslation(JsonElement request)
+    // Request "modTranslationResolve": the catalog card of one translation listed on the open mod's tab.
+    async Task<object?> ResolveModTranslation(ModTranslationResolveRequest request, BridgeRequest call)
     {
-        var uid = CatInput(request, "uid", 120);
-        var id = CatInput(request, "value", 48);
-        var game = CatInput(request, "game", 81);
-        if (!DependencyRequestId(id))
-            return;
-        void Err() =>
-            Send(
-                new
-                {
-                    type = "modTranslationResolved",
-                    id,
-                    uid,
-                    error = true,
-                }
-            );
+        var uid = BridgeText.Clip(request.Uid, 120);
+        var game = BridgeText.Clip(request.Game, 81);
+        var modId = request.ModId;
         if (
             !ValidGame(game)
-            || !int.TryParse(S(request, "modId"), out var modId)
             || modId <= 0
+            || modId > int.MaxValue
             || !modTranslations.TryGetValue(uid, out var translations)
             || !ArrayOf(Child(translations.data, "rows"))
                 .Any(row => S(row, "game") == game && CatNumber(row, "modId") == modId)
         )
-        {
-            Err();
-            return;
-        }
-        using var work = new CancellationTokenSource(TimeSpan.FromSeconds(16));
-        try
-        {
-            var card = await FindLinkedCard(game, modId, work.Token);
-            Send(
-                new
-                {
-                    type = "modTranslationResolved",
-                    id,
-                    uid,
-                    card,
-                }
-            );
-        }
-        catch
-        {
-            Err();
-        }
+            return new { error = true };
+        return new { card = await FindLinkedCard(game, (int)modId, call.Cancel) };
     }
 }
