@@ -311,6 +311,7 @@ sealed partial class Deck : Form
         c.NewWindowRequested += (_, e) => e.Handled = true;
         // Every UI message goes through this table (src/Bridge/BridgeRouter.cs).
         var bridge = new BridgeRouter(Send);
+        bridgeRouter = bridge;
         bridge.Map("clientError", (p, value) =>
         {
             DeckLog.Warn(
@@ -382,14 +383,6 @@ sealed partial class Deck : Form
         {
             await SidebarArtwork(value);
         });
-        bridge.Map("catalogSearch", async (p, value) =>
-        {
-            await CatalogSearch(p);
-        });
-        bridge.Map("catalogGames", async (p, value) =>
-        {
-            await CatalogGames(p);
-        });
         bridge.Map("trackedGames", async (p, value) =>
         {
             await SendTrackedGames(value);
@@ -397,10 +390,6 @@ sealed partial class Deck : Form
         bridge.Map("trackedMods", async (p, value) =>
         {
             await SendTrackedMods(value, S(p, "tab") == "refresh");
-        });
-        bridge.Map("catalogCategories", async (p, value) =>
-        {
-            await CatalogCategories(p);
         });
         bridge.Map("collectionDownloadStart", async (p, value) =>
         {
@@ -422,10 +411,6 @@ sealed partial class Deck : Form
             if (!qa)
                 OpenCollectionInVortex(value);
         });
-        bridge.Map("catalogDetails", async (p, value) =>
-        {
-            await CatalogDetails(p);
-        });
         bridge.Map("dependencyPlan", async (p, value) =>
         {
             await DependencyPlan(p);
@@ -437,10 +422,6 @@ sealed partial class Deck : Form
         bridge.Map("catalogSearchLink", async (p, value) =>
         {
             await CatalogSearchLink(p);
-        });
-        bridge.Map("catalogFiles", async (p, value) =>
-        {
-            await SendCatalogFiles(value, S(p, "tab"));
         });
         bridge.Map("siteFileMarks", async (p, value) =>
         {
@@ -636,6 +617,34 @@ sealed partial class Deck : Form
             }
         });
         // The Nexus reader requests share one guest WebView, so a new one replaces the one in flight.
+        // Catalog: the GraphQL catalog answers in seconds; the budgets leave room for a slow network.
+        bridge.MapRequest("catalogSearch", CatalogSearchSlot, TimeSpan.FromSeconds(45), CatalogSearch, () =>
+            new { message = L("Couldn't load the Nexus Mods catalog. Check your connection or try again later.") }
+        );
+        bridge.MapRequest<CatalogGamesRequest>(
+            "catalogGames",
+            CatalogGamesSlot,
+            TimeSpan.FromSeconds(30),
+            CatalogGames,
+            () => new { error = true }
+        );
+        bridge.MapRequest<CatalogCategoriesRequest>(
+            "catalogCategories",
+            CatalogCategoriesSlot,
+            TimeSpan.FromSeconds(30),
+            CatalogCategories,
+            EmptyCatalogCategories
+        );
+        bridge.MapRequest<CatalogDetailsRequest>(
+            "catalogDetails",
+            CatalogDetailsSlot,
+            TimeSpan.FromSeconds(45),
+            CatalogDetails,
+            () => new { error = true }
+        );
+        bridge.MapRequest<CatalogFilesRequest>("catalogFiles", null, TimeSpan.FromSeconds(60), CatalogFiles, () =>
+            new { error = true }
+        );
         // Collections: a new search, detail or game lookup replaces the one of its kind in flight.
         var collectionBudget = TimeSpan.FromSeconds(20);
         object CollectionFailure() => new { error = true };

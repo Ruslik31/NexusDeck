@@ -212,14 +212,13 @@ function requestAuthorProfile(context) {
     authorSearchControls();
   });
 }
-window.chrome?.webview?.addEventListener("message", (e) => {
-  const d = e.data;
-  if (d?.type === "catalogResults" && catalogReturnScroll?.id === Number(d.id)) {
-    const y = catalogReturnScroll.y;
-    catalogReturnScroll = null;
-    window.scrollTo(0, y);
-  }
-});
+// Called by ui/catalog.js when catalog request `id` has drawn its results.
+function restoreCatalogReturnScroll(id) {
+  if (catalogReturnScroll?.id !== id) return;
+  const y = catalogReturnScroll.y;
+  catalogReturnScroll = null;
+  window.scrollTo(0, y);
+}
 function renderModAuthors(root, c, profile = null) {
   const m = c.mod,
     uploader = profile || c.uploader;

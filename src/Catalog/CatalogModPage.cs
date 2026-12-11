@@ -405,46 +405,12 @@ sealed partial class Deck
         Send(new { type = "refreshVisible", afterDownload = true });
     }
 
-    async Task SendCatalogFiles(string uid, string id)
+    // Request "catalogFiles": the file list of a mod for the Files and Logs tabs.
+    async Task<object?> CatalogFiles(CatalogFilesRequest request, BridgeRequest call)
     {
-        var mod = FindMod(uid);
-        if (mod is null)
-        {
-            Send(
-                new
-                {
-                    type = "catalogFiles",
-                    id,
-                    uid,
-                    error = true,
-                }
-            );
-            return;
-        }
-        try
-        {
-            Send(
-                new
-                {
-                    type = "catalogFiles",
-                    id,
-                    uid,
-                    data = await GetFiles(mod),
-                }
-            );
-        }
-        catch
-        {
-            Send(
-                new
-                {
-                    type = "catalogFiles",
-                    id,
-                    uid,
-                    error = true,
-                }
-            );
-        }
+        var mod = FindMod(BridgeText.Clip(request.Uid, 24))
+            ?? throw new InvalidOperationException("The mod is not known.");
+        return new { data = await GetFiles(mod) };
     }
 
     static NexusFile? SingleQuickFile(IEnumerable<NexusFile> files)

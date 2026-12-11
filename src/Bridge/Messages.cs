@@ -11,6 +11,14 @@ sealed record DeckLinkRequest(string? Url);
 
 sealed record CatalogAuthorRequest(string? Name);
 
+sealed record CatalogGamesRequest(string? Term, int Offset, string? Sort);
+
+sealed record CatalogCategoriesRequest(string? Game);
+
+sealed record CatalogDetailsRequest(string? Uid);
+
+sealed record CatalogFilesRequest(string? Uid);
+
 sealed record CollectionSearchRequest(string? Game, string? Term, string? Sort, int Page, string? Uid, string? Adult);
 
 sealed record CollectionDetailRequest(string? Game, string? Slug, int Revision, string? Adult);

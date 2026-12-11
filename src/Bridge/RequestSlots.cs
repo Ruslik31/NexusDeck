@@ -44,6 +44,12 @@ sealed class RequestSlots
         return lease;
     }
 
+    public void CancelSlot(string slot)
+    {
+        if (bySlot.TryGetValue(slot, out var lease))
+            lease.Cancel();
+    }
+
     public void CancelRequest(string id)
     {
         if (byId.TryGetValue(id, out var lease))

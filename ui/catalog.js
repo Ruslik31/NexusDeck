@@ -355,7 +355,28 @@ function loadCatalog(page = 0) {
     ...authorQueryFields(),
   };
   drawAdvancedSummary();
-  catSend("catalogSearch", { value: String(++catalogRequest), ...lastCatalogQuery });
+  requestCatalogPage(++catalogRequest);
+}
+// The reply for catalog request `id`; a newer request or a reset makes it stale.
+function requestCatalogPage(id) {
+  DeckBridge.request("catalogSearch", lastCatalogQuery).then((reply) => {
+    if (id !== catalogRequest) return;
+    const passive = String(id) === passiveCatalogId;
+    if (reply.status === "ok" && Array.isArray(reply.data?.rows)) {
+      passiveCatalogId = "";
+      catRows = reply.data.rows;
+      catTotal = reply.data.total;
+      catPage = reply.data.page;
+      catBusy = catHasError = false;
+      drawCatalog(passive);
+      if (typeof restoreCatalogReturnScroll === "function") restoreCatalogReturnScroll(id);
+    } else if (passive) passiveCatalogId = "";
+    else {
+      catBusy = false;
+      catHasError = true;
+      drawCatalog();
+    }
+  });
 }
 function refreshVisibleLists(force = false) {
   clearTimeout(visibleSyncTimer);
@@ -381,7 +402,7 @@ function refreshVisibleLists(force = false) {
         return;
       passiveCatalogId = String(++catalogRequest);
       lastPassiveCatalog = Date.now();
-      catSend("catalogSearch", { value: passiveCatalogId, ...lastCatalogQuery });
+      requestCatalogPage(catalogRequest);
     },
     force ? 1800 : 350,
   );
@@ -620,12 +641,17 @@ function loadCatalogGames(append = false, keyboard = false) {
     $("catGameMore").setAttribute("aria-disabled", "true");
     $("catGameMore").textContent = t("Fetching results…");
   } else drawGamePicker();
-  catSend("catalogGames", {
-    value: String(token),
+  DeckBridge.request("catalogGames", {
     term,
     offset: String(append ? catNextGameOffset : 0),
     sort: DeckGameOrder.effective($("catGameSort").value) === "popular" ? "popular" : "name",
-  });
+  }).then((reply) =>
+    handleGameResults(
+      reply.status === "ok" && Array.isArray(reply.data?.rows)
+        ? { ...reply.data, id: String(token) }
+        : { id: String(token), error: true },
+    ),
+  );
 }
 function openGamePicker() {
   $("catGamePanel").hidden = false;
@@ -767,7 +793,13 @@ function loadCatalogCategories() {
   resetAdvancedFacets();
   $("catCategory").replaceChildren(new Option(t("All categories"), ""));
   $("catCategory").disabled = true;
-  catSend("catalogCategories", { value: String(++categoryRequest), game: catGame });
+  const id = ++categoryRequest;
+  DeckBridge.request("catalogCategories", { game: catGame }).then((reply) => {
+    if (id !== categoryRequest) return;
+    acceptCatalogCategories(
+      reply.status === "ok" && Array.isArray(reply.data?.rows) ? reply.data : { rows: [], tags: [], error: true },
+    );
+  });
 }
 function cardCatalog(c) {
   const m = c.mod;
@@ -1224,7 +1256,12 @@ function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = n
   modal([sheet]);
   updateModCover(modSheet);
   switchModTab(tab);
-  catSend("catalogDetails", { value: c.mod.uid, tab: String(++detailRequest) });
+  const detailId = ++detailRequest,
+    uid = c.mod.uid;
+  DeckBridge.request("catalogDetails", { uid }).then((reply) => {
+    if (detailId !== detailRequest) return;
+    acceptCatalogDetails(reply.status === "ok" && reply.data ? reply.data : { uid, error: true });
+  });
 }
 function switchModTab(tab) {
   const d = modSheet;
@@ -1274,9 +1311,11 @@ function requestModFiles() {
   if (!d || d.filesPending) return;
   d.filesError = false;
   d.filesPending = true;
-  d.filesId = String(++modFilesSerial);
+  const id = (d.filesId = String(++modFilesSerial));
   renderModPane();
-  catSend("catalogFiles", { value: d.c.mod.uid, tab: d.filesId });
+  DeckBridge.request("catalogFiles", { uid: d.c.mod.uid }).then((reply) =>
+    acceptModFiles(d, id, reply.status === "ok" && reply.data ? reply.data : { error: true }),
+  );
 }
 function downloadLatestFromSheet() {
   const d = modSheet;
@@ -1611,74 +1650,53 @@ $("dialog").addEventListener("close", () => {
     closeGalleryViewer();
   }
 });
+function acceptCatalogCategories(d) {
+  catalogFacetState(d);
+  for (const v of d.rows) $("catCategory").append(new Option(v, v));
+  $("catCategory").disabled = !d.rows.length;
+  catalogTagOptions = (d.tags || []).filter((t) => t && typeof t.label === "string" && typeof t.value === "string");
+  $("catTags").replaceChildren(
+    ...catalogTagOptions.map(
+      (t) => new Option(t.count == null ? t.label : t.label + " · " + catNum.format(t.count), t.value),
+    ),
+  );
+  if (restoreCategory) {
+    if (d.rows.includes(restoreCategory)) $("catCategory").value = restoreCategory;
+    restoreCategory = null;
+    loadCatalog(0);
+  }
+}
+function acceptCatalogDetails(d) {
+  const sheet = modSheet;
+  if (sheet?.c.mod.uid !== d.uid || !$("dialog").querySelector(".mod-sheet")) return;
+  sheet.detail = d;
+  if (d.picture) saveViewedCovers([{ key: sheet.c.mod.game + ":" + sheet.c.mod.modId, image: d.picture }]);
+  if (d.mark) sheet.c.mark = d.mark;
+  updateModCover(sheet);
+  renderModAuthors(sheet.authorMeta, sheet.c, d.uploader);
+  sheet.head.querySelector(".mod-status")?.replaceWith(catalogBadge(sheet.c));
+  if (["desc", "req"].includes(sheet.tab) || (sheet.tab === "images" && !galleryViewer)) renderModPane();
+}
+function acceptModFiles(sheet, id, d) {
+  if (modSheet !== sheet || sheet.filesId !== id) return;
+  sheet.filesPending = false;
+  sheet.filesError = !!d.error;
+  sheet.files = d.data || null;
+  if ($("dialog").querySelector(".mod-sheet") && ["files", "logs"].includes(sheet.tab)) {
+    renderModPane();
+    if (sheet.tab === "files" && sheet.files?.files?.length)
+      sheet.websiteFilesId = requestFileBadges(sheet.c.mod.uid, "catalog");
+  }
+}
 window.chrome?.webview?.addEventListener("message", (e) => {
   const d = e.data;
   if (d.type === "catalogSearchLink") {
     acceptCatalogSearchLink(d);
     return;
   }
-  if (d.type === "catalogResults" && d.id === String(catalogRequest)) {
-    const keep = d.id === passiveCatalogId;
-    passiveCatalogId = "";
-    catRows = d.rows;
-    catTotal = d.total;
-    catPage = d.page;
-    catBusy = catHasError = false;
-    drawCatalog(keep);
-  }
-  if (d.type === "catalogError" && d.id === String(catalogRequest)) {
-    if (d.id === passiveCatalogId) passiveCatalogId = "";
-    else {
-      catBusy = false;
-      catHasError = true;
-      drawCatalog();
-    }
-  }
-  if (d.type === "catalogGames") handleGameResults(d);
   if (d.type === "trackedGames") acceptTrackedGames(d);
   if (d.type === "sidebarArtwork") updatePickerArtwork(d.rows || []);
-  if (d.type === "catalogCategories" && d.id === String(categoryRequest)) {
-    catalogFacetState(d);
-    for (const v of d.rows) $("catCategory").append(new Option(v, v));
-    $("catCategory").disabled = !d.rows.length;
-    catalogTagOptions = (d.tags || []).filter((t) => t && typeof t.label === "string" && typeof t.value === "string");
-    $("catTags").replaceChildren(
-      ...catalogTagOptions.map(
-        (t) => new Option(t.count == null ? t.label : t.label + " · " + catNum.format(t.count), t.value),
-      ),
-    );
-    if (restoreCategory) {
-      if (d.rows.includes(restoreCategory)) $("catCategory").value = restoreCategory;
-      restoreCategory = null;
-      loadCatalog(0);
-    }
-  }
-
   const sheet = modSheet;
-  if (
-    d.type === "catalogDetails" &&
-    d.id === String(detailRequest) &&
-    sheet?.c.mod.uid === d.uid &&
-    $("dialog").querySelector(".mod-sheet")
-  ) {
-    sheet.detail = d;
-    if (d.picture) saveViewedCovers([{ key: sheet.c.mod.game + ":" + sheet.c.mod.modId, image: d.picture }]);
-    if (d.mark) sheet.c.mark = d.mark;
-    updateModCover(sheet);
-    renderModAuthors(sheet.authorMeta, sheet.c, d.uploader);
-    sheet.head.querySelector(".mod-status")?.replaceWith(catalogBadge(sheet.c));
-    if (["desc", "req"].includes(sheet.tab) || (sheet.tab === "images" && !galleryViewer)) renderModPane();
-  }
-  if (d.type === "catalogFiles" && sheet?.filesId === d.id && sheet.c.mod.uid === d.uid) {
-    sheet.filesPending = false;
-    sheet.filesError = !!d.error;
-    sheet.files = d.data || null;
-    if ($("dialog").querySelector(".mod-sheet") && ["files", "logs"].includes(sheet.tab)) {
-      renderModPane();
-      if (sheet.tab === "files" && sheet.files?.files?.length)
-        sheet.websiteFilesId = requestFileBadges(sheet.c.mod.uid, "catalog");
-    }
-  }
   if (d.type === "latestDone") acceptCatalogQuick(d);
   if (
     d.type === "latestDone" &&

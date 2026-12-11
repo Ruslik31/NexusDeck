@@ -2,7 +2,18 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 /// <summary>Context of one UI request: its id and the token that stops it when it is replaced, cancelled or times out.</summary>
-sealed record BridgeRequest(string Id, CancellationToken Cancel);
+sealed class BridgeRequest(string id, CancellationToken cancel)
+{
+    public string Id { get; } = id;
+    public CancellationToken Cancel { get; } = cancel;
+    internal Func<CancellationToken, Task>? After { get; private set; }
+
+    /// <summary>
+    /// Work to run after the "ok" reply was sent, such as reading marks the UI receives as push messages.
+    /// It keeps the request's slot and token, so a newer request in the slot stops it.
+    /// </summary>
+    public void AfterReply(Func<CancellationToken, Task> work) => After = work;
+}
 
 /// <summary>
 /// The single entry point for messages from the UI (window.chrome.webview.postMessage).
@@ -115,11 +126,12 @@ sealed partial class BridgeRouter(Action<object> send)
             return;
         }
         var lease = slots.Start(id, route.Slot, route.Timeout);
+        var call = new BridgeRequest(id, lease.Token);
         object? data = null;
         Exception? error = null;
         try
         {
-            data = await route.Handler(message, new BridgeRequest(id, lease.Token));
+            data = await route.Handler(message, call);
         }
         catch (Exception e)
         {
@@ -145,11 +157,28 @@ sealed partial class BridgeRouter(Action<object> send)
                     data = status == "ok" ? data : route.Failure(),
                 }
             );
+            if (status == "ok" && call.After is not null)
+                try
+                {
+                    await call.After(lease.Token);
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception e)
+                {
+                    DeckLog.Warn("Follow-up of UI request '" + action + "' failed", e);
+                }
         }
         finally
         {
             slots.End(lease);
         }
+    }
+
+    /// <summary>Cancels the requests running in these slots; each replies "cancelled".</summary>
+    public void CancelSlots(params string[] names)
+    {
+        foreach (var name in names)
+            slots.CancelSlot(name);
     }
 
     static string Text(JsonElement e, string key) =>
