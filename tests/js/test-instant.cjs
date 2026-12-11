@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-const src = fs.readFileSync('ui/instant-download.js', 'utf8');
+// Same as the app (FreeSlowDownload.LoadInstantScript): the file is one expression, used as "(src)(args)".
+const src = fs.readFileSync('ui/instant-download.js', 'utf8').trimEnd().replace(/;$/, '');
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 function makeEnv(overrides = {}) {

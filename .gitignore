@@ -37,3 +37,4 @@ portable-data/
 app-update-check.json
 /review-build/
 /review-logs/
+node_modules/

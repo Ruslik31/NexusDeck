@@ -6,7 +6,8 @@ using Microsoft.Web.WebView2.WinForms;
 sealed partial class Deck {
  const string InstantScript="instant-download.js";
  const string SlowScript="slow-download.js";
- string LoadInstantScript()=>File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui",InstantScript));
+ // Called as "(script)(args)": drop a trailing ';' a formatter may add.
+ string LoadInstantScript()=>File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui",InstantScript)).TrimEnd().TrimEnd(';');
  string LoadSlowScript()=>File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui",SlowScript));
  sealed record InstantResult(string? status,string? url,int? code,string? message);
  static bool IsNexusFilePage(Uri url,Entry mod,int fileId){

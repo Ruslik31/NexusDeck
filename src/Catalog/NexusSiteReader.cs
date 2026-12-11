@@ -93,7 +93,8 @@ sealed class NexusSectionSource
  bool readingBug;
  Uri? readyDescription;
  DateTime descriptionExpires;
- readonly string extract=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui","nexus-extract.js"));
+ // The file is one function expression; drop a trailing ';' a formatter may add so "(...)(options)" stays valid.
+ readonly string extract=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ui","nexus-extract.js")).TrimEnd().TrimEnd(';');
  public NexusSectionSource(string cacheFolder)=>folder=cacheFolder;
 
  async Task Init()

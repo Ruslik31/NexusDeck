@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'..','..','ui','nexus-extract.js'),'utf8');
+// Same as the app (NexusSectionSource): the file is one expression, used as "(source)(options)".
+const source=fs.readFileSync(path.join(__dirname,'..','..','ui','nexus-extract.js'),'utf8').trimEnd().replace(/;$/,'');
 const selector=':scope > .tab-description > .accordionitems > dl.accordion > dd > .tabbed-block > table.translation-table';
 const node=(props={})=>({textContent:'',getAttribute(){return null;},querySelector(){return null;},querySelectorAll(){return [];},...props});
 

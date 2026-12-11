@@ -8,7 +8,7 @@ const inventory=JSON.parse(fs.readFileSync(path.join(__dirname,'native-source.js
 const strings=new Set();
 for(const name of fs.readdirSync(root,{recursive:true}).filter(name=>name.endsWith('.cs'))){
  const code=fs.readFileSync(path.join(root,name),'utf8');
- for(const match of code.matchAll(/\bL\(("(?:[^"\\]|\\.)*")/g))strings.add(JSON.parse(match[1]));
+ for(const match of code.matchAll(/\bL\(\s*("(?:[^"\\]|\\.)*")/g))strings.add(JSON.parse(match[1]));
 }
 assert.deepEqual([...strings].sort(),Object.keys(inventory).sort(),'Native localization sources and C# call sites have drifted.');
 for(const [source,occurrences] of Object.entries(inventory)){

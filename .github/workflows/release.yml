@@ -25,6 +25,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check formatting
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed ($LASTEXITCODE)." }
+          npm run format:check
+          if ($LASTEXITCODE -ne 0) { throw 'JS/CSS/HTML files are not formatted. Run: npm run format' }
+
       - name: Run all offline Node suites
         shell: pwsh
         run: |
@@ -51,6 +59,14 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/use-dotnet
+
+      - name: Check C# formatting
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed ($LASTEXITCODE)." }
+          dotnet csharpier check .
+          if ($LASTEXITCODE -ne 0) { throw 'C# files are not formatted. Run: dotnet csharpier format .' }
 
       - name: Build Windows app and verify instance locking
         shell: pwsh

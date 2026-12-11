@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>WinExe</OutputType><Version>1.7.5</Version>
     <Product>Nexus Deck</Product>
@@ -16,7 +15,9 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
 
-<ItemGroup><Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup>
+    <Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <!-- QA code (tests/Native, ui/qa) is built into Debug only. Release keeps just the smoke probes in src/App/SmokeProbes.cs. -->
   <PropertyGroup Condition="'$(Configuration)'!='Release'">
