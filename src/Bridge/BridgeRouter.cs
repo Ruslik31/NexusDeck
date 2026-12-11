@@ -129,14 +129,25 @@ sealed partial class BridgeRouter(Action<object> send)
         var call = new BridgeRequest(id, lease.Token);
         object? data = null;
         Exception? error = null;
+        Task<object?>? work = null;
         try
         {
-            data = await route.Handler(message, call);
+            work = route.Handler(message, call);
+            // Stop waiting at the budget or on replacement even when the handler ignores its token.
+            data = await work.WaitAsync(lease.Token);
         }
         catch (Exception e)
         {
             error = e;
         }
+        if (work is { IsCompleted: false })
+            _ = work.ContinueWith(
+                abandoned =>
+                    DeckLog.Warn("UI request '" + action + "' failed after it stopped waiting", abandoned.Exception),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted,
+                TaskScheduler.Default
+            );
         try
         {
             // Decide by what happened to the lease, not by the exception type: a handler may swallow a cancellation.

@@ -285,7 +285,7 @@ sealed partial class Deck
     }
 
     // Request "dependencyFetch": queues the main file and the chosen requirements of plan "plan".
-    // It does not stop on the request's token: once it runs, files are queued and the reply says which.
+    // It has no time limit and ignores its token: once it runs, files are queued and the reply says which.
     async Task<object?> DependencyFetch(JsonElement p, BridgeRequest call)
     {
         string id = S(p, "plan");

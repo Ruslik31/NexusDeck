@@ -1768,6 +1768,14 @@ window.chrome?.webview?.addEventListener("message", (e) => {
       }
     }
   }
+  if (d.type === "catalogReset") {
+    // The host cancelled the catalog page, game list and mod detail in flight; their replies are stale now.
+    ++catalogRequest;
+    ++gameRequest;
+    ++detailRequest;
+    passiveCatalogId = "";
+    catBusy = catGameBusy = false;
+  }
   if (d.type === "catalogReset" || d.type === "catalogAuthChanged") {
     downloadMarks.clear();
     trackedGamesRows = null;
