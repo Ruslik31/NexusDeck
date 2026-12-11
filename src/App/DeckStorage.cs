@@ -178,6 +178,8 @@ sealed partial class Deck
  {
   storage=DeckStorage.CreateDefault(args.Any(x=>x.StartsWith("--qa",StringComparison.Ordinal)));
   try{storage.Initialize();}catch(Exception e) when(e is IOException or UnauthorizedAccessException){storageStartError=e;}
+  DeckLog.Initialize(storage.Profile("logs"));
+  if(storageStartError is not null)DeckLog.Error("Storage did not start",storageStartError);
  }
  async Task InjectDiskStorage(CoreWebView2 core)
  {

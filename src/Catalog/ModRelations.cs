@@ -103,7 +103,10 @@ sealed partial class Deck
    Send(new{type="modRelations",id,uid,kind,state=rows.Length>0?"ok":"empty",rows,total,page,pages=Math.Clamp((int)Math.Min(10000,(total+RelationsPageSize-1)/RelationsPageSize),1,10000),partial,apiFallback=true});
   }
   // Always answer, also when another request replaced this one: the UI ignores ids it no longer waits for.
-  catch{Send(new{type="modRelations",id,uid,kind,state="unavailable"});}
+  catch(Exception e){
+   if(e is not OperationCanceledException)DeckLog.Warn("Mod "+kind+" failed for "+mod.game+"/"+mod.modId,e);
+   Send(new{type="modRelations",id,uid,kind,state="unavailable"});
+  }
   finally{if(ReferenceEquals(sectionRequest,work))sectionRequest=null;}
  }
 

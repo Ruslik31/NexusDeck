@@ -215,16 +215,6 @@ window.chrome?.webview?.addEventListener('message',e=>{if(e.data.type==='state')
   ++trackedLibraryId;trackedLibrary=[];trackedLibraryState='idle';trackedLibraryAt=0;
   if(view==='tracked')requestTrackedLibrary(true);
  }});
-window.qa=()=>{
- const tests={demo:state.demo&&state.entries.length===6,cards:document.querySelectorAll('.card').length===6};
- $('search').value='skyui';draw();tests.search=document.querySelectorAll('.card').length===1;$('search').value='';
- view='updates';draw();tests.updates=document.querySelectorAll('.card').length===3;
- view='library';game='cyberpunk2077';draw();tests.game=document.querySelectorAll('.card').length===2;game='';
- setLayout('list');tests.list=$('cards').classList.contains('list');setLayout('grid');
- $('cards').querySelector('.name')?.click();tests.details=$('dialog').open;$('dialog').close();
- settings();tests.key=$('dialog').querySelector('input').type==='password';$('dialog').close();
- paint();return tests;
-};
 let fileView=null,websiteBadgeRequest=0;
 function displayedFileDownload(file){
  const local=file.downloaded||'',site=file.siteDownloaded||'';

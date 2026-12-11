@@ -103,7 +103,7 @@ sealed partial class Deck {
       using var doc=JsonDocument.Parse(raw);
       if(!doc.RootElement.TryGetProperty("exceptionDetails",out _)&&doc.RootElement.TryGetProperty("result",out var resEl)&&resEl.TryGetProperty("value",out var valEl))
        instant=valEl.Deserialize<InstantResult>(json);
-     }catch(OperationCanceledException){throw;}catch{}
+     }catch(OperationCanceledException){throw;}catch(Exception e){DeckLog.Warn("Instant download check failed",e);}
      if(currentGen!=navGen)continue;
      if(instant?.status=="login")throw new InvalidOperationException(L("Nexus requires sign-in. Open Import History and try again."));
      if(instant?.status=="challenge"){
@@ -171,7 +171,7 @@ sealed partial class Deck {
   }finally{
    if(operation?.State==CoreWebView2DownloadState.InProgress)operation.Cancel();
    DisposeHidden();
-   if(!manager&&File.Exists(temp))try{File.Delete(temp);}catch{}
+   if(!manager&&File.Exists(temp))try{File.Delete(temp);}catch(Exception e) when(e is IOException or UnauthorizedAccessException){DeckLog.Warn("Could not remove a temporary download",e);}
   }
  }
 }

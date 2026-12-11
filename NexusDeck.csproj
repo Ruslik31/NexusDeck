@@ -17,6 +17,16 @@
   </ItemGroup>
 
 <ItemGroup><Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+
+  <!-- QA code (tests/Native, ui/qa) is built into Debug only. Release keeps just the smoke probes in src/App/SmokeProbes.cs. -->
+  <PropertyGroup Condition="'$(Configuration)'!='Release'">
+    <DefineConstants>$(DefineConstants);QA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <Compile Include="tests\Native\**\*.cs" Condition="'$(Configuration)'!='Release'" />
+    <Content Remove="ui\qa\**" Condition="'$(Configuration)'=='Release'" />
+  </ItemGroup>
   <!-- WebView2's package wires both desktop UI assemblies by default; Deck only uses WinForms. -->
   <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

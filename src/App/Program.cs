@@ -56,7 +56,15 @@ sealed partial class Deck : Form {
   args=a; InitializeStorage(); LoadInterfaceLocale(); SetSectionTitle("library");
   ApplyStartupWindowBounds();
   BackColor=Color.FromArgb(17,19,21); Controls.Add(main);
-  Shown+=async (_,_)=>{if(args.Contains("--qa-history-import")){VerifyHistoryImport();Close();return;}if(args.Contains("--qa-storage")){VerifyStorage();Close();return;}if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}try {await Init();} catch(Exception e){MessageBox.Show(L("Couldn't start Nexus Deck: {0}",e.Message));}};
+  Shown+=async (_,_)=>{
+#if QA
+   if(args.Contains("--qa-history-import")){VerifyHistoryImport();Close();return;}
+#endif
+   // Smoke probes shipped in Release: the installer and the portable package checks run them.
+   if(args.Contains("--qa-storage")){VerifyStorage();Close();return;}
+   if(args.Contains("--qa-startup-window")){VerifyStartupWindow();Close();return;}
+   try {await Init();} catch(Exception e){DeckLog.Error("Startup failed",e);MessageBox.Show(L("Couldn't start Nexus Deck: {0}",e.Message));}
+  };
  }
  string FileAt(string file)=>storage.Data(file);
  string ProfileAt(string directory)=>storage.Profile(directory);
@@ -68,9 +76,10 @@ sealed partial class Deck : Form {
   bool diskStorageEnabled=!qa||args.Contains("--qa-storage-ui");
   if(!qa){
    library=Read("mods.json",new List<Entry>());LoadSyncPreferences(); stars=Read("stars.json",new Dictionary<string,bool>());
-   catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch{}
+   catalogFavorites=Read("catalog-favorites.json",new Dictionary<string,Entry>()); catalogReceipts=Read(ReceiptFile,new Dictionary<string,LocalModReceipt>()); preferFirefox=Read("prefer-firefox.json",true); user=Read("user.json",""); try{ key=Secrets.Transform(File.ReadAllBytes(FileAt("key.dat")),false); }catch(Exception e){if(e is not (FileNotFoundException or DirectoryNotFoundException))DeckLog.Warn("Could not read the saved API key",e);}
    demo=library.Count==0&&key.Length==0;
   }
+#if QA
   if(args.Contains("--verify-entitlement")){
    string result="unavailable"; try{if(key.Length>0){var a=await Request("https://api.nexusmods.com/v1/users/validate.json",key);if(a.TryGetProperty("is_premium",out var p)&&p.ValueKind is JsonValueKind.True or JsonValueKind.False)result=p.GetBoolean()?"premium":"free";}}catch{} File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-entitlement.txt"),result);Close();return;
   }
@@ -84,6 +93,7 @@ sealed partial class Deck : Form {
    File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"qa-catalog-viewer.json"),JsonSerializer.Serialize(new{configured=key.Length>0,checkedCount=sample.Length,received=viewerMarks.Count,downloaded=viewerMarks.Values.Count(x=>x.downloaded!=null),updates=viewerMarks.Values.Count(x=>x.kind=="update")}));
    Close();return;
   }
+#endif
   var env=await CoreWebView2Environment.CreateAsync(null,ProfileAt(qa?"qa-ui-"+Environment.ProcessId:"ui"));
   await main.EnsureCoreWebView2Async(env);
   var c=main.CoreWebView2;c.Settings.AreDevToolsEnabled=qa;c.Settings.AreDefaultContextMenusEnabled=false;c.Settings.AreHostObjectsAllowed=false;c.Settings.IsZoomControlEnabled=false;
@@ -96,6 +106,7 @@ sealed partial class Deck : Form {
    var p=msg.RootElement; var action=S(p,"action"); var value=S(p,"value");
    try{
     switch(action){
+    case "clientError": DeckLog.Warn("UI error: "+(value.Length>2000?value[..2000]:value)+(S(p,"tab") is {Length:>0 and <=300} where?" at "+where:""));break;
     case "ready": State();if(!qa){StartAutoSync();StartAppUpdateAutoCheck();}break;
     case "appUpdateCheck": if(!qa)await ShowAppUpdateAsync();break;
     case "syncPrefs": if(!qa)SetSyncPreference(value,S(p,"tab"));break;
@@ -176,8 +187,9 @@ sealed partial class Deck : Form {
     case "export": Export();break;
     case "disconnect": if(!CollectionBatchIsActive && !busy && !autoSyncRunning && !transfers.Any(t=>t.Status is "queued" or "link" or "active") && !qa && MessageBox.Show(L("Remove the local key, history, and Nexus Mods session?"),"Nexus Deck",MessageBoxButtons.YesNo)==DialogResult.Yes){websiteFileReadSuspended=true;try{ClearWebsiteFileMarks();session?.Close();var env2=await CoreWebView2Environment.CreateAsync(null,ProfileAt("nexus-session"));using var control=new WebView2();await control.EnsureCoreWebView2Async(env2);await control.CoreWebView2.Profile.ClearBrowsingDataAsync();key=user="";ResetSyncState();library=[];stars.Clear();ClearCatalog();foreach(var file in new[]{"key.dat","user.json","mods.json","stars.json","catalog-favorites.json",ReceiptFile})File.Delete(FileAt(file));demo=true;State();}finally{websiteFileReadSuspended=false;}}break;
     }
-   }catch(Exception ex){Notice(ex is HttpRequestException?L("Nexus Mods isn't responding right now. Try again later."):ex.Message);}
+   }catch(Exception ex){DeckLog.Error("Message '"+action+"' failed",ex);Notice(ex is HttpRequestException?L("Nexus Mods isn't responding right now. Try again later."):ex.Message);}
   };
+#if QA
   if(args.Contains("--qa-login")) c.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess)await History();};
   if(QaFiles||nativeTesting)c.NavigationCompleted+=async (_,e)=>{
    if(!e.IsSuccess)return;
@@ -324,6 +336,8 @@ sealed partial class Deck : Form {
     finally{Close();}
    };
   }
+  await LoadQaScripts(c);
+#endif
   if(diskStorageEnabled)await InjectDiskStorage(c);
   await InjectWindowsLocale(c);
   c.Navigate(AppUrl+"index.html");
@@ -400,14 +414,6 @@ sealed partial class Deck : Form {
    await VerifyPendingReceiptStatuses(pendingReceipts);
    if(!quiet)Notice(key.Length==0?L("Mod cards loaded: {0}. Connect an API key to see update statuses.",checkedCount):L("Checked: {0}/{1}. Updates: {2}. No Nexus data: {3}.",refreshDone,refreshTotal,library.Count(x=>x.changed==true),library.Count(x=>!x.changed.HasValue)));
   }finally{busy=false;Save("mods.json",library);State();PublishLibraryMarks(library);}
- }
- async Task VerifyRealRefresh(){
-  string? failure=null;
-  try {
-   if(library.Count==0||key.Length==0)throw new InvalidOperationException("No local library or account");
-   await Refresh();
-  } catch(Exception e){failure=e is HttpRequestException http ? "HTTP "+http.StatusCode : e.GetType().Name;}
-  Save("refresh-verification.json",new {total=library.Count,processed=refreshDone,planned=refreshTotal,updates=library.Count(m=>m.changed==true),current=library.Count(m=>m.changed==false),unknown=library.Count(m=>!m.changed.HasValue),noDownloadDate=library.Count(m=>!m.changed.HasValue&&string.IsNullOrEmpty(m.downloaded)),failure});
  }
  async Task AcceptHistory(HistoryResult result, Form win){
   if(result.entries is not {Count:>0} rows)throw new InvalidOperationException(result.message switch{
@@ -498,7 +504,7 @@ sealed partial class Deck : Form {
     if(!blocked)note.Text=e.HttpStatusCode is 403 or 429 or 503 ? L("Nexus didn't open the page (HTTP {0}). Try In browser.",(int)e.HttpStatusCode) : L("Nexus didn't open the page. Try Sign in to Nexus or In browser.");
    }else{
     string signals="";
-    try{signals=await core.ExecuteScriptAsync("JSON.stringify({login:!!document.querySelector('input[type=password]'),challenge:/just a moment|attention required|access denied/i.test(document.title)||!!document.querySelector('#challenge-form,#cf-challenge-running'),body:!!document.body?.innerText.trim()})");}catch{}
+    try{signals=await core.ExecuteScriptAsync("JSON.stringify({login:!!document.querySelector('input[type=password]'),challenge:/just a moment|attention required|access denied/i.test(document.title)||!!document.querySelector('#challenge-form,#cf-challenge-running'),body:!!document.body?.innerText.trim()})");}catch(Exception error){DeckLog.Warn("Could not check the history page",error);}
     if(win.IsDisposed||g!=generation)return;
     var challenge=signals.Contains("challenge\\\":true")||e.HttpStatusCode is 403 or 429 or 503;
     var blank=!signals.Contains("body\\\":true");

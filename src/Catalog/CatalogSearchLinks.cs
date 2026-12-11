@@ -40,7 +40,7 @@ sealed partial class Deck
      return;
    }
   }
-  catch{ }
+  catch(Exception e){DeckLog.Warn("Could not resolve a pasted Nexus link",e);}
   Send(new{type="catalogSearchLink",id,error=true});
  }
 }
