@@ -1,32 +1,70 @@
 .cat-text hr {
- border:0;
- border-block-start:1px solid #49545d;
- margin:1em 0;
+  border: 0;
+  border-block-start: 1px solid #49545d;
+  margin: 1em 0;
 }
 .cat-text details > summary {
- color:#f2d8ca;
- cursor:pointer;
- font-weight:650;
- padding:.15em 0;
+  color: #f2d8ca;
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.15em 0;
 }
-.cat-text details[open] > summary{margin-block-end:.5em}
-.cat-text img,.cat-text video,.cat-text figure{max-inline-size:100%}
-.cat-text pre{max-inline-size:100%;overflow:auto}
-.cat-text .nd-description-image{
- display:block;
- max-width:100%;
- padding:0;
- margin:.7em auto;
- border:0;
- border-radius:8px;
- background:transparent;
- cursor:zoom-in;
+.cat-text details[open] > summary {
+  margin-block-end: 0.5em;
 }
-.cat-text .nd-description-image img{margin:0 auto}
-.cat-text .nd-description-image-link img{cursor:zoom-in}
-.cat-text img[width]{max-width:100%;height:auto}
-.cat-text .nd-description-banner{cursor:pointer}
-.cat-text img.nd-emoticon{display:inline-block;width:auto;height:1.12em;max-height:1.12em;margin:0 .09em;vertical-align:-.18em;object-fit:contain;cursor:default}
-.cat-text .nd-image-unavailable{display:inline-block;color:var(--muted);font-size:.875em}
-.cat-text .nd-description-image:hover,.cat-text .nd-description-image:focus-visible{outline:2px solid #ffb37d;outline-offset:3px}
-.cat-text .nd-description-video{font-weight:650;text-underline-offset:.2em}
+.cat-text img,
+.cat-text video,
+.cat-text figure {
+  max-inline-size: 100%;
+}
+.cat-text pre {
+  max-inline-size: 100%;
+  overflow: auto;
+}
+.cat-text .nd-description-image {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  margin: 0.7em auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.cat-text .nd-description-image img {
+  margin: 0 auto;
+}
+.cat-text .nd-description-image-link img {
+  cursor: zoom-in;
+}
+.cat-text img[width] {
+  max-width: 100%;
+  height: auto;
+}
+.cat-text .nd-description-banner {
+  cursor: pointer;
+}
+.cat-text img.nd-emoticon {
+  display: inline-block;
+  width: auto;
+  height: 1.12em;
+  max-height: 1.12em;
+  margin: 0 0.09em;
+  vertical-align: -0.18em;
+  object-fit: contain;
+  cursor: default;
+}
+.cat-text .nd-image-unavailable {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.875em;
+}
+.cat-text .nd-description-image:hover,
+.cat-text .nd-description-image:focus-visible {
+  outline: 2px solid #ffb37d;
+  outline-offset: 3px;
+}
+.cat-text .nd-description-video {
+  font-weight: 650;
+  text-underline-offset: 0.2em;
+}

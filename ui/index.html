@@ -1,76 +1,589 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://*.nexusmods.com https://*.nexus-cdn.com https://i.imgur.com https://i.ytimg.com https://cdn.discordapp.com https://media.discordapp.net https://*.gifyu.com https://static.wixstatic.com; media-src https://*.nexusmods.com https://*.nexus-cdn.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; base-uri 'none'; form-action 'none'"><title>Nexus Deck</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="layout-fixes.css"><link rel="stylesheet" href="description-fixes.css"><link rel="stylesheet" href="viewing-history.css"><link rel="stylesheet" href="translation.css"><link rel="stylesheet" href="deck-links.css"><link rel="stylesheet" href="dependency-ui.css"><link rel="stylesheet" href="catalog-authors.css"><script src="deck-errors.js"></script><script src="deck-locale.js" defer></script><script src="deck-storage.js" defer></script><script src="deck-layout.js" defer></script><script src="deck-game-order.js" defer></script><script src="deck-sidebar.js" defer></script><script src="viewing-history.js" defer></script><script src="deck.js" defer></script><script src="nexus-description.js" defer></script><script src="nexus-sections.js" defer></script><script src="deck-translation.js" defer></script><script src="catalog.js" defer></script><link rel="stylesheet" href="mod-relations.css"><script src="mod-relations.js" defer></script><script src="deck-links.js" defer></script><script src="mod-dependencies.js" defer></script><script src="catalog-authors.js" defer></script><link rel="stylesheet" href="catalog-filters.css"><link rel="stylesheet" href="localization.css"><link rel="stylesheet" href="deck-sidebar.css"><script src="nexus-filter-link.js" defer></script><script src="catalog-filters.js" defer></script><link rel="stylesheet" href="collections.css"><script src="vendor/markdown-it-15.0.3.min.js" defer></script><script src="collection-markdown.js" defer></script><script src="collection-downloads.js" defer></script><script src="collections.js" defer></script><script src="deck-navigation.js" defer></script></head>
-<body><aside class="rail"><div class="rail-head"><div class="brand"><div class="brand-icon">N</div><div class="brand-copy"><b>NEXUS DECK</b><small><span data-i18n="PERSONAL LIBRARY">PERSONAL LIBRARY</span></small></div></div><button id="railToggle" type="button" aria-controls="railScroll" aria-expanded="true" aria-label="Toggle sidebar" title="Toggle sidebar" data-i18n-aria-label="Toggle sidebar" data-i18n-title="Toggle sidebar"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m7-10-3 3 3 3"/></svg></button></div><div id="railScroll" class="rail-scroll" tabindex="0" role="region" aria-label="WORKSPACE" data-i18n-aria-label="WORKSPACE"><div class="caption"><span data-i18n="WORKSPACE">WORKSPACE</span></div><nav id="nav">
-<button data-view="catalog"><span>◈</span> <span data-i18n="Catalog">Catalog</span></button><button data-view="collections"><span aria-hidden="true">▤</span> <span data-i18n="Collections">Collections</span></button><button data-view="library" class="selected"><span>▦</span> <span data-i18n="Library">Library</span> <i id="railCount"></i></button><button data-view="updates"><span>↻</span> <span data-i18n="Updates">Updates</span> <i id="railUpdates"></i></button><button data-view="tracked"><span>◎</span> <span data-i18n="Tracked">Tracked</span> <i id="railTracked"></i></button><button data-view="stars"><span>☆</span> <span data-i18n="Favorites">Favorites</span></button><button data-view="history"><span aria-hidden="true">◷</span> <span data-i18n="Browsing history">Browsing history</span></button></nav>
-<div class="caption games-label"><span data-i18n="GAMES">GAMES</span></div><nav id="games" aria-label="GAMES" data-i18n-aria-label="GAMES"></nav></div>
-<div class="rail-bottom"><button id="appUpgrade" type="button" class="secondary" hidden></button><button id="settings"><span>⚙</span> <span data-i18n="Settings">Settings</span></button><div class="local"><b>●</b> <span><span data-i18n="Data stored on this PC">Data stored on this PC</span></span></div></div></aside>
-<main><header class="top"><div class="trail"><span data-i18n="Overview">Overview</span> <span>/</span> <b id="crumb"><span data-i18n="Library">Library</span></b></div><div class="top-actions"><button id="downloadQueue" class="secondary"><span data-i18n="↓ Downloads">↓ Downloads</span></button><button id="account" class="secondary"><span data-i18n="Connect Nexus">Connect Nexus</span></button></div></header>
-<section id="deckCollections" hidden aria-labelledby="ndcTitle"><div id="ndcCatalog"><div class="catalog-head"><div class="caption">NEXUS MODS / ONLINE</div><h1 id="ndcTitle" data-i18n="Collections">Collections</h1></div><form id="ndcFilters" class="ndc-filters"><label class="ndc-query"><span data-i18n="Search collections">Search collections</span><input id="ndcQuery" type="search" maxlength="100"></label><label><span data-i18n="Search for a game">Search for a game</span><input id="ndcGameWords" type="search" maxlength="80" placeholder="For example, Skyrim" data-i18n-placeholder="For example, Skyrim" autocomplete="off"></label><label><span data-i18n="Game">Game</span><select id="ndcGame"><option value="" data-i18n="All games">All games</option></select></label><label><span data-i18n="Sort by">Sort by</span><select id="ndcSort"><option value="all" data-i18n="Default">Default</option><option value="new" data-i18n="Newest first">Newest first</option><option value="likes" data-i18n="By endorsements">By endorsements</option><option value="rating" data-i18n="By rating">By rating</option></select></label><label class="ndc-check"><input id="ndcSaved" type="checkbox"><span data-i18n="Favorites">Favorites</span></label><label class="ndc-check"><input id="ndcAdult" type="checkbox"><span data-i18n="Show 18+">Show 18+</span></label><button type="submit" class="primary" data-i18n="Find">Find</button></form><p id="ndcStatus" class="ndc-meta" role="status"></p><nav id="ndcTop" class="catalog-pages catalog-pages-top" aria-label="Catalog pages (top)" data-i18n-aria-label="Catalog pages (top)" hidden></nav><div id="ndcList" class="ndc-grid"></div><nav id="ndcBottom" class="catalog-pages" aria-label="Catalog pages (bottom)" data-i18n-aria-label="Catalog pages (bottom)" hidden></nav></div><div id="ndcDetail" hidden></div></section><section id="catalog" hidden aria-labelledby="catalogTitle">
-<div id="catCatalogIntro" class="catalog-head"><div class="caption">NEXUS MODS / ONLINE</div><h1 id="catalogTitle"><span data-i18n="Mod catalog">Mod catalog</span></h1><p><span data-i18n="Choose a game, find a mod, and queue it in Nexus Deck.">Choose a game, find a mod, and queue it in Nexus Deck.</span></p></div>
-<div id="catAuthorPanel" class="catalog-head" hidden>
-<button type="button" class="secondary" id="catAuthorBack"><span data-i18n="← Back">← Back</span></button>
-<div class="cat-author-identity"><img id="catAuthorAvatar" alt="" referrerpolicy="no-referrer" hidden><span id="catAuthorInitial" aria-hidden="true"></span><div><div class="caption"><span data-i18n="MODS BY AUTHOR">MODS BY AUTHOR</span></div><h1 id="catAuthorName"></h1></div></div>
-<p id="catAuthorInfo" role="status"></p><div class="cat-author-tools"><select id="catAuthorMode" aria-label="Which mods to show" data-i18n-aria-label="Which mods to show"><option value="published" data-i18n="Published">Published</option><option value="credited" data-i18n="Credited as author">Credited as author</option></select><button type="button" class="secondary" id="catAuthorSite" hidden><span data-i18n="Nexus profile ↗">Nexus profile ↗</span></button></div>
-</div>
-<div class="catalog-filters">
-<div class="deck-catalog-search"><label><span data-i18n="Search mods">Search mods</span><input id="catQuery" maxlength="100" type="search" placeholder="For example, SkyUI" data-i18n-placeholder="For example, SkyUI"></label><label><span data-i18n="Search by">Search by</span><select id="catSearchMode"><option value="all" data-i18n="Anywhere">Anywhere</option><option value="title" data-i18n="Mod title">Mod title</option><option value="author" data-i18n="Mod author">Mod author</option></select></label><button type="button" id="catOpenAuthor" class="secondary" hidden><span data-i18n="Open author profile">Open author profile</span></button></div>
-<div id="catalogGameMount"><div class="cat-game" id="catGamePicker">
-<span id="catGameLabel"><span data-i18n="Game">Game</span></span><button type="button" class="cat-game-trigger" id="catGameTrigger" aria-expanded="false" aria-controls="catGamePanel" aria-labelledby="catGameLabel catGameSelected"><span id="catGameSelected"><span data-i18n="All games">All games</span></span><span aria-hidden="true">⌄</span></button>
-<div id="catGamePanel" class="cat-game-panel" hidden>
-<label for="catGameQuery"><span data-i18n="Search for a game">Search for a game</span><input id="catGameQuery" maxlength="80" type="search" placeholder="For example, Skyrim" data-i18n-placeholder="For example, Skyrim" autocomplete="off"></label>
-<div class="cat-game-tools"><div class="cat-game-scope" role="group" aria-label="Game source" data-i18n-aria-label="Game source">
-<button type="button" id="catGameScopeAll" aria-pressed="true"><span data-i18n="All">All</span></button><button type="button" id="catGameScopeMine" aria-pressed="false"><span data-i18n="From my downloads">From my downloads</span></button><button type="button" id="catGameScopeTracked" aria-pressed="false"><span data-i18n="Tracked">Tracked</span></button>
-</div><select id="catGameSort" aria-label="Sort games" data-i18n-aria-label="Sort games"><option value="default" data-i18n="Same as sidebar">Same as sidebar</option><option value="popular" data-i18n="By mod count">By mod count</option><option value="name" data-i18n="A–Z">A–Z</option><option value="total" data-i18n="Most downloaded">Most downloaded</option><option value="recent" data-i18n="Most downloaded in the last 30 days">Most downloaded in the last 30 days</option></select></div>
-<div class="cat-game-scroll" id="catGameScroll" aria-label="Game list" data-i18n-aria-label="Game list">
-<div id="catGameRows"></div>
-<button type="button" id="catGameMore" class="cat-game-more" hidden><span data-i18n="More games ↓">More games ↓</span></button>
-</div>
-<div id="catGameHint" class="cat-game-hint" role="status"></div>
-</div></div></div>
-<label hidden><span data-i18n="Category">Category</span><select id="catCategory"><option value="" data-i18n="All categories">All categories</option></select></label>
-<div class="catalog-tag-filter" hidden><label><span data-i18n="Tag">Tag</span><input id="catTagQuery" type="search" list="catTags" maxlength="100" placeholder="All tags" data-i18n-placeholder="All tags" autocomplete="off"></label><datalist id="catTags"></datalist><button type="button" class="secondary tag-clear" id="catTagClear" aria-label="Clear tag" data-i18n-aria-label="Clear tag" title="Clear tag" data-i18n-title="Clear tag" hidden>×</button></div>
-<label><span data-i18n="Sort by">Sort by</span><select id="catSort"><option value="updated" data-i18n="Recently updated">Recently updated</option><option value="new" data-i18n="Newest">Newest</option><option value="downloads" data-i18n="By downloads">By downloads</option><option value="likes" data-i18n="By endorsements">By endorsements</option><option value="name" data-i18n="By title">By title</option><option value="relevance" data-i18n="Relevance">Relevance</option><option value="unique" data-i18n="Unique downloads">Unique downloads</option><option value="size" data-i18n="File size">File size</option><option value="comments" data-i18n="Last comment">Last comment</option></select></label>
-</div>
-<div id="catAdvancedSummary" hidden aria-label="Active filters" data-i18n-aria-label="Active filters"></div><div class="catalog-strip"><button type="button" id="catAdvanced" class="secondary" aria-haspopup="dialog"><span data-i18n="Advanced filters">Advanced filters</span></button><span id="catStatus" role="status"></span><button id="catRetry" class="secondary" hidden><span data-i18n="Retry">Retry</span></button><button id="catReset" class="secondary"><span data-i18n="Reset filters">Reset filters</span></button><div class="seg" aria-label="Catalog view" data-i18n-aria-label="Catalog view"><button id="catGridBtn" aria-label="Cards" data-i18n-aria-label="Cards">▦</button><button id="catListBtn" aria-label="List" data-i18n-aria-label="List">☰</button></div></div>
-<nav id="catPagerTop" class="catalog-pages catalog-pages-top" aria-label="Catalog pages (top)" data-i18n-aria-label="Catalog pages (top)" data-catalog-pager>
-<button type="button" id="catPrevTop" class="secondary" data-page-prev><span data-i18n="← Back">← Back</span></button>
-<form class="catalog-jump" novalidate>
-<label for="catPageInputTop"><span data-i18n="Page">Page</span></label>
-<input id="catPageInputTop" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="5" autocomplete="off" aria-label="Page number (top)" data-i18n-aria-label="Page number (top)">
-<span data-page-total></span><button type="submit" class="secondary"><span data-i18n="Go">Go</span></button>
-</form>
-<button type="button" id="catNextTop" class="secondary" data-page-next><span data-i18n="Next →">Next →</span></button></nav>
-<div id="catCards" class="cards"></div>
-<nav id="catPagerBottom" class="catalog-pages" aria-label="Catalog pages (bottom)" data-i18n-aria-label="Catalog pages (bottom)" data-catalog-pager>
-<button type="button" id="catPrev" class="secondary" data-page-prev><span data-i18n="← Back">← Back</span></button>
-<form class="catalog-jump" novalidate>
-<label for="catPageInputBottom"><span data-i18n="Page">Page</span></label>
-<input id="catPageInputBottom" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="5" autocomplete="off" aria-label="Page number (bottom)" data-i18n-aria-label="Page number (bottom)">
-<span data-page-total></span><button type="submit" class="secondary"><span data-i18n="Go">Go</span></button>
-</form>
-<button type="button" id="catNext" class="secondary" data-page-next><span data-i18n="Next →">Next →</span></button></nav>
-</section><section id="viewHistory" class="view-history" hidden aria-labelledby="viewHistoryTitle">
-<div class="view-history-head"><div><div class="caption"><span data-i18n="ON THIS PC">ON THIS PC</span></div><h1 id="viewHistoryTitle"><span data-i18n="Browsing history">Browsing history</span></h1><p><span data-i18n="Recently opened mods. Browsing history is kept separately from downloads.">Recently opened mods. Browsing history is kept separately from downloads.</span></p></div><button id="viewHistoryClear" type="button" class="secondary"><span data-i18n="Clear history">Clear history</span></button></div>
-<div class="view-history-filters">
-<label><span data-i18n="Search">Search</span><input id="viewHistorySearch" type="search" maxlength="100" placeholder="Mod or author" data-i18n-placeholder="Mod or author"></label>
-<label><span data-i18n="Game">Game</span><select id="viewHistoryGame"><option value="" data-i18n="All games">All games</option></select></label>
-<label><span data-i18n="Download status">Download status</span><select id="viewHistoryKind"><option value="" data-i18n="All statuses">All statuses</option><option value="downloaded" data-i18n="Downloaded">Downloaded</option><option value="update" data-i18n="Update available">Update available</option><option value="none" data-i18n="Not downloaded">Not downloaded</option><option value="unknown" data-i18n="Unchecked">Unchecked</option></select></label>
-<label><span data-i18n="Viewed from">Viewed from</span><input id="viewHistoryFrom" type="date"></label>
-<label><span data-i18n="Viewed to">Viewed to</span><input id="viewHistoryTo" type="date"></label>
-</div>
-<div class="view-history-strip"><span id="viewHistoryCount" class="view-history-note" role="status"></span><button id="viewHistoryReset" type="button" class="secondary"><span data-i18n="Reset filters">Reset filters</span></button></div>
-<p id="viewHistoryStorage" class="view-history-note" role="status" hidden><span data-i18n="Couldn't save history to disk. New entries are visible for this session only.">Couldn't save history to disk. New entries are visible for this session only.</span></p>
-<div id="viewHistoryRows" class="view-history-rows"></div><button id="viewHistoryMore" type="button" class="secondary more" hidden><span data-i18n="Show more">Show more</span></button>
-</section><section class="hero"><div class="hero-accent">● <span id="mode"><span data-i18n="DEMO · EXAMPLES">DEMO · EXAMPLES</span></span></div><h1 id="title"><span data-i18n="Your mods.">Your mods.</span><br><em><span data-i18n="Under control.">Under control.</span></em></h1><p id="subtitle"><span data-i18n="From your last download to the next release, your Nexus Mods library in one place.">From your last download to the next release, your Nexus Mods library in one place.</span></p><div class="actions"><button id="import" class="primary"><span data-i18n="↓ Import history">↓ Import history</span></button><button id="refresh" class="secondary"><span data-i18n="↻ Check for updates">↻ Check for updates</span></button></div><div class="hero-art" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="planet">✦</div><b>ND / 01</b></div></section>
-<section class="metrics" id="metrics"></section>
-<section class="collection"><div class="section-title"><div><div class="caption"><span data-i18n="MY COLLECTION">MY COLLECTION</span></div><h2 id="heading"><span data-i18n="Downloads">Downloads</span></h2></div><div class="seg"><button id="gridBtn" aria-label="Cards" data-i18n-aria-label="Cards" class="active">▦</button><button id="listBtn" aria-label="List" data-i18n-aria-label="List">☰</button></div></div>
-<div class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Search mods, games, and authors…" data-i18n-placeholder="Search mods, games, and authors…"></label><div id="libraryGameMount"></div><select id="order" aria-label="Sort by" data-i18n-aria-label="Sort by"><option value="recent" data-i18n="Recently downloaded">Recently downloaded</option><option value="updated" data-i18n="Recently updated mods">Recently updated mods</option><option value="name" data-i18n="By title">By title</option><option value="likes" data-i18n="By endorsements">By endorsements</option></select></div>
-<div id="trackedNotice" class="tracked-notice" hidden></div><div id="cards" class="cards"></div><button id="more" class="secondary more" hidden><span data-i18n="Show more">Show more</span></button></section>
-<footer><span data-i18n="UNOFFICIAL NEXUS MODS APP">UNOFFICIAL NEXUS MODS APP</span> <button id="exports"><span data-i18n="Export CSV ↗">Export CSV ↗</span></button></footer></main>
-<dialog id="dialog"><div id="modal"></div><button id="close" class="close" aria-label="Close" data-i18n-aria-label="Close">×</button></dialog><div class="toast" id="toast" role="status" hidden></div><dialog id="catFilterDialog" aria-labelledby="catFilterTitle">
-<div class="filter-shell">
-<header class="filter-head"><h2 id="catFilterTitle"><span data-i18n="Catalog filters">Catalog filters</span></h2><button id="catFilterClose" type="button" class="secondary" aria-label="Close filters" data-i18n-aria-label="Close filters">✕</button></header>
-<div class="filter-scroll"><section class="filter-section filter-import"><h3 data-i18n="Import filters from Nexus Mods">Import filters from Nexus Mods</h3><div class="filter-import-row"><input id="catFilterLink" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="32768" placeholder="Paste a mod catalog URL" aria-label="Filtered mod catalog URL" data-i18n-placeholder="Paste a mod catalog URL" data-i18n-aria-label="Filtered mod catalog URL"><button id="catFilterImport" class="secondary" type="button" data-i18n="Load from link">Load from link</button></div><p id="catFilterImportStatus" class="filter-hint" role="status" hidden></p></section><button id="catFilterRetry" type="button" class="secondary" hidden><span data-i18n="Retry loading options">Retry loading options</span></button><div id="catFilterChoices"></div><div id="catFilterInputs"></div></div>
-<footer class="filter-foot"><button id="catFilterReset" type="button" class="secondary"><span data-i18n="Clear">Clear</span></button><p id="catFilterError" role="alert" hidden></p><button id="catFilterApply" type="button"><span data-i18n="Apply filters">Apply filters</span></button></footer>
-</div></dialog>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://*.nexusmods.com https://*.nexus-cdn.com https://i.imgur.com https://i.ytimg.com https://cdn.discordapp.com https://media.discordapp.net https://*.gifyu.com https://static.wixstatic.com; media-src https://*.nexusmods.com https://*.nexus-cdn.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; base-uri 'none'; form-action 'none'"
+    />
+    <title>Nexus Deck</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="layout-fixes.css" />
+    <link rel="stylesheet" href="description-fixes.css" />
+    <link rel="stylesheet" href="viewing-history.css" />
+    <link rel="stylesheet" href="translation.css" />
+    <link rel="stylesheet" href="deck-links.css" />
+    <link rel="stylesheet" href="dependency-ui.css" />
+    <link rel="stylesheet" href="catalog-authors.css" />
+    <script src="deck-errors.js"></script>
+    <script src="deck-locale.js" defer></script>
+    <script src="deck-storage.js" defer></script>
+    <script src="deck-layout.js" defer></script>
+    <script src="deck-game-order.js" defer></script>
+    <script src="deck-sidebar.js" defer></script>
+    <script src="viewing-history.js" defer></script>
+    <script src="deck.js" defer></script>
+    <script src="nexus-description.js" defer></script>
+    <script src="nexus-sections.js" defer></script>
+    <script src="deck-translation.js" defer></script>
+    <script src="catalog.js" defer></script>
+    <link rel="stylesheet" href="mod-relations.css" />
+    <script src="mod-relations.js" defer></script>
+    <script src="deck-links.js" defer></script>
+    <script src="mod-dependencies.js" defer></script>
+    <script src="catalog-authors.js" defer></script>
+    <link rel="stylesheet" href="catalog-filters.css" />
+    <link rel="stylesheet" href="localization.css" />
+    <link rel="stylesheet" href="deck-sidebar.css" />
+    <script src="nexus-filter-link.js" defer></script>
+    <script src="catalog-filters.js" defer></script>
+    <link rel="stylesheet" href="collections.css" />
+    <script src="vendor/markdown-it-15.0.3.min.js" defer></script>
+    <script src="collection-markdown.js" defer></script>
+    <script src="collection-downloads.js" defer></script>
+    <script src="collections.js" defer></script>
+    <script src="deck-navigation.js" defer></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <div class="rail-head">
+        <div class="brand">
+          <div class="brand-icon">N</div>
+          <div class="brand-copy">
+            <b>NEXUS DECK</b><small><span data-i18n="PERSONAL LIBRARY">PERSONAL LIBRARY</span></small>
+          </div>
+        </div>
+        <button
+          id="railToggle"
+          type="button"
+          aria-controls="railScroll"
+          aria-expanded="true"
+          aria-label="Toggle sidebar"
+          title="Toggle sidebar"
+          data-i18n-aria-label="Toggle sidebar"
+          data-i18n-title="Toggle sidebar"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M9 5v14m7-10-3 3 3 3" />
+          </svg>
+        </button>
+      </div>
+      <div
+        id="railScroll"
+        class="rail-scroll"
+        tabindex="0"
+        role="region"
+        aria-label="WORKSPACE"
+        data-i18n-aria-label="WORKSPACE"
+      >
+        <div class="caption"><span data-i18n="WORKSPACE">WORKSPACE</span></div>
+        <nav id="nav">
+          <button data-view="catalog"><span>◈</span> <span data-i18n="Catalog">Catalog</span></button
+          ><button data-view="collections">
+            <span aria-hidden="true">▤</span> <span data-i18n="Collections">Collections</span></button
+          ><button data-view="library" class="selected">
+            <span>▦</span> <span data-i18n="Library">Library</span> <i id="railCount"></i></button
+          ><button data-view="updates">
+            <span>↻</span> <span data-i18n="Updates">Updates</span> <i id="railUpdates"></i></button
+          ><button data-view="tracked">
+            <span>◎</span> <span data-i18n="Tracked">Tracked</span> <i id="railTracked"></i></button
+          ><button data-view="stars"><span>☆</span> <span data-i18n="Favorites">Favorites</span></button
+          ><button data-view="history">
+            <span aria-hidden="true">◷</span> <span data-i18n="Browsing history">Browsing history</span>
+          </button>
+        </nav>
+        <div class="caption games-label"><span data-i18n="GAMES">GAMES</span></div>
+        <nav id="games" aria-label="GAMES" data-i18n-aria-label="GAMES"></nav>
+      </div>
+      <div class="rail-bottom">
+        <button id="appUpgrade" type="button" class="secondary" hidden></button
+        ><button id="settings"><span>⚙</span> <span data-i18n="Settings">Settings</span></button>
+        <div class="local">
+          <b>●</b> <span><span data-i18n="Data stored on this PC">Data stored on this PC</span></span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header class="top">
+        <div class="trail">
+          <span data-i18n="Overview">Overview</span> <span>/</span>
+          <b id="crumb"><span data-i18n="Library">Library</span></b>
+        </div>
+        <div class="top-actions">
+          <button id="downloadQueue" class="secondary"><span data-i18n="↓ Downloads">↓ Downloads</span></button
+          ><button id="account" class="secondary"><span data-i18n="Connect Nexus">Connect Nexus</span></button>
+        </div>
+      </header>
+      <section id="deckCollections" hidden aria-labelledby="ndcTitle">
+        <div id="ndcCatalog">
+          <div class="catalog-head">
+            <div class="caption">NEXUS MODS / ONLINE</div>
+            <h1 id="ndcTitle" data-i18n="Collections">Collections</h1>
+          </div>
+          <form id="ndcFilters" class="ndc-filters">
+            <label class="ndc-query"
+              ><span data-i18n="Search collections">Search collections</span
+              ><input id="ndcQuery" type="search" maxlength="100" /></label
+            ><label
+              ><span data-i18n="Search for a game">Search for a game</span
+              ><input
+                id="ndcGameWords"
+                type="search"
+                maxlength="80"
+                placeholder="For example, Skyrim"
+                data-i18n-placeholder="For example, Skyrim"
+                autocomplete="off" /></label
+            ><label
+              ><span data-i18n="Game">Game</span
+              ><select id="ndcGame">
+                <option value="" data-i18n="All games">All games</option>
+              </select></label
+            ><label
+              ><span data-i18n="Sort by">Sort by</span
+              ><select id="ndcSort">
+                <option value="all" data-i18n="Default">Default</option>
+                <option value="new" data-i18n="Newest first">Newest first</option>
+                <option value="likes" data-i18n="By endorsements">By endorsements</option>
+                <option value="rating" data-i18n="By rating">By rating</option>
+              </select></label
+            ><label class="ndc-check"
+              ><input id="ndcSaved" type="checkbox" /><span data-i18n="Favorites">Favorites</span></label
+            ><label class="ndc-check"
+              ><input id="ndcAdult" type="checkbox" /><span data-i18n="Show 18+">Show 18+</span></label
+            ><button type="submit" class="primary" data-i18n="Find">Find</button>
+          </form>
+          <p id="ndcStatus" class="ndc-meta" role="status"></p>
+          <nav
+            id="ndcTop"
+            class="catalog-pages catalog-pages-top"
+            aria-label="Catalog pages (top)"
+            data-i18n-aria-label="Catalog pages (top)"
+            hidden
+          ></nav>
+          <div id="ndcList" class="ndc-grid"></div>
+          <nav
+            id="ndcBottom"
+            class="catalog-pages"
+            aria-label="Catalog pages (bottom)"
+            data-i18n-aria-label="Catalog pages (bottom)"
+            hidden
+          ></nav>
+        </div>
+        <div id="ndcDetail" hidden></div>
+      </section>
+      <section id="catalog" hidden aria-labelledby="catalogTitle">
+        <div id="catCatalogIntro" class="catalog-head">
+          <div class="caption">NEXUS MODS / ONLINE</div>
+          <h1 id="catalogTitle"><span data-i18n="Mod catalog">Mod catalog</span></h1>
+          <p>
+            <span data-i18n="Choose a game, find a mod, and queue it in Nexus Deck."
+              >Choose a game, find a mod, and queue it in Nexus Deck.</span
+            >
+          </p>
+        </div>
+        <div id="catAuthorPanel" class="catalog-head" hidden>
+          <button type="button" class="secondary" id="catAuthorBack"><span data-i18n="← Back">← Back</span></button>
+          <div class="cat-author-identity">
+            <img id="catAuthorAvatar" alt="" referrerpolicy="no-referrer" hidden /><span
+              id="catAuthorInitial"
+              aria-hidden="true"
+            ></span>
+            <div>
+              <div class="caption"><span data-i18n="MODS BY AUTHOR">MODS BY AUTHOR</span></div>
+              <h1 id="catAuthorName"></h1>
+            </div>
+          </div>
+          <p id="catAuthorInfo" role="status"></p>
+          <div class="cat-author-tools">
+            <select id="catAuthorMode" aria-label="Which mods to show" data-i18n-aria-label="Which mods to show">
+              <option value="published" data-i18n="Published">Published</option>
+              <option value="credited" data-i18n="Credited as author">Credited as author</option></select
+            ><button type="button" class="secondary" id="catAuthorSite" hidden>
+              <span data-i18n="Nexus profile ↗">Nexus profile ↗</span>
+            </button>
+          </div>
+        </div>
+        <div class="catalog-filters">
+          <div class="deck-catalog-search">
+            <label
+              ><span data-i18n="Search mods">Search mods</span
+              ><input
+                id="catQuery"
+                maxlength="100"
+                type="search"
+                placeholder="For example, SkyUI"
+                data-i18n-placeholder="For example, SkyUI" /></label
+            ><label
+              ><span data-i18n="Search by">Search by</span
+              ><select id="catSearchMode">
+                <option value="all" data-i18n="Anywhere">Anywhere</option>
+                <option value="title" data-i18n="Mod title">Mod title</option>
+                <option value="author" data-i18n="Mod author">Mod author</option>
+              </select></label
+            ><button type="button" id="catOpenAuthor" class="secondary" hidden>
+              <span data-i18n="Open author profile">Open author profile</span>
+            </button>
+          </div>
+          <div id="catalogGameMount">
+            <div class="cat-game" id="catGamePicker">
+              <span id="catGameLabel"><span data-i18n="Game">Game</span></span
+              ><button
+                type="button"
+                class="cat-game-trigger"
+                id="catGameTrigger"
+                aria-expanded="false"
+                aria-controls="catGamePanel"
+                aria-labelledby="catGameLabel catGameSelected"
+              >
+                <span id="catGameSelected"><span data-i18n="All games">All games</span></span
+                ><span aria-hidden="true">⌄</span>
+              </button>
+              <div id="catGamePanel" class="cat-game-panel" hidden>
+                <label for="catGameQuery"
+                  ><span data-i18n="Search for a game">Search for a game</span
+                  ><input
+                    id="catGameQuery"
+                    maxlength="80"
+                    type="search"
+                    placeholder="For example, Skyrim"
+                    data-i18n-placeholder="For example, Skyrim"
+                    autocomplete="off"
+                /></label>
+                <div class="cat-game-tools">
+                  <div class="cat-game-scope" role="group" aria-label="Game source" data-i18n-aria-label="Game source">
+                    <button type="button" id="catGameScopeAll" aria-pressed="true">
+                      <span data-i18n="All">All</span></button
+                    ><button type="button" id="catGameScopeMine" aria-pressed="false">
+                      <span data-i18n="From my downloads">From my downloads</span></button
+                    ><button type="button" id="catGameScopeTracked" aria-pressed="false">
+                      <span data-i18n="Tracked">Tracked</span>
+                    </button>
+                  </div>
+                  <select id="catGameSort" aria-label="Sort games" data-i18n-aria-label="Sort games">
+                    <option value="default" data-i18n="Same as sidebar">Same as sidebar</option>
+                    <option value="popular" data-i18n="By mod count">By mod count</option>
+                    <option value="name" data-i18n="A–Z">A–Z</option>
+                    <option value="total" data-i18n="Most downloaded">Most downloaded</option>
+                    <option value="recent" data-i18n="Most downloaded in the last 30 days">
+                      Most downloaded in the last 30 days
+                    </option>
+                  </select>
+                </div>
+                <div class="cat-game-scroll" id="catGameScroll" aria-label="Game list" data-i18n-aria-label="Game list">
+                  <div id="catGameRows"></div>
+                  <button type="button" id="catGameMore" class="cat-game-more" hidden>
+                    <span data-i18n="More games ↓">More games ↓</span>
+                  </button>
+                </div>
+                <div id="catGameHint" class="cat-game-hint" role="status"></div>
+              </div>
+            </div>
+          </div>
+          <label hidden
+            ><span data-i18n="Category">Category</span
+            ><select id="catCategory">
+              <option value="" data-i18n="All categories">All categories</option>
+            </select></label
+          >
+          <div class="catalog-tag-filter" hidden>
+            <label
+              ><span data-i18n="Tag">Tag</span
+              ><input
+                id="catTagQuery"
+                type="search"
+                list="catTags"
+                maxlength="100"
+                placeholder="All tags"
+                data-i18n-placeholder="All tags"
+                autocomplete="off" /></label
+            ><datalist id="catTags"></datalist
+            ><button
+              type="button"
+              class="secondary tag-clear"
+              id="catTagClear"
+              aria-label="Clear tag"
+              data-i18n-aria-label="Clear tag"
+              title="Clear tag"
+              data-i18n-title="Clear tag"
+              hidden
+            >
+              ×
+            </button>
+          </div>
+          <label
+            ><span data-i18n="Sort by">Sort by</span
+            ><select id="catSort">
+              <option value="updated" data-i18n="Recently updated">Recently updated</option>
+              <option value="new" data-i18n="Newest">Newest</option>
+              <option value="downloads" data-i18n="By downloads">By downloads</option>
+              <option value="likes" data-i18n="By endorsements">By endorsements</option>
+              <option value="name" data-i18n="By title">By title</option>
+              <option value="relevance" data-i18n="Relevance">Relevance</option>
+              <option value="unique" data-i18n="Unique downloads">Unique downloads</option>
+              <option value="size" data-i18n="File size">File size</option>
+              <option value="comments" data-i18n="Last comment">Last comment</option>
+            </select></label
+          >
+        </div>
+        <div id="catAdvancedSummary" hidden aria-label="Active filters" data-i18n-aria-label="Active filters"></div>
+        <div class="catalog-strip">
+          <button type="button" id="catAdvanced" class="secondary" aria-haspopup="dialog">
+            <span data-i18n="Advanced filters">Advanced filters</span></button
+          ><span id="catStatus" role="status"></span
+          ><button id="catRetry" class="secondary" hidden><span data-i18n="Retry">Retry</span></button
+          ><button id="catReset" class="secondary"><span data-i18n="Reset filters">Reset filters</span></button>
+          <div class="seg" aria-label="Catalog view" data-i18n-aria-label="Catalog view">
+            <button id="catGridBtn" aria-label="Cards" data-i18n-aria-label="Cards">▦</button
+            ><button id="catListBtn" aria-label="List" data-i18n-aria-label="List">☰</button>
+          </div>
+        </div>
+        <nav
+          id="catPagerTop"
+          class="catalog-pages catalog-pages-top"
+          aria-label="Catalog pages (top)"
+          data-i18n-aria-label="Catalog pages (top)"
+          data-catalog-pager
+        >
+          <button type="button" id="catPrevTop" class="secondary" data-page-prev>
+            <span data-i18n="← Back">← Back</span>
+          </button>
+          <form class="catalog-jump" novalidate>
+            <label for="catPageInputTop"><span data-i18n="Page">Page</span></label>
+            <input
+              id="catPageInputTop"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              maxlength="5"
+              autocomplete="off"
+              aria-label="Page number (top)"
+              data-i18n-aria-label="Page number (top)"
+            />
+            <span data-page-total></span><button type="submit" class="secondary"><span data-i18n="Go">Go</span></button>
+          </form>
+          <button type="button" id="catNextTop" class="secondary" data-page-next>
+            <span data-i18n="Next →">Next →</span>
+          </button>
+        </nav>
+        <div id="catCards" class="cards"></div>
+        <nav
+          id="catPagerBottom"
+          class="catalog-pages"
+          aria-label="Catalog pages (bottom)"
+          data-i18n-aria-label="Catalog pages (bottom)"
+          data-catalog-pager
+        >
+          <button type="button" id="catPrev" class="secondary" data-page-prev>
+            <span data-i18n="← Back">← Back</span>
+          </button>
+          <form class="catalog-jump" novalidate>
+            <label for="catPageInputBottom"><span data-i18n="Page">Page</span></label>
+            <input
+              id="catPageInputBottom"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              maxlength="5"
+              autocomplete="off"
+              aria-label="Page number (bottom)"
+              data-i18n-aria-label="Page number (bottom)"
+            />
+            <span data-page-total></span><button type="submit" class="secondary"><span data-i18n="Go">Go</span></button>
+          </form>
+          <button type="button" id="catNext" class="secondary" data-page-next>
+            <span data-i18n="Next →">Next →</span>
+          </button>
+        </nav>
+      </section>
+      <section id="viewHistory" class="view-history" hidden aria-labelledby="viewHistoryTitle">
+        <div class="view-history-head">
+          <div>
+            <div class="caption"><span data-i18n="ON THIS PC">ON THIS PC</span></div>
+            <h1 id="viewHistoryTitle"><span data-i18n="Browsing history">Browsing history</span></h1>
+            <p>
+              <span data-i18n="Recently opened mods. Browsing history is kept separately from downloads."
+                >Recently opened mods. Browsing history is kept separately from downloads.</span
+              >
+            </p>
+          </div>
+          <button id="viewHistoryClear" type="button" class="secondary">
+            <span data-i18n="Clear history">Clear history</span>
+          </button>
+        </div>
+        <div class="view-history-filters">
+          <label
+            ><span data-i18n="Search">Search</span
+            ><input
+              id="viewHistorySearch"
+              type="search"
+              maxlength="100"
+              placeholder="Mod or author"
+              data-i18n-placeholder="Mod or author"
+          /></label>
+          <label
+            ><span data-i18n="Game">Game</span
+            ><select id="viewHistoryGame">
+              <option value="" data-i18n="All games">All games</option>
+            </select></label
+          >
+          <label
+            ><span data-i18n="Download status">Download status</span
+            ><select id="viewHistoryKind">
+              <option value="" data-i18n="All statuses">All statuses</option>
+              <option value="downloaded" data-i18n="Downloaded">Downloaded</option>
+              <option value="update" data-i18n="Update available">Update available</option>
+              <option value="none" data-i18n="Not downloaded">Not downloaded</option>
+              <option value="unknown" data-i18n="Unchecked">Unchecked</option>
+            </select></label
+          >
+          <label><span data-i18n="Viewed from">Viewed from</span><input id="viewHistoryFrom" type="date" /></label>
+          <label><span data-i18n="Viewed to">Viewed to</span><input id="viewHistoryTo" type="date" /></label>
+        </div>
+        <div class="view-history-strip">
+          <span id="viewHistoryCount" class="view-history-note" role="status"></span
+          ><button id="viewHistoryReset" type="button" class="secondary">
+            <span data-i18n="Reset filters">Reset filters</span>
+          </button>
+        </div>
+        <p id="viewHistoryStorage" class="view-history-note" role="status" hidden>
+          <span data-i18n="Couldn't save history to disk. New entries are visible for this session only."
+            >Couldn't save history to disk. New entries are visible for this session only.</span
+          >
+        </p>
+        <div id="viewHistoryRows" class="view-history-rows"></div>
+        <button id="viewHistoryMore" type="button" class="secondary more" hidden>
+          <span data-i18n="Show more">Show more</span>
+        </button>
+      </section>
+      <section class="hero">
+        <div class="hero-accent">
+          ● <span id="mode"><span data-i18n="DEMO · EXAMPLES">DEMO · EXAMPLES</span></span>
+        </div>
+        <h1 id="title">
+          <span data-i18n="Your mods.">Your mods.</span><br /><em
+            ><span data-i18n="Under control.">Under control.</span></em
+          >
+        </h1>
+        <p id="subtitle">
+          <span data-i18n="From your last download to the next release, your Nexus Mods library in one place."
+            >From your last download to the next release, your Nexus Mods library in one place.</span
+          >
+        </p>
+        <div class="actions">
+          <button id="import" class="primary"><span data-i18n="↓ Import history">↓ Import history</span></button
+          ><button id="refresh" class="secondary">
+            <span data-i18n="↻ Check for updates">↻ Check for updates</span>
+          </button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit o1"></div>
+          <div class="orbit o2"></div>
+          <div class="orbit o3"></div>
+          <div class="planet">✦</div>
+          <b>ND / 01</b>
+        </div>
+      </section>
+      <section class="metrics" id="metrics"></section>
+      <section class="collection">
+        <div class="section-title">
+          <div>
+            <div class="caption"><span data-i18n="MY COLLECTION">MY COLLECTION</span></div>
+            <h2 id="heading"><span data-i18n="Downloads">Downloads</span></h2>
+          </div>
+          <div class="seg">
+            <button id="gridBtn" aria-label="Cards" data-i18n-aria-label="Cards" class="active">▦</button
+            ><button id="listBtn" aria-label="List" data-i18n-aria-label="List">☰</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label class="search"
+            ><span>⌕</span
+            ><input
+              id="search"
+              placeholder="Search mods, games, and authors…"
+              data-i18n-placeholder="Search mods, games, and authors…"
+          /></label>
+          <div id="libraryGameMount"></div>
+          <select id="order" aria-label="Sort by" data-i18n-aria-label="Sort by">
+            <option value="recent" data-i18n="Recently downloaded">Recently downloaded</option>
+            <option value="updated" data-i18n="Recently updated mods">Recently updated mods</option>
+            <option value="name" data-i18n="By title">By title</option>
+            <option value="likes" data-i18n="By endorsements">By endorsements</option>
+          </select>
+        </div>
+        <div id="trackedNotice" class="tracked-notice" hidden></div>
+        <div id="cards" class="cards"></div>
+        <button id="more" class="secondary more" hidden><span data-i18n="Show more">Show more</span></button>
+      </section>
+      <footer>
+        <span data-i18n="UNOFFICIAL NEXUS MODS APP">UNOFFICIAL NEXUS MODS APP</span>
+        <button id="exports"><span data-i18n="Export CSV ↗">Export CSV ↗</span></button>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <div id="modal"></div>
+      <button id="close" class="close" aria-label="Close" data-i18n-aria-label="Close">×</button>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <dialog id="catFilterDialog" aria-labelledby="catFilterTitle">
+      <div class="filter-shell">
+        <header class="filter-head">
+          <h2 id="catFilterTitle"><span data-i18n="Catalog filters">Catalog filters</span></h2>
+          <button
+            id="catFilterClose"
+            type="button"
+            class="secondary"
+            aria-label="Close filters"
+            data-i18n-aria-label="Close filters"
+          >
+            ✕
+          </button>
+        </header>
+        <div class="filter-scroll">
+          <section class="filter-section filter-import">
+            <h3 data-i18n="Import filters from Nexus Mods">Import filters from Nexus Mods</h3>
+            <div class="filter-import-row">
+              <input
+                id="catFilterLink"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="32768"
+                placeholder="Paste a mod catalog URL"
+                aria-label="Filtered mod catalog URL"
+                data-i18n-placeholder="Paste a mod catalog URL"
+                data-i18n-aria-label="Filtered mod catalog URL"
+              /><button id="catFilterImport" class="secondary" type="button" data-i18n="Load from link">
+                Load from link
+              </button>
+            </div>
+            <p id="catFilterImportStatus" class="filter-hint" role="status" hidden></p>
+          </section>
+          <button id="catFilterRetry" type="button" class="secondary" hidden>
+            <span data-i18n="Retry loading options">Retry loading options</span>
+          </button>
+          <div id="catFilterChoices"></div>
+          <div id="catFilterInputs"></div>
+        </div>
+        <footer class="filter-foot">
+          <button id="catFilterReset" type="button" class="secondary"><span data-i18n="Clear">Clear</span></button>
+          <p id="catFilterError" role="alert" hidden></p>
+          <button id="catFilterApply" type="button"><span data-i18n="Apply filters">Apply filters</span></button>
+        </footer>
+      </div>
+    </dialog>
+  </body>
+</html>

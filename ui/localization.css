@@ -1,13 +1,49 @@
 /* Use the document direction for labels and let long translated controls wrap. */
-.interface-language-setting{margin:12px 0}
-.interface-language-setting label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.interface-language-setting .note:empty{display:none}
-.catalog-filters select,.view-history-filters select,.cat-game-trigger{min-width:0}
-.catalog-strip,.top-actions,.view-history-head{flex-wrap:wrap}
-[dir=rtl] :is(.view-history-row .name,.filter-option,.filter-label,.advanced-chip,.cat-card .name,.cat-game-row){text-align:start}
-[dir=rtl] :is(.mod-sheet-head,.view-history-row,.catalog-strip) time{unicode-bidi:isolate}
-[dir=rtl] :is(.mod-file,.filter-range) input{direction:ltr}
-[dir=rtl] .rail{border-right:0;border-left:1px solid var(--line)}
-.rail #nav button [data-i18n]{min-width:0;overflow-wrap:anywhere;text-align:start}
-[dir=rtl] :is(code,pre){direction:ltr;text-align:left}
-[dir=rtl] :is(.cat-cards,.view-history-rows) .rail-game-icon{direction:ltr}
+.interface-language-setting {
+  margin: 12px 0;
+}
+.interface-language-setting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.interface-language-setting .note:empty {
+  display: none;
+}
+.catalog-filters select,
+.view-history-filters select,
+.cat-game-trigger {
+  min-width: 0;
+}
+.catalog-strip,
+.top-actions,
+.view-history-head {
+  flex-wrap: wrap;
+}
+[dir="rtl"]
+  :is(.view-history-row .name, .filter-option, .filter-label, .advanced-chip, .cat-card .name, .cat-game-row) {
+  text-align: start;
+}
+[dir="rtl"] :is(.mod-sheet-head, .view-history-row, .catalog-strip) time {
+  unicode-bidi: isolate;
+}
+[dir="rtl"] :is(.mod-file, .filter-range) input {
+  direction: ltr;
+}
+[dir="rtl"] .rail {
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+.rail #nav button [data-i18n] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+[dir="rtl"] :is(code, pre) {
+  direction: ltr;
+  text-align: left;
+}
+[dir="rtl"] :is(.cat-cards, .view-history-rows) .rail-game-icon {
+  direction: ltr;
+}

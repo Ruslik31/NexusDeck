@@ -1,1 +1,34 @@
-body{background:#191d21;color:#f8f2eb;font:14px 'Segoe UI',sans-serif;min-width:290px;padding:13px}h1{font-size:22px;margin:0}p{color:#bdc7cf;line-height:1.45}button{background:#ffad67;color:#28180e;padding:9px 10px;border:none;border-radius:6px;cursor:pointer;margin:0 3px 4px 0;font-weight:600}.secondary{background:#2b323a;color:#fff}button:disabled{opacity:.6}
+body {
+  background: #191d21;
+  color: #f8f2eb;
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  min-width: 290px;
+  padding: 13px;
+}
+h1 {
+  font-size: 22px;
+  margin: 0;
+}
+p {
+  color: #bdc7cf;
+  line-height: 1.45;
+}
+button {
+  background: #ffad67;
+  color: #28180e;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin: 0 3px 4px 0;
+  font-weight: 600;
+}
+.secondary {
+  background: #2b323a;
+  color: #fff;
+}
+button:disabled {
+  opacity: 0.6;
+}
