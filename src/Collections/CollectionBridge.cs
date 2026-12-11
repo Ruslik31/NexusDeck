@@ -42,169 +42,78 @@ sealed partial class Deck
             Open(value);
     }
 
-    CancellationTokenSource? collectionSearchWork,
-        collectionDetailWork,
-        collectionGamesWork,
-        modCollectionWork;
-
-    async Task SendCollections(JsonElement p, bool forMod)
+    // Requests "collectionSearch" and "modCollections": one page of collections, for a game or for one mod.
+    async Task<object?> SearchCollections(CollectionSearchRequest request, BridgeRequest call, bool forMod)
     {
+        string game = BridgeText.Clip(request.Game, 81),
+            term = BridgeText.Clip(request.Term, 100),
+            sort = BridgeText.Clip(request.Sort, 16),
+            uid = "";
+        int page = Math.Clamp(request.Page, 0, 415);
         if (forMod)
-            modCollectionWork?.Cancel();
-        else
-            collectionSearchWork?.Cancel();
-        using var work = new CancellationTokenSource();
-        if (forMod)
-            modCollectionWork = work;
-        else
-            collectionSearchWork = work;
-        var type = forMod ? "modCollectionResults" : "collectionResults";
-        string id = CatInput(p, "value", 24);
-        try
         {
-            string game = CatInput(p, "game", 81),
-                term = CatInput(p, "term", 100),
-                sort = CatInput(p, "sort", 16),
-                uid = "";
-            int page = int.TryParse(S(p, "page"), out var n) ? Math.Clamp(n, 0, 415) : 0;
-            if (forMod)
-            {
-                uid = CatInput(p, "uid", 22);
-                var mod = FindMod(uid);
-                if (mod is null || !IsCatalogId(uid) || !ValidGame(mod.game) || mod.modId <= 0)
-                    throw new InvalidOperationException();
-                game = mod.game;
-            }
-            var result = await QueryCollections(game, term, sort, page, uid, work.Token, CatInput(p, "adult", 8));
-            work.Token.ThrowIfCancellationRequested();
-            Send(
-                new
-                {
-                    type,
-                    id,
-                    result,
-                }
-            );
+            uid = BridgeText.Clip(request.Uid, 22);
+            var mod = FindMod(uid);
+            if (mod is null || !IsCatalogId(uid) || !ValidGame(mod.game) || mod.modId <= 0)
+                return new { error = true };
+            game = mod.game;
         }
-        catch (OperationCanceledException) when (work.IsCancellationRequested) { }
-        catch
-        {
-            Send(
-                new
-                {
-                    type,
-                    id,
-                    error = true,
-                }
-            );
-        }
-        finally
-        {
-            if (ReferenceEquals(work, modCollectionWork))
-                modCollectionWork = null;
-            if (ReferenceEquals(work, collectionSearchWork))
-                collectionSearchWork = null;
-        }
+        var result = await QueryCollections(
+            game,
+            term,
+            sort,
+            page,
+            uid,
+            call.Cancel,
+            BridgeText.Clip(request.Adult, 8)
+        );
+        return new { result };
     }
 
-    async Task SendCollectionDetail(JsonElement p)
+    // Request "collectionDetails": one collection revision, and the Vortex link the download buttons may open.
+    async Task<object?> CollectionDetails(CollectionDetailRequest request, BridgeRequest call)
     {
         verifiedCollectionManagerUrl = "";
         lastCollectionDownloadDetail = null;
-        collectionDetailWork?.Cancel();
-        using var work = new CancellationTokenSource();
-        collectionDetailWork = work;
-        string id = CatInput(p, "value", 24);
-        try
+        var result = await QueryCollection(
+            BridgeText.Clip(request.Game, 81),
+            BridgeText.Clip(request.Slug, 80),
+            Math.Clamp(request.Revision, 0, 10000000),
+            call.Cancel,
+            BridgeText.Clip(request.Adult, 8)
+        );
+        // A replaced request must not overwrite what the newer one will verify.
+        call.Cancel.ThrowIfCancellationRequested();
+        lastCollectionDownloadDetail = result;
+        verifiedCollectionManagerUrl = result.selected.managerUrl;
+        return new
         {
-            string game = CatInput(p, "game", 81),
-                slug = CatInput(p, "slug", 80);
-            int revision = int.TryParse(S(p, "revision"), out var n) ? Math.Clamp(n, 0, 10000000) : 0;
-            var result = await QueryCollection(game, slug, revision, work.Token, CatInput(p, "adult", 8));
-            work.Token.ThrowIfCancellationRequested();
-            lastCollectionDownloadDetail = result;
-            verifiedCollectionManagerUrl = result.selected.managerUrl;
-            Send(
-                new
-                {
-                    type = "collectionDetail",
-                    id,
-                    result = new
-                    {
-                        result.card,
-                        result.description,
-                        result.revisions,
-                        result.selected,
-                        result.tags,
-                        result.media,
-                        result.badges,
-                        vortexAvailable = HasVortexHandler(),
-                    },
-                }
-            );
-        }
-        catch (OperationCanceledException) when (work.IsCancellationRequested) { }
-        catch
-        {
-            Send(
-                new
-                {
-                    type = "collectionDetail",
-                    id,
-                    error = true,
-                }
-            );
-        }
-        finally
-        {
-            if (ReferenceEquals(work, collectionDetailWork))
-                collectionDetailWork = null;
-        }
+            result = new
+            {
+                result.card,
+                result.description,
+                result.revisions,
+                result.selected,
+                result.tags,
+                result.media,
+                result.badges,
+                vortexAvailable = HasVortexHandler(),
+            },
+        };
     }
 
-    async Task SendCollectionGames(JsonElement p)
+    // Request "collectionGamesSearch": games for the collections filter, by name.
+    async Task<object?> CollectionGames(CollectionGamesRequest request, BridgeRequest call)
     {
-        collectionGamesWork?.Cancel();
-        using var work = new CancellationTokenSource();
-        collectionGamesWork = work;
-        string id = CatInput(p, "value", 24),
-            term = CatInput(p, "term", 80);
-        try
-        {
-            const string q =
-                "query DeckCollectionGames($filter:GamesSearchFilter){games(filter:$filter,count:40,sort:[{mods:{direction:DESC}}]){nodes{domainName name}}}";
-            var filter = term.Length == 0 ? null : new { name = new[] { new { value = term, op = "WILDCARD" } } };
-            var result = await CatalogQuery(q, new { filter }, "games", work.Token);
-            work.Token.ThrowIfCancellationRequested();
-            var rows = ArrayOf(Child(result, "nodes"))
-                .Select(x => new { domain = S(x, "domainName"), name = S(x, "name") })
-                .Where(x => ValidGame(x.domain))
-                .ToArray();
-            Send(
-                new
-                {
-                    type = "collectionGames",
-                    id,
-                    rows,
-                }
-            );
-        }
-        catch (OperationCanceledException) when (work.IsCancellationRequested) { }
-        catch
-        {
-            Send(
-                new
-                {
-                    type = "collectionGames",
-                    id,
-                    error = true,
-                }
-            );
-        }
-        finally
-        {
-            if (ReferenceEquals(work, collectionGamesWork))
-                collectionGamesWork = null;
-        }
+        var term = BridgeText.Clip(request.Term, 80);
+        const string q =
+            "query DeckCollectionGames($filter:GamesSearchFilter){games(filter:$filter,count:40,sort:[{mods:{direction:DESC}}]){nodes{domainName name}}}";
+        var filter = term.Length == 0 ? null : new { name = new[] { new { value = term, op = "WILDCARD" } } };
+        var result = await CatalogQuery(q, new { filter }, "games", call.Cancel);
+        var rows = ArrayOf(Child(result, "nodes"))
+            .Select(x => new { domain = S(x, "domainName"), name = S(x, "name") })
+            .Where(x => ValidGame(x.domain))
+            .ToArray();
+        return new { rows };
     }
 }

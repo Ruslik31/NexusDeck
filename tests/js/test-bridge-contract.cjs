@@ -40,15 +40,8 @@ function registeredActions() {
 }
 
 // Sent with a variable action name, so the scan above cannot see them:
-// ui/deck-storage.js requestSettings(action, ...) and ui/collections.js call(action, ...).
-const sentIndirectly = new Set([
-  "importWebSettings",
-  "writeWebSettings",
-  "collectionSearch",
-  "modCollections",
-  "collectionDetails",
-  "collectionGamesSearch",
-]);
+// ui/deck-storage.js requestSettings(action, ...).
+const sentIndirectly = new Set(["importWebSettings", "writeWebSettings"]);
 
 test("every UI action is registered in the host bridge", () => {
   const registered = registeredActions();

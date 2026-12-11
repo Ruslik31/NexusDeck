@@ -1,11 +1,8 @@
 "use strict";
 window.DeckCollections = (() => {
-  const web = window.chrome?.webview,
-    jobs = new Map(),
-    seen = new WeakMap();
+  const seen = new WeakMap();
   let availableGames = [];
-  let seq = 0,
-    root,
+  let root,
     list,
     status,
     top,
@@ -47,32 +44,12 @@ window.DeckCollections = (() => {
       DeckDiskStorage.preferences.setItem(saveKey, JSON.stringify(saved));
     } catch {}
   }
-  function call(action, data = {}) {
-    return new Promise((resolve, reject) => {
-      if (!web) {
-        reject(new Error());
-        return;
-      }
-      const value = "collections-" + ++seq;
-      const timer = setTimeout(() => {
-        jobs.delete(value);
-        reject(new Error());
-      }, 21000);
-      jobs.set(value, { resolve, reject, timer });
-      web.postMessage({ action, value, ...data });
-    });
+  // Rejects on failure, timeout or when a newer request of the same kind replaced this one; callers drop stale results.
+  async function call(action, data = {}) {
+    const reply = await DeckBridge.request(action, data);
+    if (reply.status !== "ok" || !reply.data || reply.data.error) throw new Error(reply.status);
+    return reply.data.result ?? reply.data.rows;
   }
-  web?.addEventListener("message", (e) => {
-    const msg = e.data;
-    if (!["collectionResults", "modCollectionResults", "collectionDetail", "collectionGames"].includes(msg?.type))
-      return;
-    const job = jobs.get(msg.id);
-    if (!job) return;
-    jobs.delete(msg.id);
-    clearTimeout(job.timer);
-    if (msg.error) job.reject(new Error());
-    else job.resolve(msg.result ?? msg.rows);
-  });
   const button = (label, css, fn) => {
     const b = btn(label, css, fn);
     b.type = "button";

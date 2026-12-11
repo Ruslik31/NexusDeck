@@ -11,6 +11,12 @@ sealed record DeckLinkRequest(string? Url);
 
 sealed record CatalogAuthorRequest(string? Name);
 
+sealed record CollectionSearchRequest(string? Game, string? Term, string? Sort, int Page, string? Uid, string? Adult);
+
+sealed record CollectionDetailRequest(string? Game, string? Slug, int Revision, string? Adult);
+
+sealed record CollectionGamesRequest(string? Term);
+
 static class BridgeText
 {
     /// <summary>Trimmed text cut to <paramref name="max"/> characters, as CatInput does for JsonElement input.</summary>

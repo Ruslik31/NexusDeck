@@ -402,22 +402,6 @@ sealed partial class Deck : Form
         {
             await CatalogCategories(p);
         });
-        bridge.Map("collectionSearch", async (p, value) =>
-        {
-            await SendCollections(p, false);
-        });
-        bridge.Map("modCollections", async (p, value) =>
-        {
-            await SendCollections(p, true);
-        });
-        bridge.Map("collectionDetails", async (p, value) =>
-        {
-            await SendCollectionDetail(p);
-        });
-        bridge.Map("collectionGamesSearch", async (p, value) =>
-        {
-            await SendCollectionGames(p);
-        });
         bridge.Map("collectionDownloadStart", async (p, value) =>
         {
             if (!qa)
@@ -652,6 +636,37 @@ sealed partial class Deck : Form
             }
         });
         // The Nexus reader requests share one guest WebView, so a new one replaces the one in flight.
+        // Collections: a new search, detail or game lookup replaces the one of its kind in flight.
+        var collectionBudget = TimeSpan.FromSeconds(20);
+        object CollectionFailure() => new { error = true };
+        bridge.MapRequest<CollectionSearchRequest>(
+            "collectionSearch",
+            "collections",
+            collectionBudget,
+            (request, call) => SearchCollections(request, call, forMod: false),
+            CollectionFailure
+        );
+        bridge.MapRequest<CollectionSearchRequest>(
+            "modCollections",
+            "mod-collections",
+            collectionBudget,
+            (request, call) => SearchCollections(request, call, forMod: true),
+            CollectionFailure
+        );
+        bridge.MapRequest<CollectionDetailRequest>(
+            "collectionDetails",
+            "collection-detail",
+            collectionBudget,
+            CollectionDetails,
+            CollectionFailure
+        );
+        bridge.MapRequest<CollectionGamesRequest>(
+            "collectionGamesSearch",
+            "collection-games",
+            collectionBudget,
+            CollectionGames,
+            CollectionFailure
+        );
         bridge.MapRequest<CatalogAuthorRequest>("catalogAuthor", null, TimeSpan.FromSeconds(15), CatalogAuthor, () =>
             new { error = true }
         );
