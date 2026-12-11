@@ -286,7 +286,7 @@ function restoreCatalogPrefs() {
     return;
   }
   if (!prefs || typeof prefs !== "object") return;
-  advancedFilters = normalizeAdvanced(prefs.advanced);
+  setAdvancedFilters(normalizeAdvanced(prefs.advanced));
   if (typeof prefs.game === "string" && /^[a-z0-9][a-z0-9_-]{0,80}$/.test(prefs.game)) {
     catGame = prefs.game;
     catGameName = typeof prefs.gameName === "string" ? prefs.gameName.slice(0, 120) : label(catGame);
@@ -462,8 +462,7 @@ function makeGameRow(item) {
     picked = item.domain === (pickerContext === "catalog" ? catGame : game);
   const b = btn("", "cat-game-row", () => {
     if (pickerContext === "library") {
-      game = item.domain;
-      shown = 48;
+      showLibraryGame(item.domain);
       paint();
     } else pickCatalogGame(item.domain, name);
     closeGamePicker(true);
@@ -692,7 +691,7 @@ function setGameScope(scope) {
 }
 function pickCatalogGame(domain, title) {
   restoreCategory = null;
-  if (catGame !== domain) advancedFilters = { ...advancedFilters, categories: [] };
+  if (catGame !== domain) setAdvancedFilters({ ...advancedFilters, categories: [] });
   catGame = domain;
   catGameName = domain ? title || label(domain) : "";
   drawGamePicker({ keepScroll: true });
@@ -909,7 +908,7 @@ function selectTagFromMod(tag) {
   $("catQuery").value = "";
   $("catCategory").value = "";
   restoreCategory = null;
-  advancedFilters = {};
+  setAdvancedFilters({});
   setTagText(tag);
   loadCatalog(0);
 }
@@ -1214,7 +1213,7 @@ function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = n
   cancelNexusPane(modSheet);
   if (c.mod.modId > 0 && typeof recordViewingHistory === "function")
     recordViewingHistory({ ...c.mod, image: c.mod.image || c.picture || "" }, statusOfMod(c), c.gameName);
-  fileView = null;
+  clearFileView();
   const sheet = el("div", "mod-sheet"),
     head = el("div", "mod-sheet-head"),
     tabs = el("div", "mod-tabs"),
@@ -1673,7 +1672,7 @@ $("catReset").onclick = () => {
   catGame = catGameName = "";
   catGameScope = "all";
   restoreCategory = null;
-  advancedFilters = {};
+  setAdvancedFilters({});
   setTagText("");
   syncGameSortLabel();
   closeGamePicker();
@@ -1806,3 +1805,27 @@ DeckBridge.on(
     }
   },
 );
+// Catalog search state changes made from other files; catalog.js owns these variables.
+function forgetRestoreCategory() {
+  restoreCategory = null;
+}
+function setCatalogGame(domain, name) {
+  catGame = domain;
+  catGameName = name;
+}
+function enterAuthorCatalog() {
+  catStarted = true;
+  catalogPrefsRestored = true;
+  catGame = catGameName = "";
+  restoreCategory = null;
+}
+function invalidateCatalogRequests() {
+  ++categoryRequest;
+  ++catalogRequest;
+  catBusy = false;
+  passiveCatalogId = "";
+}
+function resetCatalogStart() {
+  catStarted = false;
+  catalogPrefsRestored = false;
+}

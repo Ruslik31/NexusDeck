@@ -104,7 +104,7 @@ function selectView(v, reset = false) {
   view = v;
   if (reset) game = "";
   shown = 48;
-  if (v === "history") viewingShown = 48;
+  if (v === "history") setViewingShown(48);
   if (v === "tracked") requestTrackedLibrary();
   paint();
   if (view === "history") $("viewHistory").scrollIntoView({ block: "nearest" });
@@ -1120,3 +1120,19 @@ DeckBridge.on("sidebarArtwork", (d) => {
 wireViewingHistory();
 paint();
 send("ready");
+// Library view changes made from other files; deck.js owns view, game, shown and fileView.
+function setDeckGame(domain) {
+  game = domain;
+}
+function showLibraryGame(domain) {
+  game = domain;
+  shown = 48;
+}
+function restoreDeckView(saved) {
+  view = saved.view;
+  game = saved.game;
+  shown = saved.shown;
+}
+function clearFileView() {
+  fileView = null;
+}

@@ -120,7 +120,7 @@ function drawAdvancedSummary() {
 function commitAdvanced(next) {
   advancedFilters = normalizeAdvanced(next);
   $("catCategory").value = "";
-  restoreCategory = null;
+  forgetRestoreCategory();
   setTagText("");
   clearTimeout(catTimer);
   loadCatalog(0);
@@ -346,14 +346,13 @@ function applyAdvancedDraft() {
     imported = advancedImport;
   form.close();
   if (imported) {
-    authorContext = authorReturn = null;
+    clearAuthorContext();
     $("catQuery").value = "";
     $("catSearchMode").value = "all";
     $("catSort").value = imported.sort;
     const target = imported.game;
     if (catGame !== target) {
-      catGame = target;
-      catGameName = target ? catGameCachedNames.get(target) || label(target) : "";
+      setCatalogGame(target, target ? catGameCachedNames.get(target) || label(target) : "");
       drawGamePicker({ keepScroll: true });
       loadCatalogCategories();
     }
@@ -414,3 +413,13 @@ $("catFilterDialog").addEventListener("close", () => {
   advancedImport = null;
   $("catAdvanced").focus({ preventScroll: true });
 });
+// Advanced filter state changes made from other files; catalog-filters.js owns these variables.
+function setAdvancedFilters(next) {
+  advancedFilters = next;
+}
+function restoreAdvancedState(advanced) {
+  advancedFilters = advanced;
+  advancedFacets = advancedFacetCache.get(catGame) || {};
+  advancedFacetLoading = false;
+  advancedFacetError = false;
+}

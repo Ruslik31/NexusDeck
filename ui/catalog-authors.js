@@ -109,11 +109,8 @@ function openDeckAuthor(raw, known = null) {
     error: false,
     id: "author-" + ++authorSerial,
   };
-  catStarted = true;
-  catalogPrefsRestored = true;
-  catGame = catGameName = "";
-  restoreCategory = null;
-  advancedFilters = {};
+  enterAuthorCatalog();
+  setAdvancedFilters({});
   $("catQuery").value = "";
   $("catSearchMode").value = "title";
   $("catSort").value = "updated";
@@ -131,23 +128,16 @@ function leaveDeckAuthor(nextView = null) {
   const previous = authorReturn;
   authorContext = authorReturn = null;
   clearTimeout(catTimer);
-  ++categoryRequest;
-  ++catalogRequest;
-  catBusy = false;
-  passiveCatalogId = "";
+  invalidateCatalogRequests();
   closeGamePicker();
   if (!previous) {
     authorSearchControls();
     loadCatalog(0);
     return;
   }
-  catGame = previous.catGame;
-  catGameName = previous.catGameName;
-  restoreCategory = null;
-  advancedFilters = previous.advanced || {};
-  advancedFacets = advancedFacetCache.get(catGame) || {};
-  advancedFacetLoading = false;
-  advancedFacetError = false;
+  setCatalogGame(previous.catGame, previous.catGameName);
+  forgetRestoreCategory();
+  restoreAdvancedState(previous.advanced || {});
   $("catQuery").value = previous.query;
   $("catSearchMode").value = previous.mode;
   $("catSort").value = previous.sort;
@@ -159,17 +149,14 @@ function leaveDeckAuthor(nextView = null) {
   authorSearchControls();
   drawGamePicker({ keepScroll: true });
   if (previous.restorePrefs && previous.view !== "catalog") {
-    catStarted = false;
-    catalogPrefsRestored = false;
+    resetCatalogStart();
   } else loadCatalog(previous.catPage);
   if (nextView && nextView !== previous.view) {
     selectView(nextView, true);
     return;
   }
   if (previous.view !== "catalog") {
-    view = previous.view;
-    game = previous.game;
-    shown = previous.shown;
+    restoreDeckView(previous);
     paint();
     window.scrollTo(0, previous.scroll);
   } else {
@@ -237,4 +224,7 @@ function renderModAuthors(root, c, profile = null) {
     .filter(Boolean)
     .join(" · ");
   if (suffix) root.append(document.createTextNode((root.childNodes.length ? " · " : "") + suffix));
+}
+function clearAuthorContext() {
+  authorContext = authorReturn = null;
 }

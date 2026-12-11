@@ -18,10 +18,8 @@ const DeckNavigation = (() => {
     while (previous.length) {
       const saved = previous.pop();
       if (saved.view === view && saved.game === game) continue;
-      view = saved.view;
-      game = saved.game;
-      shown = saved.shown;
-      viewingShown = saved.viewingShown;
+      restoreDeckView(saved);
+      setViewingShown(saved.viewingShown);
       if (view === "tracked") requestTrackedLibrary();
       paint();
       document.querySelector(/** @type {"button"} */ ("#nav button.selected"))?.focus({ preventScroll: true });

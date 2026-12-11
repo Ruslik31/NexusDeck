@@ -213,7 +213,7 @@ function showViewingClearDialog() {
         return;
       }
       $("dialog").close();
-      game = "";
+      setDeckGame("");
       paint();
       $("viewHistorySearch").focus();
       notice(t("Browsing history cleared."));
@@ -305,7 +305,7 @@ function renderViewingHistory() {
     : null;
   let focusButton;
   const gamesHere = viewingHistoryGames();
-  if (game && !gamesHere.some(([id]) => id === game)) game = "";
+  if (game && !gamesHere.some(([id]) => id === game)) setDeckGame("");
   const gameSignature = JSON.stringify(gamesHere);
   if (gameSelect.dataset.options !== gameSignature) {
     gameSelect.replaceChildren(el("option", "", t("All games")));
@@ -397,7 +397,7 @@ function wireViewingHistory() {
     .after(DeckGameOrder.control("historyGameSort", "history", () => renderViewingHistory()));
   $("viewHistoryGame").onchange = () => {
     if (game !== $("viewHistoryGame").value) DeckNavigation.remember();
-    game = $("viewHistoryGame").value;
+    setDeckGame($("viewHistoryGame").value);
     viewingShown = 48;
     paint();
   };
@@ -408,7 +408,7 @@ function wireViewingHistory() {
     };
   $("viewHistoryReset").onclick = () => {
     for (const id of ["viewHistorySearch", "viewHistoryKind", "viewHistoryFrom", "viewHistoryTo"]) $(id).value = "";
-    game = "";
+    setDeckGame("");
     viewingShown = 48;
     paint();
   };
@@ -417,4 +417,7 @@ function wireViewingHistory() {
     renderViewingHistory();
   };
   $("viewHistoryClear").onclick = showViewingClearDialog;
+}
+function setViewingShown(count) {
+  viewingShown = count;
 }
