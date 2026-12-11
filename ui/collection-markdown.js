@@ -1,7 +1,7 @@
 "use strict";
 // CommonMark first, then the application's DOM allowlist. Raw HTML is disabled;
 // only our disclosure tokens produce literal details/summary elements.
-const CollectionMarkdown = (() => {
+export const CollectionMarkdown = (() => {
   const md = globalThis.markdownit({ html: false, breaks: false, maxNesting: 24 });
   const sanitizeLink = md.validateLink.bind(md);
   md.validateLink = (url) => sanitizeLink(url) && !/^data:|^vbscript:|^javascript:|^file:/i.test(url.trim());
@@ -98,3 +98,5 @@ const CollectionMarkdown = (() => {
   }
   return { markup };
 })();
+// Classic scripts, the host and QA still reach it through the global object.
+globalThis.CollectionMarkdown = CollectionMarkdown;

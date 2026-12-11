@@ -4,8 +4,7 @@ const fs = require("node:fs"),
   assert = require("node:assert/strict");
 const path = require("node:path");
 const markup = vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, "..", "..", "ui", "collection-markdown.js"), "utf8") +
-    "\nCollectionMarkdown.markup",
+  require("./ui-script.cjs").uiScript("collection-markdown.js") + "\nCollectionMarkdown.markup",
   { markdownit: require("../../ui/vendor/markdown-it-15.0.3.min.js") },
 );
 const input = [

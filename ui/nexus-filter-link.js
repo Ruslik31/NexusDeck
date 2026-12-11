@@ -1,5 +1,5 @@
 "use strict";
-const NexusFilterLink = (() => {
+export const NexusFilterLink = (() => {
   const lists = {
     categoryName: "categories",
     languageName: "languages",
@@ -132,4 +132,5 @@ const NexusFilterLink = (() => {
   }
   return { parse, days };
 })();
-if (typeof module !== "undefined" && module.exports) module.exports = NexusFilterLink;
+// Classic scripts, the host and QA still reach it through the global object.
+globalThis.NexusFilterLink = NexusFilterLink;

@@ -1,7 +1,7 @@
 "use strict";
 // A Nexus description may mix BBCode with HTML (<br />, paragraphs, tables).
 // Templates are inert. Only freshly created, allowlisted nodes reach the app DOM.
-const NexusDescription = (() => {
+export const NexusDescription = (() => {
   const tokens = new Map(
     Object.entries({
       b: "strong",
@@ -380,3 +380,5 @@ const NexusDescription = (() => {
   }
   return { render, collectionImageUrl };
 })();
+// Classic scripts, the host and QA still reach it through the global object.
+globalThis.NexusDescription = NexusDescription;

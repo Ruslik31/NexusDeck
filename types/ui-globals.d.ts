@@ -18,7 +18,13 @@ interface Window {
 }
 /** ui/vendor/markdown-it-15.0.3.min.js */
 declare function markdownit(options?: any): any;
-/** ui/nexus-filter-link.js: also exported for Node tests, which makes TypeScript read it as a module. */
-declare var NexusFilterLink: typeof import("../ui/nexus-filter-link.js");
 /** ui/mod-dependencies.js assigns it to window. */
 declare var DeckDependencies: any;
+// ES modules that also publish their API on the global object for the classic scripts.
+declare var DeckBridge: typeof import("../ui/bridge.js").DeckBridge;
+declare var DeckLocale: typeof import("../ui/deck-locale.js").DeckLocale;
+declare var t: typeof import("../ui/deck-locale.js").t;
+declare var DeckGameOrder: typeof import("../ui/deck-game-order.js").DeckGameOrder;
+declare var NexusFilterLink: typeof import("../ui/nexus-filter-link.js").NexusFilterLink;
+declare var NexusDescription: typeof import("../ui/nexus-description.js").NexusDescription;
+declare var CollectionMarkdown: typeof import("../ui/collection-markdown.js").CollectionMarkdown;

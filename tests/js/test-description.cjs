@@ -19,7 +19,7 @@ if (!exe) throw Error("Set NEXUS_CHROMIUM to a Chromium browser executable.");
 
 async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-description-test-"));
-  const src = fs.readFileSync(path.join(__dirname, "../../ui/nexus-description.js"), "utf8");
+  const src = require("./ui-script.cjs").uiScript("nexus-description.js");
   const cases = [
     {
       id: "mixed",

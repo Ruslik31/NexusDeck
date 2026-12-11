@@ -6,7 +6,7 @@
 //   A reply that arrives after that is dropped.
 // on(type | [types], fn): calls fn(message) for each push message of that type, in the order handlers were added.
 //   A handler that throws is reported and does not stop the others. Returns a function that removes it.
-const DeckBridge = (() => {
+export const DeckBridge = (() => {
   const host = window.chrome?.webview;
   const pending = new Map();
   const handlers = new Map();
@@ -78,3 +78,5 @@ const DeckBridge = (() => {
   });
   return { send, request, on };
 })();
+// Classic scripts, the host and QA still reach it through the global object.
+globalThis.DeckBridge = DeckBridge;

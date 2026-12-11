@@ -5,7 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "bridge.js"), "utf8");
+const { uiScript } = require("./ui-script.cjs");
+const source = uiScript("bridge.js");
 
 function boot(extra = {}) {
   const sent = [];

@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const assert = require("node:assert/strict"),
   test = require("node:test");
-const src = fs.readFileSync(path.join(__dirname, "../../ui/deck-game-order.js"), "utf8");
+const src = require("./ui-script.cjs").uiScript("deck-game-order.js");
 const now = Date.parse("2026-12-10T12:00:00Z"),
   days = 86400000;
 function boot(entries = [], store = new Map()) {

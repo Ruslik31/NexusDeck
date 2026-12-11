@@ -1,5 +1,5 @@
 "use strict";
-const DeckLocale = (() => {
+export const DeckLocale = (() => {
   const autonyms = Object.freeze({
     ru: "Русский",
     en: "English",
@@ -133,4 +133,7 @@ const DeckLocale = (() => {
     applyStatic,
   });
 })();
-const t = DeckLocale.t;
+export const t = DeckLocale.t;
+// Classic scripts, the host and QA still reach it through the global object.
+globalThis.DeckLocale = DeckLocale;
+globalThis.t = t;

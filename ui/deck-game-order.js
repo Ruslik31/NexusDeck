@@ -1,5 +1,5 @@
 "use strict";
-const DeckGameOrder = (() => {
+export const DeckGameOrder = (() => {
   const key = "nexusDeck.gameOrder.v1",
     fallback = "recent",
     day = 86400000;
@@ -128,3 +128,5 @@ const DeckGameOrder = (() => {
   }
   return { current, effective, personal, caption, measure, scores, sorted, combine, control, settings, save };
 })();
+// Classic scripts, the host and QA still reach it through the global object.
+globalThis.DeckGameOrder = DeckGameOrder;

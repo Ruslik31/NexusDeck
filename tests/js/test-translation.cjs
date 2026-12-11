@@ -19,7 +19,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-translation-test-"));
 try {
   const file = path.join(temp, "translation.html"),
     code = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "deck-translation.js"), "utf8"),
-    bridgeCode = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "bridge.js"), "utf8");
+    bridgeCode = require("./ui-script.cjs").uiScript("bridge.js");
   function setup() {
     window.testBridge = new EventTarget();
     window.messages = [];
