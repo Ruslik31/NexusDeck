@@ -662,10 +662,21 @@ function displayedFileDownload(file) {
   // Website only exposes a calendar day. Keep a precise local timestamp on the same day.
   return site.slice(0, 10) > local.slice(0, 10) ? site : local || site;
 }
+// Asks which files the Nexus website marks as downloaded. The caller stores the returned id; a newer
+// request or a reset (siteFileMarksReset) makes the reply stale.
 function requestFileBadges(uid, scope) {
   const id = String(++websiteBadgeRequest);
-  window.chrome?.webview?.postMessage({ action: "siteFileMarks", value: uid, tab: id, scope });
+  DeckBridge.request("siteFileMarks", { uid }).then((reply) => {
+    const rows = reply.status === "ok" && Array.isArray(reply.data?.rows) ? reply.data.rows : [];
+    if (!rows.length) return;
+    if (scope === "library") acceptLibraryFileBadges(uid, id, rows);
+    else if (typeof acceptCatalogFileBadges === "function") acceptCatalogFileBadges(uid, id, rows);
+  });
   return id;
+}
+function acceptLibraryFileBadges(uid, id, rows) {
+  if (fileView?.uid !== uid || fileView.websiteId !== id || !$("dialog").open) return;
+  for (const row of rows) fileView.noteReceipt?.(row.fileId, row.downloaded, true);
 }
 const categories = [
   ["MAIN", t("Main files")],
@@ -850,14 +861,6 @@ window.chrome?.webview?.addEventListener("message", (e) => {
   if (e.data.type === "files") renderFilePicker(e.data.data);
   if (e.data.type === "downloadReceipt" && fileView?.uid === e.data.uid && $("dialog").open)
     fileView.noteReceipt?.(e.data.fileId, e.data.downloaded);
-  if (
-    e.data.type === "siteFileMarks" &&
-    e.data.scope === "library" &&
-    fileView?.uid === e.data.uid &&
-    fileView.websiteId === e.data.id &&
-    $("dialog").open
-  )
-    for (const row of e.data.rows || []) fileView.noteReceipt?.(row.fileId, row.downloaded, true);
   if (e.data.type === "siteFileMarksReset") fileView?.clearSiteMarks?.();
   if (e.data.type === "filesError") {
     if (window.qaFileMode) window.fileQaResult = { error: e.data.message };

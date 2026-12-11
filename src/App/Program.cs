@@ -384,15 +384,6 @@ sealed partial class Deck : Form
             if (!qa)
                 OpenCollectionInVortex(value);
         });
-        bridge.Map("siteFileMarks", async (p, value) =>
-        {
-            if (!qa)
-                await SendWebsiteFileMarks(value, S(p, "tab"), S(p, "scope"));
-        });
-        bridge.Map("downloadLatest", async (p, value) =>
-        {
-            await DownloadLatestCatalog(value, S(p, "tab"), manager: S(p, "mode") == "manager");
-        });
         bridge.Map("openDescriptionLink", (p, value) =>
         {
             if (
@@ -654,6 +645,19 @@ sealed partial class Deck : Form
         );
         bridge.MapRequest("trackedMods", TrackedModsSlot, TimeSpan.FromSeconds(90), TrackedMods, () =>
             new { rows = Array.Empty<Entry>(), error = true }
+        );
+        // The signed-in website read has its own 10 s budget after a 3 s wait for its turn.
+        bridge.MapRequest(
+            "siteFileMarks",
+            null,
+            TimeSpan.FromSeconds(30),
+            (p, call) =>
+                qa ? Task.FromResult<object?>(new { rows = Array.Empty<object>() }) : WebsiteFileMarks(p, call),
+            () => new { rows = Array.Empty<object>() }
+        );
+        // Like dependencyFetch, no limit: once a download starts, the reply must say so.
+        bridge.MapRequest("downloadLatest", null, Timeout.InfiniteTimeSpan, DownloadLatestCatalog, () =>
+            new { choose = true, error = L("Couldn't get the latest version. Try choosing a file manually.") }
         );
         // Collections: a new search, detail or game lookup replaces the one of its kind in flight.
         var collectionBudget = TimeSpan.FromSeconds(20);

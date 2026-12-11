@@ -419,201 +419,135 @@ sealed partial class Deck
         return current.Length == 1 && current[0].category == "MAIN" ? current[0] : null;
     }
 
-    async Task DownloadLatestCatalog(string uid, string id, bool manager = false)
+    // Request "downloadLatest": queues the only current main file, or tells the UI to let the user choose
+    // (choose, with the file list) or to check requirements first (requirements). The mod stays busy until
+    // the download it started ends; that wait runs after the reply.
+    async Task<object?> DownloadLatestCatalog(JsonElement p, BridgeRequest call)
     {
-        if (!DependencyRequestId(id))
-            return;
-        void Err(string error) =>
-            Send(
-                new
-                {
-                    type = "latestDone",
-                    id,
-                    uid,
-                    error,
-                }
-            );
+        var uid = CatInput(p, "uid", 120);
+        var manager = S(p, "mode") == "manager";
         var qa = CatalogQa || args.Contains("--qa-dependencies");
+        object Err(string error) => new { uid, error };
         if (!latestPending.Add(uid))
-        {
-            Err(L("This file is already queued."));
-            return;
-        }
+            return Err(L("This file is already queued."));
+        Task? download = null;
         try
         {
             var account = key;
             var mod = FindMod(uid);
             if (mod is null)
-            {
-                Err(L("Couldn't find this mod in the catalog."));
-                return;
-            }
+                return Err(L("Couldn't find this mod in the catalog."));
             var picker = await GetFiles(mod, fresh: true);
             if (account != key)
-            {
-                Err(L("The Nexus account changed. Open the download window again."));
-                return;
-            }
+                return Err(L("The Nexus account changed. Open the download window again."));
             var only = SingleQuickFile(picker.files);
             if (only is null)
-            {
-                Send(
-                    new
-                    {
-                        type = "latestDone",
-                        id,
-                        uid,
-                        qa,
-                        choose = true,
-                        fileId = picker.defaultId,
-                        data = picker,
-                    }
-                );
-                return;
-            }
-            if (manager)
-            {
-                if (IsQueued(uid, only.id))
+                return new
                 {
-                    Err(L("This file is already queued."));
-                    return;
-                }
-                if (qa)
-                {
-                    Send(
-                        new
-                        {
-                            type = "latestDone",
-                            id,
-                            uid,
-                            qa,
-                            manager,
-                            fileId = only.id,
-                            version = only.version,
-                        }
-                    );
-                    return;
-                }
-                if (transfers.Count(QueueActive) >= 8)
-                {
-                    Err(L("The queue is full."));
-                    return;
-                }
-                var managerWork = StartBackground(uid, only.id, "", manager: true);
-                Send(
-                    new
-                    {
-                        type = "latestDone",
-                        id,
-                        uid,
-                        manager,
-                        fileId = only.id,
-                        version = only.version,
-                    }
-                );
-                await managerWork;
-                return;
-            }
-            if (key.Length == 0 && !qa)
-            {
-                Err(L("Connect Nexus in Settings to use background downloads."));
-                return;
-            }
-
-            using var check = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var (rows, unlisted, confirmedEmpty) = await ReadDependencies(mod, check.Token);
-            if (account != key)
-            {
-                Err(L("The Nexus account changed. Open the download window again."));
-                return;
-            }
-            if (rows.Length > 0 || unlisted > 0)
-            {
-                Send(
-                    new
-                    {
-                        type = "latestDone",
-                        id,
-                        uid,
-                        qa,
-                        requirements = true,
-                        fileId = only.id,
-                    }
-                );
-                return;
-            }
-            if (!confirmedEmpty)
-            {
-                Send(
-                    new
-                    {
-                        type = "latestDone",
-                        id,
-                        uid,
-                        qa,
-                        choose = true,
-                        fileId = only.id,
-                        data = picker,
-                        error = L("Couldn't check requirements on Nexus. Try again."),
-                    }
-                );
-                return;
-            }
-            if (IsQueued(uid, only.id))
-            {
-                Err(L("This file is already queued."));
-                return;
-            }
-            if (qa)
-            {
-                Send(
-                    new
-                    {
-                        type = "latestDone",
-                        id,
-                        uid,
-                        qa = true,
-                        fileId = only.id,
-                        version = only.version,
-                    }
-                );
-                return;
-            }
-            if (transfers.Count(QueueActive) >= 8)
-            {
-                Err(L("The queue is full."));
-                return;
-            }
-            var work = StartBackground(uid, only.id, "");
-            Send(
-                new
-                {
-                    type = "latestDone",
-                    id,
-                    uid,
-                    fileId = only.id,
-                    version = only.version,
-                }
-            );
-            await work;
-        }
-        catch
-        {
-            Send(
-                new
-                {
-                    type = "latestDone",
-                    id,
                     uid,
                     qa,
                     choose = true,
-                    error = L("Couldn't get the latest version. Try choosing a file manually."),
-                }
-            );
+                    fileId = picker.defaultId,
+                    data = picker,
+                };
+            if (manager)
+            {
+                if (IsQueued(uid, only.id))
+                    return Err(L("This file is already queued."));
+                if (qa)
+                    return new
+                    {
+                        uid,
+                        qa,
+                        manager,
+                        fileId = only.id,
+                        version = only.version,
+                    };
+                if (transfers.Count(QueueActive) >= 8)
+                    return Err(L("The queue is full."));
+                download = StartBackground(uid, only.id, "", manager: true);
+                return new
+                {
+                    uid,
+                    manager,
+                    fileId = only.id,
+                    version = only.version,
+                };
+            }
+            if (key.Length == 0 && !qa)
+                return Err(L("Connect Nexus in Settings to use background downloads."));
+            using var check = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var (rows, unlisted, confirmedEmpty) = await ReadDependencies(mod, check.Token);
+            if (account != key)
+                return Err(L("The Nexus account changed. Open the download window again."));
+            if (rows.Length > 0 || unlisted > 0)
+                return new
+                {
+                    uid,
+                    qa,
+                    requirements = true,
+                    fileId = only.id,
+                };
+            if (!confirmedEmpty)
+                return new
+                {
+                    uid,
+                    qa,
+                    choose = true,
+                    fileId = only.id,
+                    data = picker,
+                    error = L("Couldn't check requirements on Nexus. Try again."),
+                };
+            if (IsQueued(uid, only.id))
+                return Err(L("This file is already queued."));
+            if (qa)
+                return new
+                {
+                    uid,
+                    qa = true,
+                    fileId = only.id,
+                    version = only.version,
+                };
+            if (transfers.Count(QueueActive) >= 8)
+                return Err(L("The queue is full."));
+            download = StartBackground(uid, only.id, "");
+            return new
+            {
+                uid,
+                fileId = only.id,
+                version = only.version,
+            };
+        }
+        catch (Exception e) when (download is null)
+        {
+            DeckLog.Warn("Finding the latest file failed for " + uid, e);
+            return new
+            {
+                uid,
+                qa,
+                choose = true,
+                error = L("Couldn't get the latest version. Try choosing a file manually."),
+            };
         }
         finally
         {
-            latestPending.Remove(uid);
+            if (download is null)
+                latestPending.Remove(uid);
+            else
+            {
+                var started = download;
+                call.AfterReply(async _ =>
+                {
+                    try
+                    {
+                        await started;
+                    }
+                    finally
+                    {
+                        latestPending.Remove(uid);
+                    }
+                });
+            }
         }
     }
 }

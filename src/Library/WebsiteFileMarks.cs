@@ -84,17 +84,14 @@ sealed partial class Deck
         return marks;
     }
 
-    async Task SendWebsiteFileMarks(string uid, string requestId, string scope)
+    // Request "siteFileMarks": the files of a mod the signed-in Nexus website says were downloaded, as
+    // { rows }. Empty when the website session can't be read, or when the file list isn't loaded yet.
+    async Task<object?> WebsiteFileMarks(JsonElement p, BridgeRequest call)
     {
-        if (
-            scope is not ("catalog" or "library")
-            || requestId.Length is < 1 or > 12
-            || !requestId.All(char.IsAsciiDigit)
-        )
-            return;
-        var mod = FindMod(uid);
-        if (mod is null || mod.modId <= 0 || !ValidGame(mod.game) || !fileCache.TryGetValue(uid, out var known))
-            return;
+        var none = new { rows = Array.Empty<WebsiteFileBadge>() };
+        var mod = FindMod(S(p, "uid"));
+        if (mod is null || mod.modId <= 0 || !ValidGame(mod.game) || !fileCache.TryGetValue(mod.uid, out var known))
+            return none;
         var ids = known.data.files.Select(x => x.id).Where(x => x > 0).Distinct().Take(1000).ToArray();
         if (
             ids.Length == 0
@@ -104,7 +101,7 @@ sealed partial class Deck
             || session != null
             || !Directory.Exists(ProfileAt("nexus-session"))
         )
-            return;
+            return none;
         var generation = websiteFileGeneration;
         var fingerprint = string.Join(",", ids.Order());
         var cacheId = mod.game + "/" + mod.modId + ":" + fingerprint;
@@ -113,30 +110,20 @@ sealed partial class Deck
             if (!websiteFileRequests.TryGetValue(cacheId, out var task))
             {
                 if (websiteFileRequests.Count >= 4)
-                    return;
+                    return none;
                 task = ReadWebsiteFileMarks(mod, ids, generation);
                 websiteFileRequests[cacheId] = task;
             }
             var marks = await task;
             if (generation != websiteFileGeneration || IsDisposed)
-                return;
+                return none;
             websiteFileRequests.Remove(cacheId);
             if (websiteFileMarks.Count >= 80)
                 websiteFileMarks.Remove(websiteFileMarks.MinBy(x => x.Value.valid).Key);
             cached = new(DateTime.UtcNow.AddSeconds(marks.Count == 0 ? 25 : 180), marks);
             websiteFileMarks[cacheId] = cached;
         }
-        if (cached.marks.Count != 0 && generation == websiteFileGeneration && !IsDisposed)
-            Send(
-                new
-                {
-                    type = "siteFileMarks",
-                    uid,
-                    id = requestId,
-                    scope,
-                    rows = cached.marks,
-                }
-            );
+        return generation == websiteFileGeneration && !IsDisposed ? new { rows = cached.marks } : none;
     }
 
     async Task<IReadOnlyList<WebsiteFileBadge>> ReadWebsiteFileMarks(Entry mod, int[] ids, int generation)

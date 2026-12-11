@@ -932,7 +932,15 @@ function startQuickCatalog(c, button, originSheet = null, manager = false) {
     button.textContent = "…";
   }
   updateCatalogDownloadButtons(m.uid);
-  catSend("downloadLatest", { value: m.uid, tab: id, ...(manager ? { mode: "manager" } : {}) });
+  DeckBridge.request("downloadLatest", { uid: m.uid, mode: manager ? "manager" : "" }).then((reply) =>
+    acceptCatalogQuick({ ...latestReply(reply), uid: m.uid, id }),
+  );
+}
+// downloadLatest replies: the host's answer, or its failure shape ({ choose, error }).
+function latestReply(reply) {
+  return reply.data && typeof reply.data === "object"
+    ? reply.data
+    : { choose: true, error: t("Deck couldn't accept the request. Try again.") };
 }
 function makeQuickCatalog(c, compact = false) {
   const m = c.mod,
@@ -1329,8 +1337,31 @@ function downloadLatestFromSheet() {
   if (!d || d.quick.disabled) return;
   d.quick.disabled = true;
   d.status.textContent = t("Finding the main file…");
-  d.latestId = String(++modLatestSerial);
-  catSend("downloadLatest", { value: d.c.mod.uid, tab: d.latestId });
+  const id = (d.latestId = String(++modLatestSerial)),
+    uid = d.c.mod.uid;
+  DeckBridge.request("downloadLatest", { uid }).then((reply) => acceptSheetLatest({ ...latestReply(reply), uid, id }));
+}
+function acceptSheetLatest(d) {
+  const sheet = modSheet;
+  if (sheet?.latestId !== d.id || sheet.c.mod.uid !== d.uid || !sheet.quick.isConnected || !$("dialog").open) return;
+  sheet.quick.disabled = false;
+  sheet.status.textContent =
+    d.error ||
+    (d.choose || d.requirements || d.qa ? "" : d.version ? t("Queued · v") + d.version : t("Added to queue"));
+  if (d.choose) {
+    sheet.preferredDownload = "download";
+    sheet.files = d.data || null;
+    sheet.filesPending = false;
+    sheet.filesError = false;
+    sheet.filesId = "";
+    switchModTab("files");
+  } else if (d.requirements && d.fileId > 0) void DeckDependencies.prompt(d.uid, d.fileId);
+  if (d.qa) window.qaLatest = d;
+}
+function acceptCatalogFileBadges(uid, id, rows) {
+  const sheet = modSheet;
+  if (sheet?.c.mod.uid !== uid || sheet.websiteFilesId !== id || !$("dialog").querySelector(".mod-sheet")) return;
+  for (const row of rows) applyModFileReceipt(sheet, { uid, ...row }, true);
 }
 function descriptionBlock(content, emoticons, collection = false) {
   const body = el("div", "cat-text");
@@ -1699,28 +1730,6 @@ window.chrome?.webview?.addEventListener("message", (e) => {
   const d = e.data;
   if (d.type === "sidebarArtwork") updatePickerArtwork(d.rows || []);
   const sheet = modSheet;
-  if (d.type === "latestDone") acceptCatalogQuick(d);
-  if (
-    d.type === "latestDone" &&
-    sheet?.latestId === d.id &&
-    sheet.c.mod.uid === d.uid &&
-    sheet.quick.isConnected &&
-    $("dialog").open
-  ) {
-    sheet.quick.disabled = false;
-    sheet.status.textContent =
-      d.error ||
-      (d.choose || d.requirements || d.qa ? "" : d.version ? t("Queued · v") + d.version : t("Added to queue"));
-    if (d.choose) {
-      sheet.preferredDownload = "download";
-      sheet.files = d.data || null;
-      sheet.filesPending = false;
-      sheet.filesError = false;
-      sheet.filesId = "";
-      switchModTab("files");
-    } else if (d.requirements && d.fileId > 0) void DeckDependencies.prompt(d.uid, d.fileId);
-    if (d.qa) window.qaLatest = d;
-  }
   if (d.type === "catalogMarks") {
     for (const [id, mark] of Object.entries(d.rows || {})) downloadMarks.set(id, mark);
     if (typeof updateViewingHistoryMarks === "function") updateViewingHistoryMarks(d.rows);
@@ -1739,14 +1748,6 @@ window.chrome?.webview?.addEventListener("message", (e) => {
     if (sheet && d.rows?.[sheet.c.mod.uid]) sheet.head.querySelector(".mod-status")?.replaceWith(catalogBadge(sheet.c));
   }
   if (d.type === "downloadReceipt") applyModFileReceipt(sheet, d);
-  if (
-    d.type === "siteFileMarks" &&
-    d.scope === "catalog" &&
-    sheet?.c.mod.uid === d.uid &&
-    sheet.websiteFilesId === d.id &&
-    $("dialog").querySelector(".mod-sheet")
-  )
-    for (const row of d.rows || []) applyModFileReceipt(sheet, { uid: d.uid, ...row }, true);
   if (d.type === "siteFileMarksReset" && sheet) {
     sheet.websiteFilesId = "";
     for (const f of sheet.files?.files || [])
