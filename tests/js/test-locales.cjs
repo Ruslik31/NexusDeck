@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const code = ["deck-locale.js", "deck-translation.js"]
+const code = ["bridge.js", "deck-locale.js", "deck-translation.js"]
   .map((x) => fs.readFileSync(path.join(__dirname, "..", "..", "ui", x), "utf8"))
   .join("\n");
 const en = {

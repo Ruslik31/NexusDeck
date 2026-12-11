@@ -850,8 +850,6 @@ window.DeckCollections = (() => {
   function refreshGameOrder() {
     if (gameSelect) drawGameRows();
   }
-  window.chrome?.webview?.addEventListener("message", (e) => {
-    if (e.data?.type === "state") refreshGameOrder();
-  });
+  DeckBridge.on("state", () => refreshGameOrder());
   return { sync, renderModPane, browseForGame, collectionLink, openLink, refreshGameOrder };
 })();

@@ -293,8 +293,8 @@ function saveViewedCovers(covers) {
     refreshViewingHistory();
   }
 }
-window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data?.type === "viewedCovers" && Array.isArray(e.data.rows)) saveViewedCovers(e.data.rows);
+DeckBridge.on("viewedCovers", (d) => {
+  if (Array.isArray(d.rows)) saveViewedCovers(d.rows);
 });
 
 function renderViewingHistory() {

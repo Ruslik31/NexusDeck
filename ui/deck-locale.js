@@ -107,17 +107,15 @@ const DeckLocale = (() => {
       status.textContent = translate("Changing the interface language…");
       window.chrome.webview.postMessage({ action: "setInterfaceLocale", value: select.value });
     });
-    const errors = (e) => {
+    const stop = DeckBridge.on("localeError", () => {
       if (!wrapper.isConnected) {
-        window.chrome?.webview?.removeEventListener("message", errors);
+        stop();
         return;
       }
-      if (e.data?.type !== "localeError") return;
       select.disabled = false;
       select.value = manualLanguage;
       status.textContent = translate("Couldn't save the interface language.");
-    };
-    window.chrome?.webview?.addEventListener("message", errors);
+    });
     return wrapper;
   }
   document.documentElement.lang = language;

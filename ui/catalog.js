@@ -1726,69 +1726,81 @@ function acceptModFiles(sheet, id, d) {
       sheet.websiteFilesId = requestFileBadges(sheet.c.mod.uid, "catalog");
   }
 }
-window.chrome?.webview?.addEventListener("message", (e) => {
-  const d = e.data;
-  if (d.type === "sidebarArtwork") updatePickerArtwork(d.rows || []);
-  const sheet = modSheet;
-  if (d.type === "catalogMarks") {
-    for (const [id, mark] of Object.entries(d.rows || {})) downloadMarks.set(id, mark);
-    if (typeof updateViewingHistoryMarks === "function") updateViewingHistoryMarks(d.rows);
-    if (!catBusy)
+DeckBridge.on(
+  [
+    "sidebarArtwork",
+    "catalogMarks",
+    "downloadReceipt",
+    "siteFileMarksReset",
+    "refreshVisible",
+    "state",
+    "catalogReset",
+    "catalogAuthChanged",
+  ],
+  (d) => {
+    if (d.type === "sidebarArtwork") updatePickerArtwork(d.rows || []);
+    const sheet = modSheet;
+    if (d.type === "catalogMarks") {
+      for (const [id, mark] of Object.entries(d.rows || {})) downloadMarks.set(id, mark);
+      if (typeof updateViewingHistoryMarks === "function") updateViewingHistoryMarks(d.rows);
+      if (!catBusy)
+        for (const card of $("catCards").children) {
+          const uid = card.dataset.uid;
+          if (!uid || !Object.hasOwn(d.rows || {}, uid)) continue;
+          card.querySelector(".mod-status")?.replaceWith(catalogBadge({ mod: { uid } }));
+        }
+      if (view === "tracked")
+        for (const card of $("cards").children) {
+          const uid = card.dataset.uid;
+          if (!uid || !Object.hasOwn(d.rows || {}, uid)) continue;
+          card.querySelector(".mod-status")?.replaceWith(catalogBadge({ mod: { uid } }));
+        }
+      if (sheet && d.rows?.[sheet.c.mod.uid])
+        sheet.head.querySelector(".mod-status")?.replaceWith(catalogBadge(sheet.c));
+    }
+    if (d.type === "downloadReceipt") applyModFileReceipt(sheet, d);
+    if (d.type === "siteFileMarksReset" && sheet) {
+      sheet.websiteFilesId = "";
+      for (const f of sheet.files?.files || [])
+        if (f.siteDownloaded) applyModFileReceipt(sheet, { uid: sheet.c.mod.uid, fileId: f.id, downloaded: "" }, true);
+    }
+    if (d.type === "refreshVisible") refreshVisibleLists(!!d.afterDownload);
+    if (d.type === "state") {
+      DeckTranslation.setAppLanguage(d.appLanguage);
+      if (view === "catalog" && catGameScope === "mine") refreshMineGames();
+    }
+    if (d.type === "state" && view === "catalog") {
       for (const card of $("catCards").children) {
-        const uid = card.dataset.uid;
-        if (!uid || !Object.hasOwn(d.rows || {}, uid)) continue;
-        card.querySelector(".mod-status")?.replaceWith(catalogBadge({ mod: { uid } }));
-      }
-    if (view === "tracked")
-      for (const card of $("cards").children) {
-        const uid = card.dataset.uid;
-        if (!uid || !Object.hasOwn(d.rows || {}, uid)) continue;
-        card.querySelector(".mod-status")?.replaceWith(catalogBadge({ mod: { uid } }));
-      }
-    if (sheet && d.rows?.[sheet.c.mod.uid]) sheet.head.querySelector(".mod-status")?.replaceWith(catalogBadge(sheet.c));
-  }
-  if (d.type === "downloadReceipt") applyModFileReceipt(sheet, d);
-  if (d.type === "siteFileMarksReset" && sheet) {
-    sheet.websiteFilesId = "";
-    for (const f of sheet.files?.files || [])
-      if (f.siteDownloaded) applyModFileReceipt(sheet, { uid: sheet.c.mod.uid, fileId: f.id, downloaded: "" }, true);
-  }
-  if (d.type === "refreshVisible") refreshVisibleLists(!!d.afterDownload);
-  if (d.type === "state") {
-    DeckTranslation.setAppLanguage(d.appLanguage);
-    if (view === "catalog" && catGameScope === "mine") refreshMineGames();
-  }
-  if (d.type === "state" && view === "catalog") {
-    for (const card of $("catCards").children) {
-      const favorite = card.querySelector(".favor,.dense-star");
-      if (favorite && card.dataset.uid) {
-        const on = !!state.stars[card.dataset.uid];
-        favorite.textContent = on ? "★" : "☆";
-        favorite.classList.toggle("on", on);
-        favorite.setAttribute("aria-pressed", String(on));
+        const favorite = card.querySelector(".favor,.dense-star");
+        if (favorite && card.dataset.uid) {
+          const on = !!state.stars[card.dataset.uid];
+          favorite.textContent = on ? "★" : "☆";
+          favorite.classList.toggle("on", on);
+          favorite.setAttribute("aria-pressed", String(on));
+        }
       }
     }
-  }
-  if (d.type === "catalogReset") {
-    // The host cancelled the catalog page, game list and mod detail in flight; their replies are stale now.
-    ++catalogRequest;
-    ++gameRequest;
-    ++detailRequest;
-    passiveCatalogId = "";
-    catBusy = catGameBusy = false;
-  }
-  if (d.type === "catalogReset" || d.type === "catalogAuthChanged") {
-    downloadMarks.clear();
-    trackedGamesRows = null;
-    trackedFetchedAt = 0;
-    trackedConnectionNeeded = false;
-    catRows = catRows.map((x) => ({ ...x, mark: null, mod: { ...x.mod, downloaded: null, changed: null } }));
-    if (d.type === "catalogAuthChanged") refreshVisibleLists(true);
-    if (d.type === "catalogReset" && catGameScope === "tracked") {
-      catGameScope = "all";
-      syncGameSortLabel();
-      saveCatalogPrefs();
+    if (d.type === "catalogReset") {
+      // The host cancelled the catalog page, game list and mod detail in flight; their replies are stale now.
+      ++catalogRequest;
+      ++gameRequest;
+      ++detailRequest;
+      passiveCatalogId = "";
+      catBusy = catGameBusy = false;
     }
-    if (view === "catalog" && !catBusy) drawCatalog(true);
-  }
-});
+    if (d.type === "catalogReset" || d.type === "catalogAuthChanged") {
+      downloadMarks.clear();
+      trackedGamesRows = null;
+      trackedFetchedAt = 0;
+      trackedConnectionNeeded = false;
+      catRows = catRows.map((x) => ({ ...x, mark: null, mod: { ...x.mod, downloaded: null, changed: null } }));
+      if (d.type === "catalogAuthChanged") refreshVisibleLists(true);
+      if (d.type === "catalogReset" && catGameScope === "tracked") {
+        catGameScope = "all";
+        syncGameSortLabel();
+        saveCatalogPrefs();
+      }
+      if (view === "catalog" && !catBusy) drawCatalog(true);
+    }
+  },
+);

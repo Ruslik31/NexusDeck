@@ -168,7 +168,4 @@ function offerDeckLink(raw, anchor) {
   dialog.addEventListener("close", onClose);
   (internal || cancel).focus();
 }
-window.chrome?.webview?.addEventListener("message", (e) => {
-  const m = e.data;
-  if (m?.type === "deckLinkOffer") offerDeckLink(m.url);
-});
+DeckBridge.on("deckLinkOffer", (m) => offerDeckLink(m.url));

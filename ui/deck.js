@@ -602,10 +602,9 @@ for (const button of document.querySelectorAll("#nav button"))
   button.onclick = () => DeckNavigation.section(button.dataset.view);
 $("account").onclick = $("settings").onclick = settings;
 $("appUpgrade").onclick = () => send("appUpdateCheck");
-window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data?.type !== "appUpdate") return;
+DeckBridge.on("appUpdate", (d) => {
   const control = $("appUpgrade"),
-    version = String(e.data.version || "");
+    version = String(d.version || "");
   control.hidden = !/^\d+\.\d+\.\d+$/.test(version);
   availableAppVersion = control.hidden ? "" : version;
   control.textContent = availableAppVersion ? t("Update Nexus Deck to {0}", availableAppVersion) : "";
@@ -633,9 +632,9 @@ function setLayout(v) {
   } catch {}
   draw();
 }
-window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data.type === "state") {
-    state = e.data;
+DeckBridge.on(["state", "checkProgress", "notice", "catalogReset", "catalogAuthChanged"], (d) => {
+  if (d.type === "state") {
+    state = d;
     paint(true);
     const preferences = document.querySelector(".sync-settings");
     if (preferences) {
@@ -643,10 +642,9 @@ window.chrome?.webview?.addEventListener("message", (e) => {
       preferences.querySelectorAll(".sync-hint").forEach((hint, i) => (hint.textContent = hints[i].textContent));
     }
   }
-  if (e.data.type === "checkProgress")
-    $("refresh").textContent = t("Checked ") + e.data.refreshDone + " / " + e.data.refreshTotal;
-  if (e.data.type === "notice") notice(e.data.message);
-  if (e.data.type === "catalogReset" || e.data.type === "catalogAuthChanged") {
+  if (d.type === "checkProgress") $("refresh").textContent = t("Checked ") + d.refreshDone + " / " + d.refreshTotal;
+  if (d.type === "notice") notice(d.message);
+  if (d.type === "catalogReset" || d.type === "catalogAuthChanged") {
     ++trackedLibraryId;
     trackedLibrary = [];
     trackedLibraryState = "idle";
@@ -857,23 +855,22 @@ window.qaFiles = () => {
   if (exists) showFiles(exists);
   else window.fileQaResult = { noDemo: true };
 };
-window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data.type === "files") renderFilePicker(e.data.data);
-  if (e.data.type === "downloadReceipt" && fileView?.uid === e.data.uid && $("dialog").open)
-    fileView.noteReceipt?.(e.data.fileId, e.data.downloaded);
-  if (e.data.type === "siteFileMarksReset") fileView?.clearSiteMarks?.();
-  if (e.data.type === "filesError") {
-    if (window.qaFileMode) window.fileQaResult = { error: e.data.message };
-    if (fileView?.uid !== e.data.uid || !$("dialog").open) return;
+DeckBridge.on(["files", "downloadReceipt", "siteFileMarksReset", "filesError", "downloadQa"], (d) => {
+  if (d.type === "files") renderFilePicker(d.data);
+  if (d.type === "downloadReceipt" && fileView?.uid === d.uid && $("dialog").open)
+    fileView.noteReceipt?.(d.fileId, d.downloaded);
+  if (d.type === "siteFileMarksReset") fileView?.clearSiteMarks?.();
+  if (d.type === "filesError") {
+    if (window.qaFileMode) window.fileQaResult = { error: d.message };
+    if (fileView?.uid !== d.uid || !$("dialog").open) return;
     modal([
       el("div", "caption", t("DOWNLOAD")),
       el("h2", "", fileView.mod.name),
-      el("p", "", e.data.message),
-      btn(t("Files on the website ↗"), "secondary", () => send("open", e.data.uid, "files")),
+      el("p", "", d.message),
+      btn(t("Files on the website ↗"), "secondary", () => send("open", d.uid, "files")),
     ]);
   }
-  if (e.data.type === "downloadQa" && window.qaFileMode)
-    window.fileQaResult = { ...window.qaFileModel, url: e.data.url };
+  if (d.type === "downloadQa" && window.qaFileMode) window.fileQaResult = { ...window.qaFileModel, url: d.url };
 });
 
 let downloads = [];
@@ -991,15 +988,15 @@ function openDownloads() {
   drawDownloads();
 }
 $("downloadQueue").onclick = openDownloads;
-window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data.type === "transfers") {
-    downloads = e.data.rows;
+DeckBridge.on(["transfers", "nxmRequired", "nativeQa"], (d) => {
+  if (d.type === "transfers") {
+    downloads = d.rows;
     refreshDownloadBadge();
     drawDownloads();
   }
-  if (e.data.type === "nxmRequired") authLink(e.data);
-  if (e.data.type === "nativeQa" && window.qaFileMode)
-    window.fileQaResult = { ...window.qaFileModel, native: e.data.linkRequired, selected: e.data.fileId };
+  if (d.type === "nxmRequired") authLink(d);
+  if (d.type === "nativeQa" && window.qaFileMode)
+    window.fileQaResult = { ...window.qaFileModel, native: d.linkRequired, selected: d.fileId };
 });
 const sidebarArtwork = new Map(),
   sidebarRequested = new Set();
@@ -1102,9 +1099,8 @@ function drawSidebarGames(xgames) {
     rack.append(b);
   }
 }
-window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data.type !== "sidebarArtwork") return;
-  for (const row of e.data.rows || []) {
+DeckBridge.on("sidebarArtwork", (d) => {
+  for (const row of d.rows || []) {
     sidebarArtwork.set(row.game, row);
     if (row.name) games[row.game] = row.name;
   }

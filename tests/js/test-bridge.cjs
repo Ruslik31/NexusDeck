@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "bridge.js"), "utf8");
 
-function boot() {
+function boot(extra = {}) {
   const sent = [];
   let listener = null;
   const host = {
@@ -16,7 +16,7 @@ function boot() {
       if (type === "message") listener = fn;
     },
   };
-  const bridge = vm.runInNewContext(source + "\nDeckBridge", { window: { chrome: { webview: host } }, Date });
+  const bridge = vm.runInNewContext(source + "\nDeckBridge", { window: { chrome: { webview: host }, ...extra }, Date });
   const reply = (data) => listener({ data });
   return { bridge, sent, reply };
 }
@@ -74,4 +74,50 @@ test("replies for other ids and other message types are ignored", async () => {
   reply({ type: "reply", requestId: "someone-else", status: "ok" });
   reply({ type: "reply", requestId: sent[0].requestId, status: "ok", data: 1 });
   assert.equal((await promise).data, 1);
+});
+
+test("push handlers run in the order they were added, for each of their types", () => {
+  const { bridge, reply } = boot();
+  const seen = [];
+  bridge.on("state", (d) => seen.push("first:" + d.n));
+  bridge.on(["state", "notice"], (d) => seen.push("second:" + d.type));
+  reply({ type: "state", n: 1 });
+  reply({ type: "notice" });
+  reply({ type: "unknown" });
+  assert.deepEqual(seen, ["first:1", "second:state", "second:notice"]);
+});
+
+test("a throwing push handler is reported and the next one still runs", () => {
+  const reported = [];
+  const { bridge, reply } = boot({ reportError: (error) => reported.push(error.message) });
+  const seen = [];
+  bridge.on("state", () => {
+    throw new Error("broken");
+  });
+  bridge.on("state", () => seen.push("ran"));
+  reply({ type: "state" });
+  assert.deepEqual(seen, ["ran"]);
+  assert.deepEqual(reported, ["broken"]);
+});
+
+test("on returns a function that removes the handler from all its types", () => {
+  const { bridge, reply } = boot();
+  const seen = [];
+  const off = bridge.on(["a", "b"], (d) => seen.push(d.type));
+  reply({ type: "a" });
+  off();
+  reply({ type: "a" });
+  reply({ type: "b" });
+  assert.deepEqual(seen, ["a"]);
+});
+
+test("replies never reach push handlers", async () => {
+  const { bridge, sent, reply } = boot();
+  const seen = [];
+  bridge.on("reply", () => seen.push("push"));
+  const promise = bridge.request("x");
+  reply({ type: "reply", requestId: sent[0].requestId, status: "ok", data: 1 });
+  await promise;
+  reply({ type: "reply" });
+  assert.deepEqual(seen, []);
 });

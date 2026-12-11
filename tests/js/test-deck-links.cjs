@@ -40,7 +40,10 @@ try {
     window.notice = (message) => log.push(["notice", message]);
     window.send = (action, url) => log.push([action, url]);
     window.catSend = (action, data) => log.push([action, data]);
-    window.DeckBridge = { request: (action, data) => new Promise((resolve) => log.push([action, data, resolve])) };
+    window.DeckBridge = {
+      request: (action, data) => new Promise((resolve) => log.push([action, data, resolve])),
+      on: (type, fn) => testBridge.addEventListener("message", (e) => e.data?.type === type && fn(e.data)),
+    };
     window.showCatalogDetails = (card, tab) => {
       log.push(["showMod", card.mod.modId, tab]);
     };

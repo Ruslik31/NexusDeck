@@ -158,14 +158,12 @@ window.DeckCollectionDownloads = (() => {
     for (const card of old.values()) card.remove();
     root.hidden = jobs.length === 0;
   }
-  window.chrome?.webview?.addEventListener("message", (e) => {
-    if (e.data?.type === "collectionDownloadIssue") {
-      notice(reasons(e.data.code));
-      if (lastControls?.block.isConnected) lastControls.paint();
-      return;
-    }
-    if (e.data?.type !== "collectionDownloads") return;
-    jobs = e.data.rows || [];
+  DeckBridge.on("collectionDownloadIssue", (d) => {
+    notice(reasons(d.code));
+    if (lastControls?.block.isConnected) lastControls.paint();
+  });
+  DeckBridge.on("collectionDownloads", (d) => {
+    jobs = d.rows || [];
     if (lastControls?.block.isConnected) lastControls.paint();
     paintQueue();
     refreshDownloadBadge();
