@@ -1,32 +1,42 @@
 "use strict";
-let nativeSectionSerial = 0,
-  nativeSection = null;
+let nativeSection = null;
 function clearInlineNexus() {
+  cancelNativeSection();
   nativeSection = null;
 }
+function cancelNativeSection() {
+  nativeSection?.abort?.abort();
+  if (nativeSection) nativeSection.abort = null;
+}
 function mountNativeSection(pane, mod, tab) {
+  cancelNativeSection();
   const root = el("section", "nd-section");
   pane.append(root);
-  const state = { root, mod, tab, id: "", page: 1, item: 0 };
+  const state = { root, mod, tab, page: 1, item: 0, abort: null };
   nativeSection = state;
   requestNativeSection(state);
 }
 function requestNativeSection(state, page = 1, item = 0, fresh = false) {
   if (nativeSection !== state) return;
+  state.abort?.abort();
+  const abort = new AbortController();
+  state.abort = abort;
   state.page = page;
   state.item = item;
-  state.id = String(++nativeSectionSerial);
   state.root.dataset.state = "loading";
   const note = el("p", "nd-section-note", t("Loading Nexus data…"));
   note.setAttribute("role", "status");
   state.root.replaceChildren(note);
-  catSend("loadNexusSection", {
-    value: state.id,
-    uid: state.mod.uid,
-    tab: state.tab,
-    page: String(page),
-    item: String(item),
-    fresh: fresh ? "1" : "0",
+  DeckBridge.request(
+    "loadNexusSection",
+    { uid: state.mod.uid, tab: state.tab, page: String(page), item: String(item), fresh: fresh ? "1" : "0" },
+    { signal: abort.signal },
+  ).then((reply) => {
+    if (reply.local || nativeSection !== state || state.abort !== abort || !state.root.isConnected) return;
+    state.abort = null;
+    // Failed, timed out or replaced: show the section's "unavailable" state with Refresh.
+    const ok = reply.status === "ok" && reply.data && typeof reply.data === "object";
+    renderNativeSection(state, ok ? reply.data : { state: "unavailable" });
   });
 }
 function readMedia(raw) {

@@ -34,8 +34,15 @@ static class NexusReaderRoutes
 
 sealed partial class Deck
 {
+    // modRelations and loadNexusSection share one guest WebView: a new request replaces the one in flight.
+    const string NexusReaderSlot = "nexus-reader";
+
+    // The dependents site read may use 8 s; the API fallback needs the rest to search large lists.
+    static readonly TimeSpan NexusReaderBudget = TimeSpan.FromSeconds(24);
+
+    static object UnavailableSection() => new { state = "unavailable" };
+
     NexusSectionSource? sectionSource;
-    CancellationTokenSource? sectionRequest;
 
     NexusSectionSource SectionSource()
     {
@@ -50,81 +57,38 @@ sealed partial class Deck
 
     readonly Dictionary<string, (DateTime time, JsonElement data)> sectionCache = new();
 
-    async Task LoadNexusSection(JsonElement p)
+    // Request "loadNexusSection": replies with the extracted section, or the router's failure shape.
+    async Task<object?> LoadNexusSection(JsonElement p, BridgeRequest call)
     {
         var uid = S(p, "uid");
         var tab = S(p, "tab");
-        var id = S(p, "value");
         var mod = FindMod(uid);
-        if (
-            mod is null
-            || mod.modId <= 0
-            || !ValidGame(mod.game)
-            || !NexusReaderRoutes.IsTab(tab)
-            || !int.TryParse(id, out int serial)
-            || serial <= 0
-        )
-            return;
+        if (mod is null || mod.modId <= 0 || !ValidGame(mod.game) || !NexusReaderRoutes.IsTab(tab))
+            return UnavailableSection();
         var page = int.TryParse(S(p, "page"), out var pn) ? Math.Clamp(pn, 1, 1000) : 1;
         var item = int.TryParse(S(p, "item"), out var found) && found > 0 ? found : 0;
-        sectionRequest?.Cancel();
-        using var work = new CancellationTokenSource(TimeSpan.FromSeconds(24));
-        sectionRequest = work;
         var cacheKey = $"{mod.game}/{mod.modId}/{tab}/{page}/{item}";
-        try
+        JsonElement data;
+        if (
+            S(p, "fresh") != "1"
+            && sectionCache.TryGetValue(cacheKey, out var cached)
+            && DateTime.UtcNow - cached.time < TimeSpan.FromMinutes(6)
+        )
+            data = cached.data;
+        else if (tab == "stats")
+            data = await QueryNexusStats(mod, call.Cancel);
+        else
+            data = await SectionSource().ReadAsync(mod, tab, page, item, call.Cancel);
+        if (
+            (S(data, "state") is "ok" or "empty")
+            && (!data.TryGetProperty("partial", out var partial) || partial.ValueKind != JsonValueKind.True)
+        )
         {
-            JsonElement data;
-            if (
-                S(p, "fresh") != "1"
-                && sectionCache.TryGetValue(cacheKey, out var cached)
-                && DateTime.UtcNow - cached.time < TimeSpan.FromMinutes(6)
-            )
-                data = cached.data;
-            else if (tab == "stats")
-                data = await QueryNexusStats(mod, work.Token);
-            else
-                data = await SectionSource().ReadAsync(mod, tab, page, item, work.Token);
-            if (
-                (S(data, "state") is "ok" or "empty")
-                && (!data.TryGetProperty("partial", out var partial) || partial.ValueKind != JsonValueKind.True)
-            )
-            {
-                if (sectionCache.Count >= 90 && !sectionCache.ContainsKey(cacheKey))
-                    sectionCache.Remove(sectionCache.Keys.First());
-                sectionCache[cacheKey] = (DateTime.UtcNow, data);
-            }
-            Send(
-                new
-                {
-                    type = "nexusSection",
-                    id,
-                    uid,
-                    tab,
-                    data,
-                }
-            );
+            if (sectionCache.Count >= 90 && !sectionCache.ContainsKey(cacheKey))
+                sectionCache.Remove(sectionCache.Keys.First());
+            sectionCache[cacheKey] = (DateTime.UtcNow, data);
         }
-        catch (Exception e)
-        {
-            if (e is not OperationCanceledException)
-                DeckLog.Warn("Nexus section '" + tab + "' failed for " + mod.game + "/" + mod.modId, e);
-            // Always answer, also when another request replaced this one: the UI ignores ids it no longer waits for.
-            Send(
-                new
-                {
-                    type = "nexusSection",
-                    id,
-                    uid,
-                    tab,
-                    data = new { state = "unavailable" },
-                }
-            );
-        }
-        finally
-        {
-            if (ReferenceEquals(sectionRequest, work))
-                sectionRequest = null;
-        }
+        return data;
     }
 
     async Task<JsonElement> QueryNexusStats(Entry mod, CancellationToken cancel)

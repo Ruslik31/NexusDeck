@@ -1157,8 +1157,9 @@ function showModFromLibrary(m, tab = "desc") {
 }
 function cancelNexusPane(sheet) {
   if (!sheet) return;
+  // Aborting a request settles it in the UI at once and tells the host to stop it (DeckBridge "cancelRequest").
   window.DeckModRelations?.cancel(sheet);
-  if (nexusReaderTabs[sheet.tab] || ["translations", "dependents"].includes(sheet.tab)) catSend("cancelNexusPane", {});
+  if (nexusReaderTabs[sheet.tab]) cancelNativeSection();
 }
 function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = null) {
   cancelNexusPane(modSheet);
@@ -1615,15 +1616,6 @@ window.chrome?.webview?.addEventListener("message", (e) => {
   if (d.type === "catalogSearchLink") {
     acceptCatalogSearchLink(d);
     return;
-  }
-  if (
-    d.type === "nexusSection" &&
-    nativeSection?.id === d.id &&
-    nativeSection.mod.uid === d.uid &&
-    nativeSection.tab === d.tab &&
-    nativeSection.root.isConnected
-  ) {
-    renderNativeSection(nativeSection, d.data);
   }
   if (d.type === "catalogResults" && d.id === String(catalogRequest)) {
     const keep = d.id === passiveCatalogId;

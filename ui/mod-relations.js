@@ -2,23 +2,36 @@
 
 window.DeckModRelations = (() => {
   let serial = 0;
-  const pending = new Map(),
-    resolving = new Map();
+  const resolving = new Map();
   const read = (sheet, kind) =>
     ((sheet.relationTabs ??= {})[kind] ??= { page: 1, term: "", data: null, waiting: false });
   const format = (n) => Number(n || 0).toLocaleString(document.documentElement.lang);
   const live = (sheet, kind) => modSheet === sheet && sheet.tab === kind && sheet.pane.isConnected && $("dialog").open;
   function start(sheet, kind, page = 1, term = "") {
     const state = read(sheet, kind);
-    if (state.request) pending.delete(state.request);
-    state.page = page;
-    state.term = term;
-    state.waiting = true;
-    state.data = null;
-    const id = "relations-" + ++serial;
-    state.request = id;
-    pending.set(id, { sheet, kind });
-    catSend("modRelations", { value: id, uid: sheet.c.mod.uid, kind, page, term });
+    state.abort?.abort();
+    const abort = new AbortController();
+    Object.assign(state, { page, term, waiting: true, data: null, abort });
+    DeckBridge.request("modRelations", { uid: sheet.c.mod.uid, kind, page, term }, { signal: abort.signal }).then(
+      (reply) => {
+        if (reply.local || state.abort !== abort) return;
+        state.abort = null;
+        state.waiting = false;
+        // Failed, timed out or replaced still ends the wait: the pane shows "Could not load" with Retry.
+        const ok = reply.status === "ok" && reply.data && typeof reply.data === "object";
+        state.data = ok ? reply.data : { state: "unavailable" };
+        if (live(sheet, kind)) rerender(sheet);
+      },
+    );
+  }
+  function rerender(sheet) {
+    const input = sheet.pane.querySelector(".mod-rel-search input");
+    const focused = input && document.activeElement === input,
+      draft = input?.value;
+    renderModPane();
+    const next = sheet.pane.querySelector(".mod-rel-search input");
+    if (next && draft !== undefined) next.value = draft;
+    if (focused) next?.focus({ preventScroll: true });
   }
   function navigate(url, button) {
     offerDeckLink(url, button);
@@ -178,23 +191,7 @@ window.DeckModRelations = (() => {
   }
   window.chrome?.webview?.addEventListener("message", (e) => {
     const d = e.data;
-    if (d?.type === "modRelations") {
-      const job = pending.get(d.id);
-      if (!job || d.kind !== job.kind || d.uid !== job.sheet.c.mod.uid) return;
-      pending.delete(d.id);
-      const state = read(job.sheet, job.kind);
-      state.waiting = false;
-      state.data = d;
-      if (live(job.sheet, job.kind)) {
-        const input = job.sheet.pane.querySelector(".mod-rel-search input");
-        const focused = input && document.activeElement === input,
-          draft = input?.value;
-        renderModPane();
-        const next = job.sheet.pane.querySelector(".mod-rel-search input");
-        if (next && draft !== undefined) next.value = draft;
-        if (focused) next?.focus({ preventScroll: true });
-      }
-    } else if (d?.type === "modTranslationResolved") {
+    if (d?.type === "modTranslationResolved") {
       const job = resolving.get(d.id);
       if (!job || d.uid !== job.sheet.c.mod.uid) return;
       resolving.delete(d.id);
@@ -211,8 +208,8 @@ window.DeckModRelations = (() => {
   function cancel(sheet) {
     for (const state of Object.values(sheet.relationTabs || {})) {
       if (!state.waiting) continue;
-      pending.delete(state.request);
-      state.request = null;
+      state.abort?.abort();
+      state.abort = null;
       state.waiting = false;
     }
   }

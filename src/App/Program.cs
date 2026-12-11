@@ -309,6 +309,363 @@ sealed partial class Deck : Form
                 e.Cancel = true;
         };
         c.NewWindowRequested += (_, e) => e.Handled = true;
+        // Every UI message goes through this table (src/Bridge/BridgeRouter.cs).
+        var bridge = new BridgeRouter(Send);
+        bridge.Map("clientError", (p, value) =>
+        {
+            DeckLog.Warn(
+                "UI error: "
+                    + (value.Length > 2000 ? value[..2000] : value)
+                    + (S(p, "tab") is { Length: > 0 and <= 300 } where ? " at " + where : "")
+            );
+        });
+        bridge.Map("ready", (p, value) =>
+        {
+            State();
+            if (!qa)
+            {
+                StartAutoSync();
+                StartAppUpdateAutoCheck();
+            }
+        });
+        bridge.Map("appUpdateCheck", async (p, value) =>
+        {
+            if (!qa)
+                await ShowAppUpdateAsync();
+        });
+        bridge.Map("syncPrefs", (p, value) =>
+        {
+            if (!qa)
+                SetSyncPreference(value, S(p, "tab"));
+        });
+        bridge.Map("deckZoom", (p, value) =>
+        {
+            if (int.TryParse(value, out var zoom) && zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160)
+                main.ZoomFactor = zoom / 100d;
+        });
+        bridge.Map("setSection", (p, value) =>
+        {
+            SetSectionTitle(value);
+        });
+        bridge.Map("importWebSettings", (p, value) =>
+        {
+            if (diskStorageEnabled)
+                WriteBrowserSettings(p, true);
+        });
+        bridge.Map("writeWebSettings", (p, value) =>
+        {
+            if (diskStorageEnabled)
+                WriteBrowserSettings(p, false);
+        });
+        bridge.Map("writeViewingHistory", (p, value) =>
+        {
+            if (diskStorageEnabled)
+                WriteViewingHistory(p);
+        });
+        bridge.Map("setInterfaceLocale", async (p, value) =>
+        {
+            await SetInterfaceLocaleAsync(value, c);
+        });
+        bridge.Map("rememberViewedMod", (p, value) =>
+        {
+            RememberViewedMod(p);
+        });
+        bridge.Map("loadViewedCovers", async (p, value) =>
+        {
+            await LoadViewedCovers(p);
+        });
+        bridge.Map("translateBlocks", async (p, value) =>
+        {
+            await TranslateBlocks(p);
+        });
+        bridge.Map("sidebarArtwork", async (p, value) =>
+        {
+            await SidebarArtwork(value);
+        });
+        bridge.Map("catalogSearch", async (p, value) =>
+        {
+            await CatalogSearch(p);
+        });
+        bridge.Map("catalogAuthor", async (p, value) =>
+        {
+            await CatalogAuthor(p);
+        });
+        bridge.Map("catalogGames", async (p, value) =>
+        {
+            await CatalogGames(p);
+        });
+        bridge.Map("trackedGames", async (p, value) =>
+        {
+            await SendTrackedGames(value);
+        });
+        bridge.Map("trackedMods", async (p, value) =>
+        {
+            await SendTrackedMods(value, S(p, "tab") == "refresh");
+        });
+        bridge.Map("catalogCategories", async (p, value) =>
+        {
+            await CatalogCategories(p);
+        });
+        bridge.Map("collectionSearch", async (p, value) =>
+        {
+            await SendCollections(p, false);
+        });
+        bridge.Map("modCollections", async (p, value) =>
+        {
+            await SendCollections(p, true);
+        });
+        bridge.Map("collectionDetails", async (p, value) =>
+        {
+            await SendCollectionDetail(p);
+        });
+        bridge.Map("collectionGamesSearch", async (p, value) =>
+        {
+            await SendCollectionGames(p);
+        });
+        bridge.Map("collectionDownloadStart", async (p, value) =>
+        {
+            if (!qa)
+                await StartCollectionBatch(p);
+        });
+        bridge.Map("collectionDownloadCancel", (p, value) =>
+        {
+            if (!qa)
+                CancelCollectionBatch(value);
+        });
+        bridge.Map("collectionDownloadFolder", (p, value) =>
+        {
+            if (!qa)
+                OpenCollectionBatchFolder(value);
+        });
+        bridge.Map("collectionManagerOpen", (p, value) =>
+        {
+            if (!qa)
+                OpenCollectionInVortex(value);
+        });
+        bridge.Map("catalogDetails", async (p, value) =>
+        {
+            await CatalogDetails(p);
+        });
+        bridge.Map("modTranslationResolve", async (p, value) =>
+        {
+            await ResolveModTranslation(p);
+        });
+        bridge.Map("dependencyPlan", async (p, value) =>
+        {
+            await DependencyPlan(p);
+        });
+        bridge.Map("dependencyFetch", async (p, value) =>
+        {
+            await DependencyFetch(p);
+        });
+        bridge.Map("resolveDeckLink", async (p, value) =>
+        {
+            await ResolveDeckLink(p);
+        });
+        bridge.Map("catalogSearchLink", async (p, value) =>
+        {
+            await CatalogSearchLink(p);
+        });
+        bridge.Map("catalogFiles", async (p, value) =>
+        {
+            await SendCatalogFiles(value, S(p, "tab"));
+        });
+        bridge.Map("siteFileMarks", async (p, value) =>
+        {
+            if (!qa)
+                await SendWebsiteFileMarks(value, S(p, "tab"), S(p, "scope"));
+        });
+        bridge.Map("downloadLatest", async (p, value) =>
+        {
+            await DownloadLatestCatalog(value, S(p, "tab"), manager: S(p, "mode") == "manager");
+        });
+        bridge.Map("openDescriptionLink", (p, value) =>
+        {
+            if (
+                value.Length <= 2100
+                && Uri.TryCreate(value, UriKind.Absolute, out var link)
+                && link.Scheme is "https" or "http"
+                && link.HostNameType == UriHostNameType.Dns
+                && link.Host.Contains('.')
+                && !link.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
+                && link.UserInfo.Length == 0
+            )
+                Open(link.AbsoluteUri);
+        });
+        bridge.Map("history", async (p, value) =>
+        {
+            if (!autoSyncRunning)
+                await History();
+            else
+                Notice(L("Background sync is running. You can open Import History when it finishes."));
+        });
+        bridge.Map("keypage", (p, value) =>
+        {
+            Open(KeysUrl);
+        });
+        bridge.Map("savekey", async (p, value) =>
+        {
+            await SetKey(value);
+        });
+        bridge.Map("refresh", async (p, value) =>
+        {
+            if (!autoSyncRunning && !busy)
+            {
+                await Refresh();
+                if (library.Count > 0 && !demo && key.Length > 0)
+                {
+                    lastCheckedAt = DateTimeOffset.UtcNow;
+                    nextCheck = lastCheckedAt.Value.AddMinutes(30);
+                    SaveSyncTimes();
+                    State();
+                    Send(new { type = "refreshVisible" });
+                }
+            }
+        });
+        bridge.Map("demo", (p, value) =>
+        {
+            demo = true;
+            State();
+        });
+        bridge.Map("showlibrary", (p, value) =>
+        {
+            demo = false;
+            State();
+        });
+        bridge.Map("star", (p, value) =>
+        {
+            ToggleStar(value, qa);
+        });
+        bridge.Map("open", (p, value) =>
+        {
+            var m = FindMod(value);
+            if (m != null && m.modId > 0 && ValidGame(m.game))
+            {
+                var tab = S(p, "tab");
+                var url =
+                    $"https://www.nexusmods.com/{m.game}/mods/{m.modId}"
+                    + (tab is "files" or "requirements" || NexusReaderRoutes.IsTab(tab) ? "?tab=" + tab : "");
+                Send(new { type = "deckLinkOffer", url });
+            }
+        });
+        bridge.Map("files", async (p, value) =>
+        {
+            var fileMod = FindMod(value);
+            if (fileMod != null)
+            {
+                try
+                {
+                    Send(new { type = "files", data = await GetFiles(fileMod) });
+                }
+                catch (Exception ex)
+                {
+                    Send(
+                        new
+                        {
+                            type = "filesError",
+                            uid = value,
+                            message = ex is HttpRequestException ? L("Nexus didn't load the file list.") : ex.Message,
+                        }
+                    );
+                }
+            }
+        });
+        bridge.Map("nativeDownload", async (p, value) =>
+        {
+            if (int.TryParse(S(p, "tab"), out var localId))
+                await StartBackground(value, localId, S(p, "link"));
+        });
+        bridge.Map("managerDownload", async (p, value) =>
+        {
+            if (int.TryParse(S(p, "tab"), out var managerId))
+                await StartBackground(value, managerId, "", manager: true);
+        });
+        bridge.Map("managerWebsite", (p, value) =>
+        {
+            if (FindMod(value) is Entry managerMod && int.TryParse(S(p, "tab"), out var managerFile))
+                StartNexusDownload(managerMod, managerFile, preferFirefox, true);
+        });
+        bridge.Map("cancelDownload", (p, value) =>
+        {
+            CancelTransfer(value);
+        });
+        bridge.Map("downloadsFolder", (p, value) =>
+        {
+            OpenTransfersFolder();
+        });
+        bridge.Map("download", (p, value) =>
+        {
+            var target = FindMod(value);
+            if (target != null && int.TryParse(S(p, "tab"), out var fileId))
+                StartNexusDownload(
+                    target,
+                    fileId,
+                    !string.Equals(S(p, "browser"), "default", StringComparison.Ordinal)
+                );
+        });
+        bridge.Map("chooseBrowser", (p, value) =>
+        {
+            preferFirefox = value != "default";
+            if (!qa)
+                Save("prefer-firefox.json", preferFirefox);
+        });
+        bridge.Map("export", (p, value) =>
+        {
+            Export();
+        });
+        bridge.Map("disconnect", async (p, value) =>
+        {
+            if (
+                !CollectionBatchIsActive
+                && !busy
+                && !autoSyncRunning
+                && !transfers.Any(t => t.Status is "queued" or "link" or "active")
+                && !qa
+                && MessageBox.Show(
+                    L("Remove the local key, history, and Nexus Mods session?"),
+                    "Nexus Deck",
+                    MessageBoxButtons.YesNo
+                ) == DialogResult.Yes
+            )
+            {
+                websiteFileReadSuspended = true;
+                try
+                {
+                    ClearWebsiteFileMarks();
+                    session?.Close();
+                    var env2 = await CoreWebView2Environment.CreateAsync(null, ProfileAt("nexus-session"));
+                    using var control = new WebView2();
+                    await control.EnsureCoreWebView2Async(env2);
+                    await control.CoreWebView2.Profile.ClearBrowsingDataAsync();
+                    key = user = "";
+                    ResetSyncState();
+                    library = [];
+                    stars.Clear();
+                    ClearCatalog();
+                    foreach (
+                        var file in new[]
+                        {
+                            "key.dat",
+                            "user.json",
+                            "mods.json",
+                            "stars.json",
+                            "catalog-favorites.json",
+                            ReceiptFile,
+                        }
+                    )
+                        File.Delete(FileAt(file));
+                    demo = true;
+                    State();
+                }
+                finally
+                {
+                    websiteFileReadSuspended = false;
+                }
+            }
+        });
+        // The Nexus reader requests share one guest WebView, so a new one replaces the one in flight.
+        bridge.MapRequest("modRelations", NexusReaderSlot, NexusReaderBudget, LoadModRelations, UnavailableSection);
+        bridge.MapRequest("loadNexusSection", NexusReaderSlot, NexusReaderBudget, LoadNexusSection, UnavailableSection);
         c.WebMessageReceived += async (_, e) =>
         {
             if (appUpdateShuttingDown || !e.Source.StartsWith(AppUrl, StringComparison.Ordinal))
@@ -316,330 +673,9 @@ sealed partial class Deck : Form
             using var msg = JsonDocument.Parse(e.WebMessageAsJson);
             var p = msg.RootElement;
             var action = S(p, "action");
-            var value = S(p, "value");
             try
             {
-                switch (action)
-                {
-                    case "clientError":
-                        DeckLog.Warn(
-                            "UI error: "
-                                + (value.Length > 2000 ? value[..2000] : value)
-                                + (S(p, "tab") is { Length: > 0 and <= 300 } where ? " at " + where : "")
-                        );
-                        break;
-                    case "ready":
-                        State();
-                        if (!qa)
-                        {
-                            StartAutoSync();
-                            StartAppUpdateAutoCheck();
-                        }
-                        break;
-                    case "appUpdateCheck":
-                        if (!qa)
-                            await ShowAppUpdateAsync();
-                        break;
-                    case "syncPrefs":
-                        if (!qa)
-                            SetSyncPreference(value, S(p, "tab"));
-                        break;
-                    case "deckZoom":
-                        if (
-                            int.TryParse(value, out var zoom)
-                            && zoom is 70 or 80 or 90 or 100 or 110 or 125 or 140 or 150 or 160
-                        )
-                            main.ZoomFactor = zoom / 100d;
-                        break;
-                    case "setSection":
-                        SetSectionTitle(value);
-                        break;
-                    case "importWebSettings":
-                        if (diskStorageEnabled)
-                            WriteBrowserSettings(p, true);
-                        break;
-                    case "writeWebSettings":
-                        if (diskStorageEnabled)
-                            WriteBrowserSettings(p, false);
-                        break;
-                    case "writeViewingHistory":
-                        if (diskStorageEnabled)
-                            WriteViewingHistory(p);
-                        break;
-                    case "setInterfaceLocale":
-                        await SetInterfaceLocaleAsync(value, c);
-                        break;
-                    case "rememberViewedMod":
-                        RememberViewedMod(p);
-                        break;
-                    case "loadViewedCovers":
-                        await LoadViewedCovers(p);
-                        break;
-                    case "translateBlocks":
-                        await TranslateBlocks(p);
-                        break;
-                    case "sidebarArtwork":
-                        await SidebarArtwork(value);
-                        break;
-                    case "catalogSearch":
-                        await CatalogSearch(p);
-                        break;
-                    case "catalogAuthor":
-                        await CatalogAuthor(p);
-                        break;
-                    case "catalogGames":
-                        await CatalogGames(p);
-                        break;
-                    case "trackedGames":
-                        await SendTrackedGames(value);
-                        break;
-                    case "trackedMods":
-                        await SendTrackedMods(value, S(p, "tab") == "refresh");
-                        break;
-                    case "catalogCategories":
-                        await CatalogCategories(p);
-                        break;
-                    case "collectionSearch":
-                        await SendCollections(p, false);
-                        break;
-                    case "modCollections":
-                        await SendCollections(p, true);
-                        break;
-                    case "collectionDetails":
-                        await SendCollectionDetail(p);
-                        break;
-                    case "collectionGamesSearch":
-                        await SendCollectionGames(p);
-                        break;
-                    case "collectionDownloadStart":
-                        if (!qa)
-                            await StartCollectionBatch(p);
-                        break;
-                    case "collectionDownloadStatus":
-                        BroadcastCollectionDownloads();
-                        break;
-                    case "collectionDownloadCancel":
-                        if (!qa)
-                            CancelCollectionBatch(value);
-                        break;
-                    case "collectionDownloadFolder":
-                        if (!qa)
-                            OpenCollectionBatchFolder(value);
-                        break;
-                    case "collectionManagerOpen":
-                        if (!qa)
-                            OpenCollectionInVortex(value);
-                        break;
-                    case "catalogDetails":
-                        await CatalogDetails(p);
-                        break;
-                    case "modRelations":
-                        await LoadModRelations(p);
-                        break;
-                    case "modTranslationResolve":
-                        await ResolveModTranslation(p);
-                        break;
-                    case "dependencyPlan":
-                        await DependencyPlan(p);
-                        break;
-                    case "dependencyFetch":
-                        await DependencyFetch(p);
-                        break;
-                    case "resolveDeckLink":
-                        await ResolveDeckLink(p);
-                        break;
-                    case "catalogSearchLink":
-                        await CatalogSearchLink(p);
-                        break;
-                    case "cancelNexusPane":
-                        sectionRequest?.Cancel();
-                        sectionRequest = null;
-                        break;
-                    case "loadNexusSection":
-                        await LoadNexusSection(p);
-                        break;
-                    case "catalogFiles":
-                        await SendCatalogFiles(value, S(p, "tab"));
-                        break;
-                    case "siteFileMarks":
-                        if (!qa)
-                            await SendWebsiteFileMarks(value, S(p, "tab"), S(p, "scope"));
-                        break;
-                    case "downloadLatest":
-                        await DownloadLatestCatalog(value, S(p, "tab"), manager: S(p, "mode") == "manager");
-                        break;
-                    case "openDescriptionLink":
-                        if (
-                            value.Length <= 2100
-                            && Uri.TryCreate(value, UriKind.Absolute, out var link)
-                            && link.Scheme is "https" or "http"
-                            && link.HostNameType == UriHostNameType.Dns
-                            && link.Host.Contains('.')
-                            && !link.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
-                            && link.UserInfo.Length == 0
-                        )
-                            Open(link.AbsoluteUri);
-                        break;
-                    case "history":
-                        if (!autoSyncRunning)
-                            await History();
-                        else
-                            Notice(L("Background sync is running. You can open Import History when it finishes."));
-                        break;
-                    case "keypage":
-                        Open(KeysUrl);
-                        break;
-                    case "savekey":
-                        await SetKey(value);
-                        break;
-                    case "refresh":
-                        if (!autoSyncRunning && !busy)
-                        {
-                            await Refresh();
-                            if (library.Count > 0 && !demo && key.Length > 0)
-                            {
-                                lastCheckedAt = DateTimeOffset.UtcNow;
-                                nextCheck = lastCheckedAt.Value.AddMinutes(30);
-                                SaveSyncTimes();
-                                State();
-                                Send(new { type = "refreshVisible" });
-                            }
-                        }
-                        break;
-                    case "demo":
-                        demo = true;
-                        State();
-                        break;
-                    case "showlibrary":
-                        demo = false;
-                        State();
-                        break;
-                    case "star":
-                        ToggleStar(value, qa);
-                        break;
-                    case "open":
-                        var m = FindMod(value);
-                        if (m != null && m.modId > 0 && ValidGame(m.game))
-                        {
-                            var tab = S(p, "tab");
-                            var url =
-                                $"https://www.nexusmods.com/{m.game}/mods/{m.modId}"
-                                + (
-                                    tab is "files" or "requirements" || NexusReaderRoutes.IsTab(tab)
-                                        ? "?tab=" + tab
-                                        : ""
-                                );
-                            Send(new { type = "deckLinkOffer", url });
-                        }
-                        break;
-                    case "files":
-                        var fileMod = FindMod(value);
-                        if (fileMod != null)
-                        {
-                            try
-                            {
-                                Send(new { type = "files", data = await GetFiles(fileMod) });
-                            }
-                            catch (Exception ex)
-                            {
-                                Send(
-                                    new
-                                    {
-                                        type = "filesError",
-                                        uid = value,
-                                        message = ex is HttpRequestException
-                                            ? L("Nexus didn't load the file list.")
-                                            : ex.Message,
-                                    }
-                                );
-                            }
-                        }
-                        break;
-                    case "nativeDownload":
-                        if (int.TryParse(S(p, "tab"), out var localId))
-                            await StartBackground(value, localId, S(p, "link"));
-                        break;
-                    case "managerDownload":
-                        if (int.TryParse(S(p, "tab"), out var managerId))
-                            await StartBackground(value, managerId, "", manager: true);
-                        break;
-                    case "managerWebsite":
-                        if (FindMod(value) is Entry managerMod && int.TryParse(S(p, "tab"), out var managerFile))
-                            StartNexusDownload(managerMod, managerFile, preferFirefox, true);
-                        break;
-                    case "cancelDownload":
-                        CancelTransfer(value);
-                        break;
-                    case "downloadsFolder":
-                        OpenTransfersFolder();
-                        break;
-                    case "download":
-                        var target = FindMod(value);
-                        if (target != null && int.TryParse(S(p, "tab"), out var fileId))
-                            StartNexusDownload(
-                                target,
-                                fileId,
-                                !string.Equals(S(p, "browser"), "default", StringComparison.Ordinal)
-                            );
-                        break;
-                    case "chooseBrowser":
-                        preferFirefox = value != "default";
-                        if (!qa)
-                            Save("prefer-firefox.json", preferFirefox);
-                        break;
-                    case "export":
-                        Export();
-                        break;
-                    case "disconnect":
-                        if (
-                            !CollectionBatchIsActive
-                            && !busy
-                            && !autoSyncRunning
-                            && !transfers.Any(t => t.Status is "queued" or "link" or "active")
-                            && !qa
-                            && MessageBox.Show(
-                                L("Remove the local key, history, and Nexus Mods session?"),
-                                "Nexus Deck",
-                                MessageBoxButtons.YesNo
-                            ) == DialogResult.Yes
-                        )
-                        {
-                            websiteFileReadSuspended = true;
-                            try
-                            {
-                                ClearWebsiteFileMarks();
-                                session?.Close();
-                                var env2 = await CoreWebView2Environment.CreateAsync(null, ProfileAt("nexus-session"));
-                                using var control = new WebView2();
-                                await control.EnsureCoreWebView2Async(env2);
-                                await control.CoreWebView2.Profile.ClearBrowsingDataAsync();
-                                key = user = "";
-                                ResetSyncState();
-                                library = [];
-                                stars.Clear();
-                                ClearCatalog();
-                                foreach (
-                                    var file in new[]
-                                    {
-                                        "key.dat",
-                                        "user.json",
-                                        "mods.json",
-                                        "stars.json",
-                                        "catalog-favorites.json",
-                                        ReceiptFile,
-                                    }
-                                )
-                                    File.Delete(FileAt(file));
-                                demo = true;
-                                State();
-                            }
-                            finally
-                            {
-                                websiteFileReadSuspended = false;
-                            }
-                        }
-                        break;
-                }
+                await bridge.DispatchAsync(p);
             }
             catch (Exception ex)
             {
