@@ -411,14 +411,6 @@ sealed partial class Deck : Form
             if (!qa)
                 OpenCollectionInVortex(value);
         });
-        bridge.Map("dependencyPlan", async (p, value) =>
-        {
-            await DependencyPlan(p);
-        });
-        bridge.Map("dependencyFetch", async (p, value) =>
-        {
-            await DependencyFetch(p);
-        });
         bridge.Map("catalogSearchLink", async (p, value) =>
         {
             await CatalogSearchLink(p);
@@ -644,6 +636,14 @@ sealed partial class Deck : Form
         );
         bridge.MapRequest<CatalogFilesRequest>("catalogFiles", null, TimeSpan.FromSeconds(60), CatalogFiles, () =>
             new { error = true }
+        );
+        // Dependencies: the plan reads Nexus within 24 s. Queuing is not cut short, because files it queued
+        // stay queued; the dialog warns after 30 s and waits for the reply.
+        bridge.MapRequest("dependencyPlan", "dependency-plan", TimeSpan.FromSeconds(24), DependencyPlan, () =>
+            new { error = L("Couldn't check requirements on Nexus. Try again.") }
+        );
+        bridge.MapRequest("dependencyFetch", null, TimeSpan.FromMinutes(5), DependencyFetch, () =>
+            new { error = L("Couldn't prepare the selected files."), count = 0 }
         );
         // Collections: a new search, detail or game lookup replaces the one of its kind in flight.
         var collectionBudget = TimeSpan.FromSeconds(20);

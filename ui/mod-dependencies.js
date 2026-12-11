@@ -178,14 +178,10 @@ window.DeckDependencies = (() => {
     job.pending = { actual, includeMain };
     status(job, t("Queuing files…"));
     setBusy(job, true);
-    try {
-      bridge.postMessage({ action: "dependencyFetch", value: job.id, selected: actual, includeMain });
-    } catch {
-      job.pending = null;
-      setBusy(job, false);
-      status(job, t("Deck couldn't accept the request. Try again."), true);
-      return;
-    }
+    // The reply comes when queuing is done, however long it takes; the timer only warns.
+    DeckBridge.request("dependencyFetch", { plan: job.id, selected: actual, includeMain }).then((reply) => {
+      if (active === job && job.pending) acceptQueued(job, reply.data || {});
+    });
     job.timer = setTimeout(() => {
       if (active !== job || !job.pending) return;
       job.timedOut = true;
@@ -368,73 +364,64 @@ window.DeckDependencies = (() => {
       renderError(job, t("Downloads are only available in Nexus Deck."));
       return promise;
     }
-    try {
-      bridge.postMessage({ action: "dependencyPlan", value: id, uid, fileId: String(fileId || 0) });
-      job.timer = setTimeout(() => {
-        if (active === job && !job.plan) renderError(job, t("Nexus didn't respond in time. Try again."));
-      }, 22000);
-    } catch {
-      renderError(job, t("Couldn't load the requirements list."));
-    }
+    // The host answers within its 24 s limit, with an error message when Nexus did not.
+    DeckBridge.request("dependencyPlan", { plan: id, uid, fileId: String(fileId || 0) }).then((reply) => {
+      if (active === job && !job.plan) acceptPlan(job, reply.data || {});
+    });
     return promise;
   }
-  bridge?.addEventListener("message", (e) => {
-    const job = active,
-      data = e.data;
-    if (!job || !data || String(data.id) !== job.id) return;
-    if (data.type === "dependencyPlan") {
-      if (job.plan || (data.uid && data.uid !== job.uid)) return;
-      clearTimeout(job.timer);
-      if (data.error || !data.main) {
-        renderError(
-          job,
-          clean(data.error, 2000) || t("Nexus didn't return the download information."),
-          data.choose ? data.url : "",
-        );
-        return;
-      }
-      status(job);
-      renderPlan(job, data);
-    } else if (data.type === "dependencyQueued" && job.pending) {
-      clearTimeout(job.timer);
-      const { actual, includeMain } = job.pending;
-      job.pending = null;
-      job.timedOut = false;
-      const count = Number(data.count) || 0;
-      const rejected = Array.isArray(data.rejected) ? data.rejected.map((x) => clean(x, 400)).filter(Boolean) : [];
-      const error = clean(data.error, 2000);
-      const mainUid = clean(data.mainUid, 160) || job.uid;
-      const exact = Array.isArray(data.queued) || Array.isArray(data.already);
-      const acknowledged = exact
-        ? [...(data.queued || []), ...(data.already || [])]
-        : !error && !rejected.length && count === actual.length + Number(includeMain)
-          ? [...actual, ...(includeMain ? [mainUid] : [])]
-          : [];
-      for (const uid of acknowledged) if (actual.includes(uid)) job.queued.add(uid);
-      if (includeMain && acknowledged.includes(mainUid)) job.mainQueued = true;
-      const complete =
-        !error && !rejected.length && actual.every((uid) => job.queued.has(uid)) && (!includeMain || job.mainQueued);
-      if (complete && includeMain) {
-        close(job);
-        if (typeof notice === "function")
-          notice(count ? t("New files queued: ") + count : t("The main file is already queued."));
-        return;
-      }
-      renderPlan(job, job.plan);
-      job.closeButton.focus();
-      if (complete) {
-        status(job, count ? t("New files queued: ") + count : t("The selected file is already queued."));
-      } else {
-        const prefix = count ? t("New files queued: ") + count + ". " : "";
-        status(
-          job,
-          prefix +
-            ([error, ...rejected].filter(Boolean).join("\n") ||
-              t("Not all files could be added. Check the download queue.")),
-          true,
-        );
-      }
+  function acceptPlan(job, data) {
+    if (data.uid && data.uid !== job.uid) return;
+    if (data.error || !data.main) {
+      renderError(
+        job,
+        clean(data.error, 2000) || t("Nexus didn't return the download information."),
+        data.choose ? data.url : "",
+      );
+      return;
     }
-  });
+    status(job);
+    renderPlan(job, data);
+  }
+  function acceptQueued(job, data) {
+    clearTimeout(job.timer);
+    const { actual, includeMain } = job.pending;
+    job.pending = null;
+    job.timedOut = false;
+    const count = Number(data.count) || 0;
+    const rejected = Array.isArray(data.rejected) ? data.rejected.map((x) => clean(x, 400)).filter(Boolean) : [];
+    const error = clean(data.error, 2000);
+    const mainUid = clean(data.mainUid, 160) || job.uid;
+    const exact = Array.isArray(data.queued) || Array.isArray(data.already);
+    const acknowledged = exact
+      ? [...(data.queued || []), ...(data.already || [])]
+      : !error && !rejected.length && count === actual.length + Number(includeMain)
+        ? [...actual, ...(includeMain ? [mainUid] : [])]
+        : [];
+    for (const uid of acknowledged) if (actual.includes(uid)) job.queued.add(uid);
+    if (includeMain && acknowledged.includes(mainUid)) job.mainQueued = true;
+    const complete =
+      !error && !rejected.length && actual.every((uid) => job.queued.has(uid)) && (!includeMain || job.mainQueued);
+    if (complete && includeMain) {
+      close(job);
+      if (typeof notice === "function")
+        notice(count ? t("New files queued: ") + count : t("The main file is already queued."));
+      return;
+    }
+    renderPlan(job, job.plan);
+    job.closeButton.focus();
+    if (complete) {
+      status(job, count ? t("New files queued: ") + count : t("The selected file is already queued."));
+    } else {
+      const prefix = count ? t("New files queued: ") + count + ". " : "";
+      status(
+        job,
+        prefix +
+          ([error, ...rejected].filter(Boolean).join("\n") ||
+            t("Not all files could be added. Check the download queue.")),
+        true,
+      );
+    }
+  }
   return Object.freeze({ prompt, renderRequirements });
 })();

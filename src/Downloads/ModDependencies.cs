@@ -192,162 +192,114 @@ sealed partial class Deck
 
     bool IsQueued(string uid, int file) => transfers.Any(x => x.ModUid == uid && x.FileId == file && QueueActive(x));
 
-    async Task DependencyPlan(JsonElement p)
+    // Request "dependencyPlan": the main file and the requirements the user may queue with it.
+    // "plan" is a UI-made id; dependencyFetch may later queue only the mods this plan allowed.
+    async Task<object?> DependencyPlan(JsonElement p, BridgeRequest call)
     {
-        string id = S(p, "value"),
+        string id = S(p, "plan"),
             uid = CatInput(p, "uid", 120);
+        object Err(string error) => new { uid, error };
         if (!DependencyRequestId(id))
-            return;
-        void Err(string error) =>
-            Send(
-                new
-                {
-                    type = "dependencyPlan",
-                    id,
-                    uid,
-                    error,
-                }
-            );
+            return Err(L("Couldn't check requirements on Nexus. Try again."));
         var mod = FindMod(uid);
         if (mod is null || mod.modId <= 0)
-        {
-            Err(L("Couldn't find the selected mod."));
-            return;
-        }
+            return Err(L("Couldn't find the selected mod."));
         if (!int.TryParse(S(p, "fileId"), out var preferred) || preferred < 0)
-        {
-            Err(L("Couldn't identify the file."));
-            return;
-        }
-        using var work = new CancellationTokenSource(TimeSpan.FromSeconds(24));
+            return Err(L("Couldn't identify the file."));
         var account = key;
         if (account.Length == 0 && !args.Contains("--qa-dependencies"))
-        {
-            Err(L("Connect your API key in Settings to download files."));
-            return;
-        }
-        try
-        {
-            var picker = await GetFiles(mod);
-            var file = preferred > 0 ? picker.files.FirstOrDefault(x => x.id == preferred) : PrimaryMain(picker.files);
-            if (file is null)
+            return Err(L("Connect your API key in Settings to download files."));
+        var picker = await GetFiles(mod);
+        var file = preferred > 0 ? picker.files.FirstOrDefault(x => x.id == preferred) : PrimaryMain(picker.files);
+        if (file is null)
+            return new
             {
-                Send(
-                    new
-                    {
-                        type = "dependencyPlan",
-                        id,
-                        uid,
-                        error = preferred == 0
-                            ? L("This mod has no main file. Choose a version in the Files tab.")
-                            : L("Nexus no longer lists this file."),
-                        choose = preferred == 0,
-                        url = $"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files",
-                    }
-                );
-                return;
-            }
-            var (rows, unlisted, _) = await ReadDependencies(mod, work.Token);
-            var available = await ResolveDependencyMods(
-                rows.Where(r => r.kind == "nexus" && r.uid != uid).Select(r => r.uid).Distinct().ToArray(),
-                work.Token
-            );
+                uid,
+                error = preferred == 0
+                    ? L("This mod has no main file. Choose a version in the Files tab.")
+                    : L("Nexus no longer lists this file."),
+                choose = preferred == 0,
+                url = $"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files",
+            };
+        var (rows, unlisted, _) = await ReadDependencies(mod, call.Cancel);
+        var available = await ResolveDependencyMods(
+            rows.Where(r => r.kind == "nexus" && r.uid != uid).Select(r => r.uid).Distinct().ToArray(),
+            call.Cancel
+        );
+        if (account != key)
+            return Err(L("The Nexus account changed. Open the download window again."));
+        var choices = rows.Where(r => r.uid != uid)
+            .Select(r =>
+            {
+                if (!available.TryGetValue(r.uid, out var dep))
+                    return r;
+                var mark = MarkFor(dep);
+                return r with
+                {
+                    available = true,
+                    url = $"https://www.nexusmods.com/{dep.game}/mods/{dep.modId}",
+                    downloaded = mark.kind is "downloaded" or "update",
+                };
+            })
+            .ToArray();
+        if (key.Length > 0 && available.Count > 0)
+        {
+            await ReadViewerMarks(available.Keys, call.Cancel, broadcast: false);
             if (account != key)
-                return;
-            var choices = rows.Where(r => r.uid != uid)
-                .Select(r =>
+                return Err(L("The Nexus account changed. Open the download window again."));
+            for (int i = 0; i < choices.Length; i++)
+                if (available.TryGetValue(choices[i].uid, out var dep))
                 {
-                    if (!available.TryGetValue(r.uid, out var dep))
-                        return r;
                     var mark = MarkFor(dep);
-                    return r with
-                    {
-                        available = true,
-                        url = $"https://www.nexusmods.com/{dep.game}/mods/{dep.modId}",
-                        downloaded = mark.kind is "downloaded" or "update",
-                    };
-                })
-                .ToArray();
-            if (key.Length > 0 && available.Count > 0)
-            {
-                await ReadViewerMarks(available.Keys, work.Token, broadcast: false);
-                if (account != key)
-                    return;
-                for (int i = 0; i < choices.Length; i++)
-                    if (available.TryGetValue(choices[i].uid, out var dep))
-                    {
-                        var mark = MarkFor(dep);
-                        choices[i] = choices[i] with { downloaded = mark.kind is "downloaded" or "update" };
-                    }
-            }
-            foreach (
-                var expired in activeDependencyPlans
-                    .Where(x => x.Value.expires < DateTimeOffset.UtcNow)
-                    .Select(x => x.Key)
-                    .ToArray()
-            )
-                activeDependencyPlans.Remove(expired);
-            if (activeDependencyPlans.Count >= 15)
-                activeDependencyPlans.Remove(activeDependencyPlans.Keys.First());
-            activeDependencyPlans[id] = new(new(mod, file), available, DateTimeOffset.UtcNow.AddMinutes(12), account);
-            Send(
-                new
-                {
-                    type = "dependencyPlan",
-                    id,
-                    uid,
-                    main = new
-                    {
-                        uid,
-                        name = mod.name,
-                        fileId = file.id,
-                        fileName = file.name,
-                        file.version,
-                        file.date,
-                        file.bytes,
-                        url = $"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files",
-                    },
-                    requirements = choices,
-                    unlisted,
-                    queueLimit = DependencyQueueLimit,
+                    choices[i] = choices[i] with { downloaded = mark.kind is "downloaded" or "update" };
                 }
-            );
         }
-        catch
+        foreach (
+            var expired in activeDependencyPlans
+                .Where(x => x.Value.expires < DateTimeOffset.UtcNow)
+                .Select(x => x.Key)
+                .ToArray()
+        )
+            activeDependencyPlans.Remove(expired);
+        if (activeDependencyPlans.Count >= 15)
+            activeDependencyPlans.Remove(activeDependencyPlans.Keys.First());
+        activeDependencyPlans[id] = new(new(mod, file), available, DateTimeOffset.UtcNow.AddMinutes(12), account);
+        return new
         {
-            Err(L("Couldn't check requirements on Nexus. Try again."));
-        }
+            uid,
+            main = new
+            {
+                uid,
+                name = mod.name,
+                fileId = file.id,
+                fileName = file.name,
+                file.version,
+                file.date,
+                file.bytes,
+                url = $"https://www.nexusmods.com/{mod.game}/mods/{mod.modId}?tab=files",
+            },
+            requirements = choices,
+            unlisted,
+            queueLimit = DependencyQueueLimit,
+        };
     }
 
-    async Task DependencyFetch(JsonElement p)
+    // Request "dependencyFetch": queues the main file and the chosen requirements of plan "plan".
+    // It does not stop on the request's token: once it runs, files are queued and the reply says which.
+    async Task<object?> DependencyFetch(JsonElement p, BridgeRequest call)
     {
-        string id = S(p, "value");
-        void Err(string error) =>
-            Send(
-                new
-                {
-                    type = "dependencyQueued",
-                    id,
-                    error,
-                    count = 0,
-                }
-            );
+        string id = S(p, "plan");
+        static object Err(string error) => new { error, count = 0 };
         if (
             !DependencyRequestId(id)
             || !activeDependencyPlans.TryGetValue(id, out var plan)
             || plan.expires < DateTimeOffset.UtcNow
             || plan.account != key
         )
-        {
-            Err(L("The list is out of date. Open the download window again."));
-            return;
-        }
+            return Err(L("The list is out of date. Open the download window again."));
         var raw = Child(p, "selected");
         if (raw.ValueKind != JsonValueKind.Array || raw.GetArrayLength() > DependencyQueueLimit)
-        {
-            Err(L("You can add up to {0} files at once.", DependencyQueueLimit));
-            return;
-        }
+            return Err(L("You can add up to {0} files at once.", DependencyQueueLimit));
         bool includeMain = Child(p, "includeMain").ValueKind == JsonValueKind.True;
         var selected = raw.EnumerateArray()
             .Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : "")
@@ -358,15 +310,9 @@ sealed partial class Deck
             || selected.Length + (includeMain ? 1 : 0) > DependencyQueueLimit
             || selected.Length == 0 && !includeMain
         )
-        {
-            Err(L("Check which files are selected."));
-            return;
-        }
+            return Err(L("Check which files are selected."));
         if (!committingDependencyPlans.Add(id))
-        {
-            Err(L("The download is already being added."));
-            return;
-        }
+            return Err(L("The download is already being added."));
         try
         {
             var queue = new List<QueueChoice>();
@@ -412,10 +358,7 @@ sealed partial class Deck
                     rejected.Add(L("{0}: the selected file is no longer available.", plan.main.mod.name));
             }
             if (plan.account != key)
-            {
-                Err(L("The Nexus account changed. Open the download window again."));
-                return;
-            }
+                return Err(L("The Nexus account changed. Open the download window again."));
             int remaining = DependencyQueueLimit - transfers.Count(QueueActive);
             var accepted = new List<string>();
             var already = new List<string>();
@@ -436,22 +379,14 @@ sealed partial class Deck
                 if (!args.Contains("--qa-dependencies"))
                     _ = StartBackground(choice.mod.uid, choice.file.id, "", DependencyQueueLimit);
             }
-            Send(
-                new
-                {
-                    type = "dependencyQueued",
-                    id,
-                    count = accepted.Count,
-                    queued = accepted,
-                    already,
-                    rejected,
-                    mainUid = plan.main.mod.uid,
-                }
-            );
-        }
-        catch
-        {
-            Err(L("Couldn't prepare the selected files."));
+            return new
+            {
+                count = accepted.Count,
+                queued = accepted,
+                already,
+                rejected,
+                mainUid = plan.main.mod.uid,
+            };
         }
         finally
         {

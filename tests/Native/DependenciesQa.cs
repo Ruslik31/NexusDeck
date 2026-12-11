@@ -20,7 +20,12 @@ sealed partial class Deck
             """
             window.__dependencyEvents=[];
             window.chrome.webview.addEventListener('message',e=>{
-             if(['latestDone','dependencyPlan','dependencyQueued'].includes(e.data?.type))window.__dependencyEvents.push(e.data);
+             if(e.data?.type==='latestDone')window.__dependencyEvents.push(e.data);
+            });
+            const request=DeckBridge.request,types={dependencyPlan:'dependencyPlan',dependencyFetch:'dependencyQueued'};
+            DeckBridge.request=(action,data,options)=>request(action,data,options).then(reply=>{
+             if(types[action])window.__dependencyEvents.push({...(reply.data||{}),type:types[action],status:reply.status});
+             return reply;
             });
             """
         );
