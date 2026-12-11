@@ -15,7 +15,11 @@ sealed record LocalModReceipt(
 sealed partial class Deck
 {
     const string ReceiptFile = "catalog-downloads.json";
-    Dictionary<string, LocalModReceipt> catalogReceipts = new();
+    Dictionary<string, LocalModReceipt> catalogReceipts
+    {
+        get => libraryStore.Receipts;
+        set => libraryStore.Receipts = value;
+    }
     readonly Dictionary<string, ModDownloadMark> viewerMarks = new();
     readonly Dictionary<
         string,
@@ -24,7 +28,7 @@ sealed partial class Deck
     readonly HashSet<string> latestPending = new();
     bool CatalogQa => args.Contains("--qa-catalog") || args.Contains("--qa-mod-relations");
 
-    static bool IsCatalogId(string id) => id.Length is > 0 and <= 22 && id.All(char.IsAsciiDigit);
+    static bool IsCatalogId(string id) => LibraryStore.IsCatalogId(id);
 
     static bool HasDate(string? value) => DateTimeOffset.TryParse(value, out _);
 

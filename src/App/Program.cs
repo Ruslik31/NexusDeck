@@ -82,8 +82,17 @@ sealed partial class Deck : Form
     readonly NexusApiClient nexusApi;
     readonly NexusPages nexusPages;
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
-    List<Entry> library = [];
-    Dictionary<string, bool> stars = new();
+    readonly LibraryStore libraryStore = new();
+    List<Entry> library
+    {
+        get => libraryStore.Library;
+        set => libraryStore.Library = value;
+    }
+    Dictionary<string, bool> stars
+    {
+        get => libraryStore.Stars;
+        set => libraryStore.Stars = value;
+    }
     string user = "",
         key = "";
     bool busy = false,

@@ -25,7 +25,11 @@ sealed partial class Deck
         CatalogCategoriesSlot = "catalog-categories",
         CatalogDetailsSlot = "catalog-details";
     readonly Dictionary<string, CatalogCard> catalogCards = new();
-    Dictionary<string, Entry> catalogFavorites = new();
+    Dictionary<string, Entry> catalogFavorites
+    {
+        get => libraryStore.Favorites;
+        set => libraryStore.Favorites = value;
+    }
     BridgeRouter? bridgeRouter;
 
     Entry? FindMod(string uid) =>
@@ -36,22 +40,16 @@ sealed partial class Deck
         ?? recentViewingCards.GetValueOrDefault(uid)
         ?? Demo().FirstOrDefault(x => x.uid == uid);
 
-    IEnumerable<Entry> PinnedCatalog() =>
-        catalogFavorites.Values.Where(x => stars.GetValueOrDefault(x.uid) && !library.Any(m => m.uid == x.uid));
+    IEnumerable<Entry> PinnedCatalog() => libraryStore.Pinned();
 
     void ToggleStar(string uid, bool qa)
     {
         if (uid.Length is <= 0 or >= 100)
             return;
-        stars[uid] = !stars.GetValueOrDefault(uid);
-        if (
-            stars[uid]
-            && !library.Any(x => x.uid == uid)
-            && (catalogCards.GetValueOrDefault(uid)?.mod ?? trackedModCache.GetValueOrDefault(uid)) is Entry mod
-        )
-            catalogFavorites[uid] = mod;
-        else if (!stars[uid])
-            catalogFavorites.Remove(uid);
+        libraryStore.ToggleStar(
+            uid,
+            catalogCards.GetValueOrDefault(uid)?.mod ?? trackedModCache.GetValueOrDefault(uid)
+        );
         if (!qa)
         {
             Save("stars.json", stars);

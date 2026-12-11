@@ -151,50 +151,7 @@ sealed partial class Deck
         }
     }
 
-    (int added, int changed) MergeHistory(IEnumerable<Entry> rows)
-    {
-        var positions = new Dictionary<string, int>(StringComparer.Ordinal);
-        for (int i = 0; i < library.Count; i++)
-            positions.TryAdd(library[i].uid, i);
-        int added = 0,
-            changed = 0;
-        foreach (var row in rows.Where(row => row is not null))
-        {
-            if (!IsCatalogId(row.uid ?? "") || row.game is null || !ValidGame(row.game))
-                continue;
-            var hasDownload = DateTimeOffset.TryParse(row.downloaded, out var downloaded);
-            if (positions.TryGetValue(row.uid!, out var position))
-            {
-                var before = library[position];
-                if (hasDownload && (!DateTimeOffset.TryParse(before.downloaded, out var saved) || downloaded > saved))
-                {
-                    bool? stale = before.changed == true ? true : null; // Import knows the mod and date, not which archive was downloaded.
-                    library[position] = before with { downloaded = row.downloaded, changed = stale };
-                    changed++;
-                }
-                continue;
-            }
-            var name = string.IsNullOrWhiteSpace(row.name)
-                ? L("Mod {0}", row.uid)
-                : row.name[..Math.Min(row.name.Length, 180)];
-            var hasUpdate = DateTimeOffset.TryParse(row.updated, out _);
-            positions[row.uid!] = library.Count;
-            library.Add(
-                new Entry(
-                    row.uid!,
-                    name,
-                    row.game,
-                    Math.Max(0, row.modId),
-                    downloaded: hasDownload ? row.downloaded : null,
-                    updated: hasUpdate ? row.updated : null,
-                    changed: null
-                )
-            );
-            added++;
-            changed++;
-        }
-        return (added, changed);
-    }
+    (int added, int changed) MergeHistory(IEnumerable<Entry> rows) => libraryStore.MergeHistory(rows);
 
     static (string? date, bool? changed) ChooseRefreshBaseline(
         Entry current,
