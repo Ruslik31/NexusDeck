@@ -60,6 +60,13 @@ static class DownloadRules
             || u.Host.EndsWith(".nexus-cdn.com", StringComparison.OrdinalIgnoreCase)
         );
 
+    /// <summary>Refuses a folder that is a link or junction, so downloads can't be redirected elsewhere.</summary>
+    public static void RequireRealFolder(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Collection folder cannot be a shortcut.");
+    }
+
     /// <summary>
     /// A file name safe for the downloads folder: unsafe characters become '_', reserved Windows names get a
     /// '_' prefix, and anything that isn't a known archive type gets ".bin".

@@ -6,10 +6,6 @@ using System.Text.RegularExpressions;
 sealed partial class Deck
 {
     const string ApiRoot = "https://api.nexusmods.com/v1/";
-    readonly HttpClient cdn = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
-    {
-        Timeout = Timeout.InfiniteTimeSpan,
-    };
     readonly SemaphoreSlim oneTransfer = new(1, 1);
     readonly DownloadQueue downloads = new();
     IReadOnlyList<Transfer> transfers => downloads.Items;
@@ -51,88 +47,18 @@ sealed partial class Deck
 
     static string SafeArchiveName(string raw, string fallback) => DownloadRules.SafeArchiveName(raw, fallback);
 
-    static async Task<long> CopyDownload(
+    static Task<long> CopyDownload(
         Stream from,
         Stream to,
         long? expected,
         Action<long> report,
         CancellationToken cancel
-    )
-    {
-        var buffer = new byte[128 * 1024];
-        long total = 0;
-        var clock = Stopwatch.StartNew();
-        while (true)
-        {
-            var count = await from.ReadAsync(buffer.AsMemory(), cancel);
-            if (count == 0)
-                break;
-            await to.WriteAsync(buffer.AsMemory(0, count), cancel);
-            total += count;
-            if (expected.HasValue && total > expected.Value)
-                throw new IOException(L("The response is larger than expected."));
-            if (clock.ElapsedMilliseconds >= 350)
-            {
-                report(total);
-                clock.Restart();
-            }
-        }
-        if (total == 0 || expected.HasValue && total != expected.Value)
-            throw new IOException(L("The file didn't download completely."));
-        report(total);
-        return total;
-    }
+    ) => CdnDownloader.CopyAsync(from, to, expected, report, cancel);
 
-    async Task<(Uri Uri, string? name)> GetOfficialLink(Entry mod, int fileId, Nxm? link, CancellationToken cancel)
-    {
-        string path = $"{ApiRoot}games/{mod.game}/mods/{mod.modId}/files/{fileId}/download_link.json";
-        if (link is not null)
-            path +=
-                "?key="
-                + Uri.EscapeDataString(link.token)
-                + "&expires="
-                + link.expires.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var data = await Request(path, key, null, cancel);
-        if (data.ValueKind == JsonValueKind.Array)
-            foreach (var mirror in data.EnumerateArray())
-                if (Uri.TryCreate(S(mirror, "URI"), UriKind.Absolute, out var uri) && CdnAllowed(uri))
-                    return (uri, null);
-        throw new InvalidOperationException(L("Nexus didn't provide a file link."));
-    }
+    Task<(Uri Uri, string? name)> GetOfficialLink(Entry mod, int fileId, Nxm? link, CancellationToken cancel) =>
+        cdnDownloader.GetOfficialLinkAsync(mod, fileId, link, cancel);
 
-    async Task<HttpResponseMessage> OpenCdn(Uri url, CancellationToken cancel)
-    {
-        for (int i = 0; i < 6; i++)
-        {
-            if (!CdnAllowed(url))
-                throw new InvalidOperationException(L("Nexus redirected the download to an unsupported address."));
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.UserAgent.ParseAdd("NexusDeck/1.0.5");
-            var response = await cdn.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
-            if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308)
-            {
-                var next = response.Headers.Location;
-                response.Dispose();
-                if (next is null)
-                    break;
-                url = next.IsAbsoluteUri ? next : new Uri(url, next);
-                continue;
-            }
-            if (!response.IsSuccessStatusCode)
-            {
-                var code = (int)response.StatusCode;
-                response.Dispose();
-                throw new InvalidOperationException(L("The Nexus CDN didn't return the file (HTTP {0}).", code));
-            }
-            if (response.Content.Headers.ContentType?.MediaType is "text/html" or "application/json")
-            {
-                response.Dispose();
-                throw new InvalidOperationException(L("The server returned a web page instead of an archive."));
-            }
-            return response;
-        }
-        throw new InvalidOperationException(L("Couldn't reach the Nexus download server."));
-    }
+    Task<HttpResponseMessage> OpenCdn(Uri url, CancellationToken cancel) => cdnDownloader.OpenAsync(url, cancel);
 
     async Task DownloadFromCdnResponse(
         HttpResponseMessage response,
@@ -142,74 +68,9 @@ sealed partial class Deck
         CancellationToken cancel
     )
     {
-        string? part = null;
-        try
-        {
-            var size = response.Content.Headers.ContentLength;
-            job.Expected = size ?? file.bytes;
-            job.Status = "active";
-            BroadcastDownloads();
-            var dir = job.CollectionFolder ?? TargetFolder();
-            Directory.CreateDirectory(dir);
-            if (job.CollectionFolder is not null)
-                RequireRealCollectionDir(dir);
-            part = Path.Combine(dir, "." + job.Id + ".part");
-            string fallback = file.name + (file.version.Length > 0 ? " " + file.version : "");
-            string name = SafeArchiveName(
-                response.Content.Headers.ContentDisposition?.FileNameStar
-                    ?? response.Content.Headers.ContentDisposition?.FileName
-                    ?? Path.GetFileName(uri.AbsolutePath),
-                fallback
-            );
-            await using (var stream = await response.Content.ReadAsStreamAsync(cancel))
-            await using (
-                var output = new FileStream(
-                    part,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    128 * 1024,
-                    true
-                )
-            )
-            {
-                await CopyDownload(
-                    stream,
-                    output,
-                    size ?? (file.bytes > 0 ? file.bytes : null),
-                    n =>
-                    {
-                        job.Loaded = n;
-                        BroadcastDownloads();
-                    },
-                    cancel
-                );
-            }
-            string complete = Path.Combine(dir, name);
-            for (int suffix = 2; File.Exists(complete); suffix++)
-                complete = Path.Combine(
-                    dir,
-                    $"{Path.GetFileNameWithoutExtension(name)} ({suffix}){Path.GetExtension(name)}"
-                );
-            File.Move(part, complete);
-            part = null;
-            job.Status = "complete";
-            job.Message = Path.GetFileName(complete);
-            if (job.CollectionFolder is null)
-                Notice(L("Downloaded: {0}", job.Message));
-        }
-        finally
-        {
-            if (part != null)
-                try
-                {
-                    File.Delete(part);
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    DeckLog.Warn("Could not remove a partial download", e);
-                }
-        }
+        await cdnDownloader.SaveAsync(response, uri, file, job, BroadcastDownloads, cancel);
+        if (job.CollectionFolder is null)
+            Notice(L("Downloaded: {0}", job.Message));
     }
 
     async Task StartBackground(

@@ -81,6 +81,7 @@ sealed partial class Deck : Form
     readonly WebView2 main = new() { Dock = DockStyle.Fill };
     readonly NexusApiClient nexusApi;
     readonly NexusPages nexusPages;
+    readonly CdnDownloader cdnDownloader;
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
     readonly LibraryStore libraryStore = new();
     List<Entry> library
@@ -107,6 +108,12 @@ sealed partial class Deck : Form
         args = a;
         nexusApi = new(new HttpClientHandler { AllowAutoRedirect = false }, () => key, AppVersion);
         nexusPages = new(SectionSource, nexusApi);
+        cdnDownloader = new(
+            new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false },
+            nexusApi,
+            () => key,
+            TargetFolder
+        );
         InitializeStorage();
         LoadInterfaceLocale();
         SetSectionTitle("library");

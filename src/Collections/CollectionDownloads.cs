@@ -103,11 +103,7 @@ sealed partial class Deck
         return folder;
     }
 
-    static void RequireRealCollectionDir(string path)
-    {
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("Collection folder cannot be a shortcut.");
-    }
+    static void RequireRealCollectionDir(string path) => DownloadRules.RequireRealFolder(path);
 
     static List<CollectionArchive> ReadCollectionReceipt(string dir, CollectionDetail detail)
     {
