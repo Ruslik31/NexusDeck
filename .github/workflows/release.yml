@@ -79,6 +79,8 @@ jobs:
           dotnet build NexusDeck.csproj --configuration Debug --output review-build-qa 2>&1 |
             Tee-Object -FilePath review-logs/dotnet-build-qa.log
           if ($LASTEXITCODE -ne 0) { throw "QA build failed ($LASTEXITCODE)." }
+          dotnet test tests/NexusDeck.Tests --nologo 2>&1 | Tee-Object -FilePath review-logs/dotnet-test.log
+          if ($LASTEXITCODE -ne 0) { throw "Unit tests failed ($LASTEXITCODE)." }
           & ./tests/windows/test-single-instance.ps1 -Exe review-build/NexusDeck.exe 2>&1 |
             Tee-Object -FilePath review-logs/single-instance.log
           & ./tests/windows/test-app-update-feed.ps1 | Tee-Object -FilePath review-logs/update-feed.log
