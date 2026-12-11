@@ -49,6 +49,36 @@ sealed class LibraryStore
     }
 
     /// <summary>
+    /// The download date and update status to keep when the API reports <paramref name="downloaded"/> and
+    /// <paramref name="published"/> for a library mod. A newer (or first) download date wins with the API status;
+    /// otherwise the saved date stays, and the status is kept only while the mod's publication is unchanged
+    /// (a known update stays an update).
+    /// </summary>
+    public static (string? date, bool? changed) ChooseRefreshBaseline(
+        Entry current,
+        string downloaded,
+        string published,
+        bool? status
+    )
+    {
+        if (
+            DateTimeOffset.TryParse(downloaded, out var reported)
+            && (!DateTimeOffset.TryParse(current.downloaded, out var saved) || reported >= saved)
+        )
+            return (downloaded, status);
+        // Publishing or downloading a different file cannot prove that the selected version is current.
+        var samePublication =
+            DateTimeOffset.TryParse(current.updated, out var prior)
+            && DateTimeOffset.TryParse(published, out var now)
+            && prior == now;
+        bool? fallback =
+            current.changed == true ? true
+            : samePublication ? current.changed
+            : null;
+        return (current.downloaded, fallback);
+    }
+
+    /// <summary>
     /// Adds history rows for new mods and moves known mods' download date forward. Never overwrites names or
     /// statuses of known mods. Returns how many mods were added and how many changed (added ones included).
     /// </summary>

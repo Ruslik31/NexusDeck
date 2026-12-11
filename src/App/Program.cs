@@ -421,8 +421,7 @@ sealed partial class Deck : Form
                 await Refresh();
                 if (library.Count > 0 && !demo && key.Length > 0)
                 {
-                    lastCheckedAt = DateTimeOffset.UtcNow;
-                    nextCheck = lastCheckedAt.Value.AddMinutes(30);
+                    sync.Checked(DateTimeOffset.UtcNow);
                     SaveSyncTimes();
                     State();
                     Send(new { type = "refreshVisible" });
@@ -1214,11 +1213,11 @@ sealed partial class Deck : Form
                 busy,
                 refreshDone,
                 refreshTotal,
-                syncHistoryAuto,
-                syncModsAuto,
-                historySyncState,
-                lastChecked = lastCheckedAt,
-                lastImported = lastImportedAt,
+                syncHistoryAuto = sync.HistoryAuto,
+                syncModsAuto = sync.ModsAuto,
+                historySyncState = sync.HistoryState,
+                lastChecked = sync.LastCheckedAt,
+                lastImported = sync.LastImportedAt,
             }
         );
 
@@ -1439,10 +1438,7 @@ sealed partial class Deck : Form
         int added = MergeHistory(clean).added;
         demo = false;
         Save("mods.json", library);
-        lastImportedAt = DateTimeOffset.UtcNow;
-        nextHistory = lastImportedAt.Value.AddMinutes(20);
-        historySyncState = "ready";
-        nextCheck = DateTimeOffset.UtcNow.AddMinutes(30);
+        sync.ImportedByUser(DateTimeOffset.UtcNow);
         SaveSyncTimes();
         State();
         win.Close();
@@ -1450,8 +1446,7 @@ sealed partial class Deck : Form
         await Refresh();
         if (key.Length > 0)
         {
-            lastCheckedAt = DateTimeOffset.UtcNow;
-            nextCheck = lastCheckedAt.Value.AddMinutes(30);
+            sync.Checked(DateTimeOffset.UtcNow);
             SaveSyncTimes();
             State();
             Send(new { type = "refreshVisible" });

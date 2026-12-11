@@ -3,59 +3,26 @@ sealed partial class Deck
     const string SyncOptionsFile = "sync-preferences.json",
         SyncTimesFile = "sync-times.json";
 
-    sealed record SyncOptions(bool history = true, bool mods = true);
-
-    sealed record SyncTimes(DateTimeOffset? history = null, DateTimeOffset? mods = null);
-
-    bool syncHistoryAuto = true,
-        syncModsAuto = true,
-        autoSyncRunning;
-    DateTimeOffset? lastImportedAt,
-        lastCheckedAt;
-    DateTimeOffset nextHistory,
-        nextCheck;
-    string historySyncState = "idle";
+    readonly SyncSchedule sync = new();
+    bool autoSyncRunning;
     System.Windows.Forms.Timer? autoSyncTimer;
 
-    void LoadSyncPreferences()
-    {
-        var options = Read(SyncOptionsFile, new SyncOptions());
-        syncHistoryAuto = options.history;
-        syncModsAuto = options.mods;
-        var times = Read(SyncTimesFile, new SyncTimes());
-        lastImportedAt = times.history;
-        lastCheckedAt = times.mods;
-        nextHistory = lastImportedAt?.AddMinutes(20) ?? DateTimeOffset.MinValue;
-        nextCheck = lastCheckedAt?.AddMinutes(30) ?? DateTimeOffset.MinValue;
-    }
+    void LoadSyncPreferences() =>
+        sync.Load(Read(SyncOptionsFile, new SyncOptions()), Read(SyncTimesFile, new SyncTimes()));
 
-    void SaveSyncTimes() => Save(SyncTimesFile, new SyncTimes(lastImportedAt, lastCheckedAt));
+    void SaveSyncTimes() => Save(SyncTimesFile, sync.Times);
 
     void ResetSyncState()
     {
-        nextHistory = nextCheck = DateTimeOffset.MinValue;
-        lastImportedAt = lastCheckedAt = null;
-        historySyncState = "idle";
+        sync.Reset();
         SaveSyncTimes();
     }
 
     void SetSyncPreference(string name, string value)
     {
-        if (name != "history" && name != "mods" || !bool.TryParse(value, out bool enabled))
+        if (sync.SetPreference(name, value) is not bool enabled)
             return;
-        if (name == "history")
-        {
-            syncHistoryAuto = enabled;
-            if (enabled)
-                nextHistory = DateTimeOffset.MinValue;
-        }
-        else
-        {
-            syncModsAuto = enabled;
-            if (enabled)
-                nextCheck = DateTimeOffset.MinValue;
-        }
-        Save(SyncOptionsFile, new SyncOptions(syncHistoryAuto, syncModsAuto));
+        Save(SyncOptionsFile, sync.Options);
         State();
         if (enabled)
             _ = RunAutoSync();
@@ -85,11 +52,10 @@ sealed partial class Deck
             || key.Length == 0
         )
             return;
-        if (transfers.Any(t => t.Status is "queued" or "link" or "active"))
+        if (transfers.Any(QueueActive))
             return;
         var now = DateTimeOffset.UtcNow;
-        bool import = syncHistoryAuto && (force || nextHistory <= now);
-        bool check = syncModsAuto && (force || nextCheck <= now);
+        var (import, check) = sync.Due(now, force);
         if (!import && !check)
             return;
         autoSyncRunning = true;
@@ -97,7 +63,7 @@ sealed partial class Deck
         {
             if (import)
             {
-                nextHistory = now.AddMinutes(20);
+                sync.HistoryStarted(now);
                 var history = await ReadSavedNexusHistory();
                 if (IsDisposed)
                     return;
@@ -108,22 +74,21 @@ sealed partial class Deck
                     {
                         Save("mods.json", library);
                         PublishLibraryMarks(library);
-                        check |= syncModsAuto;
+                        check |= sync.ModsAuto;
                     }
-                    historySyncState = "ready";
-                    lastImportedAt = DateTimeOffset.UtcNow;
+                    sync.HistoryRead(DateTimeOffset.UtcNow);
                     SaveSyncTimes();
                 }
                 else
-                    historySyncState = "unavailable";
+                    sync.HistoryUnavailable();
             }
             if (check)
             {
-                nextCheck = now.AddMinutes(30);
+                sync.CheckStarted(now);
                 if (library.Count > 0)
                 {
                     await Refresh(quiet: true);
-                    lastCheckedAt = DateTimeOffset.UtcNow;
+                    sync.CheckFinished(DateTimeOffset.UtcNow);
                     SaveSyncTimes();
                 }
             }
@@ -138,10 +103,7 @@ sealed partial class Deck
                         or System.Text.Json.JsonException
             )
         {
-            if (import && historySyncState == "idle")
-                historySyncState = "unavailable";
-            if (check)
-                nextCheck = DateTimeOffset.UtcNow.AddMinutes(10);
+            sync.Failed(import, check, DateTimeOffset.UtcNow);
         }
         finally
         {
@@ -158,24 +120,7 @@ sealed partial class Deck
         string downloaded,
         string published,
         bool? status
-    )
-    {
-        if (
-            DateTimeOffset.TryParse(downloaded, out var reported)
-            && (!DateTimeOffset.TryParse(current.downloaded, out var saved) || reported >= saved)
-        )
-            return (downloaded, status);
-        // Publishing or downloading a different file cannot prove that the selected version is current.
-        var samePublication =
-            DateTimeOffset.TryParse(current.updated, out var prior)
-            && DateTimeOffset.TryParse(published, out var now)
-            && prior == now;
-        bool? fallback =
-            current.changed == true ? true
-            : samePublication ? current.changed
-            : null;
-        return (current.downloaded, fallback);
-    }
+    ) => LibraryStore.ChooseRefreshBaseline(current, downloaded, published, status);
 
     void PublishLibraryMarks(IEnumerable<Entry> rows)
     {
