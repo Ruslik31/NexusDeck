@@ -1,5 +1,76 @@
 "use strict";
-let catalogRequest = 0,
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  catalogRequest: [() => catalogRequest, (v) => (catalogRequest = v)],
+  gameRequest: [() => gameRequest, (v) => (gameRequest = v)],
+  catPage: [() => catPage, (v) => (catPage = v)],
+  catTotal: [() => catTotal, (v) => (catTotal = v)],
+  catRows: [() => catRows, (v) => (catRows = v)],
+  catGameRows: [() => catGameRows, (v) => (catGameRows = v)],
+  catBusy: [() => catBusy, (v) => (catBusy = v)],
+  catHasError: [() => catHasError, (v) => (catHasError = v)],
+  catStarted: [() => catStarted, (v) => (catStarted = v)],
+  catTimer: [() => catTimer, (v) => (catTimer = v)],
+  catGame: [() => catGame, (v) => (catGame = v)],
+  catGameName: [() => catGameName, (v) => (catGameName = v)],
+  catNum: [() => catNum],
+  catSend: [() => catSend],
+  catalogGameSort: [() => catalogGameSort, (v) => (catalogGameSort = v)],
+  catalogLayout: [() => catalogLayout, (v) => (catalogLayout = v)],
+  updateGamePickerContext: [() => updateGamePickerContext],
+  catalogPrefsKey: [() => catalogPrefsKey],
+  catalogPrefsRestored: [() => catalogPrefsRestored, (v) => (catalogPrefsRestored = v)],
+  restoreCategory: [() => restoreCategory, (v) => (restoreCategory = v)],
+  saveCatalogPrefs: [() => saveCatalogPrefs],
+  syncCatalogVisibility: [() => syncCatalogVisibility],
+  catRendered: [() => catRendered, (v) => (catRendered = v)],
+  lastCatalogQuery: [() => lastCatalogQuery, (v) => (lastCatalogQuery = v)],
+  loadCatalog: [() => loadCatalog],
+  catGameBusy: [() => catGameBusy, (v) => (catGameBusy = v)],
+  catGameCachedNames: [() => catGameCachedNames],
+  trackedConnectionNeeded: [() => trackedConnectionNeeded, (v) => (trackedConnectionNeeded = v)],
+  acceptTrackedGames: [() => acceptTrackedGames],
+  drawGamePicker: [() => drawGamePicker],
+  loadCatalogGames: [() => loadCatalogGames],
+  closeGamePicker: [() => closeGamePicker],
+  setGameScope: [() => setGameScope],
+  pickCatalogGame: [() => pickCatalogGame],
+  loadCatalogCategories: [() => loadCatalogCategories],
+  drawCatalog: [() => drawCatalog],
+  catalogTag: [() => catalogTag, (v) => (catalogTag = v)],
+  catalogTagOptions: [() => catalogTagOptions, (v) => (catalogTagOptions = v)],
+  setTagText: [() => setTagText],
+  applyCatalogTag: [() => applyCatalogTag],
+  startQuickCatalog: [() => startQuickCatalog],
+  makeCatalogDownloadPair: [() => makeCatalogDownloadPair],
+  imageSource: [() => imageSource],
+  galleryViewer: [() => galleryViewer, (v) => (galleryViewer = v)],
+  closeGalleryViewer: [() => closeGalleryViewer],
+  mountMediaViewer: [() => mountMediaViewer],
+  showGalleryViewer: [() => showGalleryViewer],
+  modSheet: [() => modSheet, (v) => (modSheet = v)],
+  downloadMarks: [() => downloadMarks],
+  modTabs: [() => modTabs],
+  statusOfMod: [() => statusOfMod],
+  catalogBadge: [() => catalogBadge],
+  updateModCover: [() => updateModCover],
+  // @ts-expect-error QA replaces this function by name; internal calls must see the replacement.
+  showModFromLibrary: [() => showModFromLibrary, (v) => (showModFromLibrary = v)],
+  showCatalogDetails: [() => showCatalogDetails],
+  switchModTab: [() => switchModTab],
+  acceptCatalogFileBadges: [() => acceptCatalogFileBadges],
+  descriptionBlock: [() => descriptionBlock],
+  fileDescription: [() => fileDescription],
+  applyModFileReceipt: [() => applyModFileReceipt],
+  renderModPane: [() => renderModPane],
+  forgetRestoreCategory: [() => forgetRestoreCategory],
+  setCatalogGame: [() => setCatalogGame],
+  enterAuthorCatalog: [() => enterAuthorCatalog],
+  invalidateCatalogRequests: [() => invalidateCatalogRequests],
+  resetCatalogStart: [() => resetCatalogStart],
+});
+export let catalogRequest = 0,
   gameRequest = 0,
   categoryRequest = 0,
   detailRequest = 0,
@@ -16,8 +87,8 @@ let catalogRequest = 0,
   catGamesTimer,
   catGame = "",
   catGameName = "";
-const catNum = new Intl.NumberFormat(DeckLocale.language);
-const catSend = (action, data) => window.chrome?.webview?.postMessage({ action, ...data });
+export const catNum = new Intl.NumberFormat(DeckLocale.language);
+export const catSend = (action, data) => window.chrome?.webview?.postMessage({ action, ...data });
 
 function catalogLinkTarget(raw, selectedGame) {
   const value = typeof raw === "string" ? raw.trim() : "";
@@ -162,12 +233,12 @@ function acceptCatalogSearchLink(d) {
   showCatalogDetails(d.card, d.tab || "desc");
 }
 
-let pickerContext = "catalog",
+export let pickerContext = "catalog",
   libraryGameQuery = "",
   catalogGameQuery = "",
   libraryGameSort = DeckGameOrder.current("library"),
   catalogGameSort = "default";
-let catalogLayout = "grid";
+export let catalogLayout = "grid";
 try {
   catalogLayout = DeckDiskStorage.preferences.getItem("deckCatalogLayout") === "list" ? "list" : "grid";
 } catch {}
@@ -183,7 +254,7 @@ for (const [id, value] of catalogLayouts)
     } catch {}
     drawCatalog();
   };
-function updateGamePickerContext() {
+export function updateGamePickerContext() {
   const context = view === "catalog" ? "catalog" : "library",
     node = $("catGamePicker"),
     mount = $(context === "catalog" ? "catalogGameMount" : "libraryGameMount");
@@ -254,10 +325,10 @@ function updatePickerArtwork(rows) {
   const picked = pickerContext === "catalog" ? catGame : game;
   if (names.get(picked)) $("catGameSelected").textContent = names.get(picked);
 }
-const catalogPrefsKey = "nexusDeck.catalog.v1";
-let catalogPrefsRestored = false,
+export const catalogPrefsKey = "nexusDeck.catalog.v1";
+export let catalogPrefsRestored = false,
   restoreCategory = null;
-function saveCatalogPrefs() {
+export function saveCatalogPrefs() {
   if ((typeof authorQueryFields === "function" && authorContext) || catalogLinkTarget($("catQuery").value, catGame))
     return;
   try {
@@ -306,7 +377,7 @@ function restoreCatalogPrefs() {
   $("catGameSort").value = catalogGameSort;
   syncGameSortLabel();
 }
-function syncCatalogVisibility() {
+export function syncCatalogVisibility() {
   const active = view === "catalog",
     panel = $("catalog");
   panel.hidden = !active;
@@ -329,12 +400,12 @@ function syncCatalogVisibility() {
     } else loadCatalog(0);
   } else if (!catRendered) drawCatalog();
 }
-let catRendered = false,
+export let catRendered = false,
   passiveCatalogId = "",
   lastPassiveCatalog = 0,
   lastCatalogQuery = null,
   visibleSyncTimer;
-function loadCatalog(page = 0) {
+export function loadCatalog(page = 0) {
   const target = catalogLinkTarget(catalogLinkInput.value, catGame);
   if (target) {
     startCatalogLink(target);
@@ -412,14 +483,14 @@ function refreshVisibleLists(force = false) {
   );
 }
 
-let catGameBusy = false,
+export let catGameBusy = false,
   catGameFailed = false,
   catGameScope = "all",
   catGameAppend = false,
   catGameKeyboardAppend = false;
-const catGameCachedNames = new Map();
+export const catGameCachedNames = new Map();
 
-let trackedGamesRows = null,
+export let trackedGamesRows = null,
   trackedConnectionNeeded = false,
   trackedFetchedAt = 0;
 function syncGameSortLabel() {
@@ -444,7 +515,7 @@ function redrawTrackedRows(term, keepScroll = false) {
     );
   drawGamePicker({ keepScroll });
 }
-function acceptTrackedGames(d) {
+export function acceptTrackedGames(d) {
   if (catGameScope !== "tracked" || d.id !== String(gameRequest)) return;
   catGameBusy = false;
   catGameFailed = !!d.error;
@@ -500,7 +571,7 @@ function makeGameRow(item) {
   if (picked) b.append(el("span", "cat-game-check", "✓"));
   return b;
 }
-function drawGamePicker({ keepScroll = false, focusDomain = null } = {}) {
+export function drawGamePicker({ keepScroll = false, focusDomain = null } = {}) {
   const scroll = $("catGameScroll"),
     top = scroll.scrollTop,
     body = $("catGameRows");
@@ -609,7 +680,7 @@ function refreshMineGames() {
   catGameRows = mineGameRows($("catGameQuery").value);
   if (!$("catGamePanel").hidden && pickerContext === "catalog") drawGamePicker({ keepScroll: true });
 }
-function loadCatalogGames(append = false, keyboard = false) {
+export function loadCatalogGames(append = false, keyboard = false) {
   if (append && (catGameBusy || (!catCanMoreGames && !(catGameFailed && catGameAppend)))) return;
   catGameAppend = append;
   catGameKeyboardAppend = keyboard;
@@ -674,14 +745,14 @@ function openGamePicker() {
   )
     loadCatalogGames();
 }
-function closeGamePicker(focus = false) {
+export function closeGamePicker(focus = false) {
   if ($("catGamePanel").hidden) return;
   pickerArtObserver?.disconnect();
   $("catGamePanel").hidden = true;
   $("catGameTrigger").setAttribute("aria-expanded", "false");
   if (focus) $("catGameTrigger").focus({ preventScroll: true });
 }
-function setGameScope(scope) {
+export function setGameScope(scope) {
   if (catGameScope === scope) return;
   catGameScope = scope;
   syncGameSortLabel();
@@ -689,7 +760,7 @@ function setGameScope(scope) {
   clearTimeout(catGamesTimer);
   loadCatalogGames();
 }
-function pickCatalogGame(domain, title) {
+export function pickCatalogGame(domain, title) {
   restoreCategory = null;
   if (catGame !== domain) setAdvancedFilters({ ...advancedFilters, categories: [] });
   catGame = domain;
@@ -797,7 +868,7 @@ function handleGameResults(d) {
       : null;
   if (pickerContext === "catalog") drawGamePicker({ keepScroll: wasAppend, focusDomain: focus ?? null });
 }
-function loadCatalogCategories() {
+export function loadCatalogCategories() {
   resetAdvancedFacets();
   $("catCategory").replaceChildren(new Option(t("All categories"), ""));
   $("catCategory").disabled = true;
@@ -845,7 +916,7 @@ function cardCatalog(c) {
   box.append(artwork(m), fav, body);
   return box;
 }
-function drawCatalog(keepPosition = false) {
+export function drawCatalog(keepPosition = false) {
   catRendered = true;
   const out = $("catCards"),
     restore = keepPosition ? rememberListPosition(out) : () => {};
@@ -871,14 +942,14 @@ function drawCatalog(keepPosition = false) {
   restore();
 }
 
-let catalogTag = "",
+export let catalogTag = "",
   catalogTagOptions = [];
-function setTagText(value) {
+export function setTagText(value) {
   catalogTag = value;
   $("catTagQuery").value = value;
   $("catTagClear").hidden = !value;
 }
-function applyCatalogTag() {
+export function applyCatalogTag() {
   const input = $("catTagQuery"),
     raw = input.value.trim();
   if (!raw) {
@@ -923,7 +994,7 @@ function catalogTagChips(tags, limit = 30) {
   return row;
 }
 const quickCatalogJobs = new Map();
-function startQuickCatalog(c, button, originSheet = null, manager = false) {
+export function startQuickCatalog(c, button, originSheet = null, manager = false) {
   const m = c.mod;
   if (quickCatalogJobs.has(m.uid)) return;
   const id = String(++modLatestSerial);
@@ -956,7 +1027,7 @@ function makeQuickCatalog(c, compact = false) {
   button.setAttribute("aria-label", t("Download the latest version: ") + m.name);
   return button;
 }
-function makeCatalogDownloadPair(c, compact = false) {
+export function makeCatalogDownloadPair(c, compact = false) {
   const pair = el("div", "catalog-download-pair"),
     label = t("Download with Manager");
   const manager = btn("", "secondary catalog-quick catalog-manager-quick", () =>
@@ -1023,7 +1094,7 @@ const nexusReaderTabs = {
   forum: ["forum", t("Forum")],
   stats: ["stats", t("Statistics")],
 };
-function imageSource(raw) {
+export function imageSource(raw) {
   try {
     const u = new URL(raw);
     return u.protocol === "https:" &&
@@ -1036,8 +1107,8 @@ function imageSource(raw) {
     return "";
   }
 }
-let galleryViewer = null;
-function closeGalleryViewer() {
+export let galleryViewer = null;
+export function closeGalleryViewer() {
   const g = galleryViewer;
   if (!g) return;
   galleryViewer = null;
@@ -1046,14 +1117,14 @@ function closeGalleryViewer() {
 
   if (g.anchor?.isConnected) g.anchor.focus({ preventScroll: true });
 }
-function mountMediaViewer(node, anchor) {
+export function mountMediaViewer(node, anchor) {
   const dialog = $("dialog"),
     own = !dialog.open;
   if (own) modal([]);
   dialog.append(node);
   galleryViewer = { node, anchor, own };
 }
-function showGalleryViewer(images, index, anchor) {
+export function showGalleryViewer(images, index, anchor) {
   closeGalleryViewer();
   const node = el("div", "media-viewer"),
     photo = el("img"),
@@ -1115,11 +1186,11 @@ function showGalleryViewer(images, index, anchor) {
   show();
   exitButton.focus();
 }
-let modSheet = null,
+export let modSheet = null,
   modFilesSerial = 0,
   modLatestSerial = 0;
-const downloadMarks = new Map();
-const modTabs = [
+export const downloadMarks = new Map();
+export const modTabs = [
   ["desc", t("Description")],
   ["translations", t("Translations")],
   ["files", t("Downloads")],
@@ -1137,7 +1208,7 @@ const modTabs = [
   ["docs", t("Documentation")],
   ["stats", t("Statistics")],
 ];
-function statusOfMod(c) {
+export function statusOfMod(c) {
   const m = c.mod,
     mark = downloadMarks.get(m.uid) || c.mark;
   if (mark && (mark.kind !== "unknown" || !m.downloaded)) return mark;
@@ -1145,7 +1216,7 @@ function statusOfMod(c) {
     ? { kind: m.changed === true ? "update" : "downloaded", downloaded: m.downloaded }
     : { kind: "unknown" };
 }
-function catalogBadge(c) {
+export function catalogBadge(c) {
   const mark = statusOfMod(c);
   const words = {
     update: t("Update available"),
@@ -1167,7 +1238,7 @@ function catalogBadge(c) {
   } else if (mark.kind === "downloaded" || mark.kind === "update") row.append(el("small", "", t("Unknown date")));
   return row;
 }
-function updateModCover(d) {
+export function updateModCover(d) {
   const { head, c, detail } = d,
     m = c.mod;
   const choices = [...new Set([detail?.picture, c.picture, m.image].map(imageSource).filter(Boolean))];
@@ -1199,7 +1270,7 @@ function updateModCover(d) {
   cover.append(photo);
   photo.src = preferred;
 }
-function showModFromLibrary(m, tab = "desc") {
+export function showModFromLibrary(m, tab = "desc") {
   const existing = catRows.find((x) => x.mod.uid === m.uid);
   showCatalogDetails(existing || { mod: m, gameName: label(m.game), category: "", downloads: null }, tab);
 }
@@ -1209,7 +1280,7 @@ function cancelNexusPane(sheet) {
   window.DeckModRelations?.cancel(sheet);
   if (nexusReaderTabs[sheet.tab]) cancelNativeSection();
 }
-function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = null) {
+export function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = null) {
   cancelNexusPane(modSheet);
   if (c.mod.modId > 0 && typeof recordViewingHistory === "function")
     recordViewingHistory({ ...c.mod, image: c.mod.image || c.picture || "" }, statusOfMod(c), c.gameName);
@@ -1279,7 +1350,7 @@ function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = n
     acceptCatalogDetails(reply.status === "ok" && reply.data ? reply.data : { uid, error: true });
   });
 }
-function switchModTab(tab) {
+export function switchModTab(tab) {
   const d = modSheet;
   if (!d) return;
   cancelNexusPane(d);
@@ -1359,12 +1430,12 @@ function acceptSheetLatest(d) {
   } else if (d.requirements && d.fileId > 0) void DeckDependencies.prompt(d.uid, d.fileId);
   if (d.qa) window.qaLatest = d;
 }
-function acceptCatalogFileBadges(uid, id, rows) {
+export function acceptCatalogFileBadges(uid, id, rows) {
   const sheet = modSheet;
   if (sheet?.c.mod.uid !== uid || sheet.websiteFilesId !== id || !$("dialog").querySelector(".mod-sheet")) return;
   for (const row of rows) applyModFileReceipt(sheet, { uid, ...row }, true);
 }
-function descriptionBlock(content, emoticons, collection = false) {
+export function descriptionBlock(content, emoticons, collection = false) {
   const body = el("div", "cat-text");
   const safeImage = collection ? NexusDescription.collectionImageUrl : imageSource;
   const openImage = (url, anchor) => {
@@ -1385,7 +1456,7 @@ function descriptionBlock(content, emoticons, collection = false) {
   );
   return body;
 }
-function fileDescription(file) {
+export function fileDescription(file) {
   const content = file?.description?.trim();
   if (!content) return null;
   const body = descriptionBlock(content);
@@ -1431,7 +1502,7 @@ function renderFileReceipt(info, file) {
     meta.append(date);
   }
 }
-function applyModFileReceipt(sheet, { uid, fileId, downloaded }, site = false) {
+export function applyModFileReceipt(sheet, { uid, fileId, downloaded }, site = false) {
   if (sheet?.c.mod.uid !== uid || !sheet.files || (!site && !downloaded)) return;
   const row = sheet.files.files.find((f) => f.id === fileId);
   if (!row) return;
@@ -1442,7 +1513,7 @@ function applyModFileReceipt(sheet, { uid, fileId, downloaded }, site = false) {
     ?.querySelector(".mod-file-info");
   if (info) renderFileReceipt(info, row);
 }
-function renderModPane() {
+export function renderModPane() {
   const d = modSheet;
   if (!d) return;
   const { pane, c, tab, detail, files } = d,
@@ -1806,26 +1877,26 @@ DeckBridge.on(
   },
 );
 // Catalog search state changes made from other files; catalog.js owns these variables.
-function forgetRestoreCategory() {
+export function forgetRestoreCategory() {
   restoreCategory = null;
 }
-function setCatalogGame(domain, name) {
+export function setCatalogGame(domain, name) {
   catGame = domain;
   catGameName = name;
 }
-function enterAuthorCatalog() {
+export function enterAuthorCatalog() {
   catStarted = true;
   catalogPrefsRestored = true;
   catGame = catGameName = "";
   restoreCategory = null;
 }
-function invalidateCatalogRequests() {
+export function invalidateCatalogRequests() {
   ++categoryRequest;
   ++catalogRequest;
   catBusy = false;
   passiveCatalogId = "";
 }
-function resetCatalogStart() {
+export function resetCatalogStart() {
   catStarted = false;
   catalogPrefsRestored = false;
 }

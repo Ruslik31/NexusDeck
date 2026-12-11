@@ -1,7 +1,65 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  $: [() => $],
+  state: [() => state, (v) => (state = v)],
+  view: [() => view, (v) => (view = v)],
+  game: [() => game, (v) => (game = v)],
+  shown: [() => shown, (v) => (shown = v)],
+  layout: [() => layout, (v) => (layout = v)],
+  timer: [() => timer, (v) => (timer = v)],
+  games: [() => games],
+  titles: [() => titles],
+  heading: [() => heading],
+  label: [() => label],
+  send: [() => send],
+  el: [() => el],
+  btn: [() => btn],
+  formatDate: [() => formatDate],
+  selectView: [() => selectView],
+  notice: [() => notice],
+  names: [() => names],
+  trackedLibraryState: [() => trackedLibraryState, (v) => (trackedLibraryState = v)],
+  trackedLibraryId: [() => trackedLibraryId, (v) => (trackedLibraryId = v)],
+  libraryBaseRows: [() => libraryBaseRows],
+  requestTrackedLibrary: [() => requestTrackedLibrary],
+  receiveTrackedLibrary: [() => receiveTrackedLibrary],
+  neatRow: [() => neatRow],
+  rememberListPosition: [() => rememberListPosition],
+  paint: [() => paint],
+  draw: [() => draw],
+  artwork: [() => artwork],
+  // @ts-expect-error QA replaces this function by name; internal calls must see the replacement.
+  card: [() => card, (v) => (card = v)],
+  modal: [() => modal],
+  details: [() => details],
+  settings: [() => settings],
+  setLayout: [() => setLayout],
+  fileView: [() => fileView, (v) => (fileView = v)],
+  displayedFileDownload: [() => displayedFileDownload],
+  requestFileBadges: [() => requestFileBadges],
+  categories: [() => categories],
+  startManagerDownload: [() => startManagerDownload],
+  showFiles: [() => showFiles],
+  displayBytes: [() => displayBytes],
+  renderFilePicker: [() => renderFilePicker],
+  downloads: [() => downloads, (v) => (downloads = v)],
+  refreshDownloadBadge: [() => refreshDownloadBadge],
+  openDownloads: [() => openDownloads],
+  sidebarArtwork: [() => sidebarArtwork],
+  sidebarRequested: [() => sidebarRequested],
+  sidebarBadge: [() => sidebarBadge],
+  requestSidebarArtwork: [() => requestSidebarArtwork],
+  drawSidebarGames: [() => drawSidebarGames],
+  setDeckGame: [() => setDeckGame],
+  showLibraryGame: [() => showLibraryGame],
+  restoreDeckView: [() => restoreDeckView],
+  clearFileView: [() => clearFileView],
+});
 /** Page elements by id; typed loosely because callers use dialog, input and select members. @type {(id: string) => any} */
-const $ = (id) => document.getElementById(id);
-let state = { entries: [], stars: {}, demo: true, user: "", connected: false, busy: false },
+export const $ = (id) => document.getElementById(id);
+export let state = { entries: [], stars: {}, demo: true, user: "", connected: false, busy: false },
   view = "library",
   game = "",
   shown = 48,
@@ -10,7 +68,7 @@ let state = { entries: [], stars: {}, demo: true, user: "", connected: false, bu
 try {
   layout = DeckDiskStorage.preferences.getItem("deckLayout") === "list" ? "list" : "grid";
 } catch {}
-const games = {
+export const games = {
   skyrimspecialedition: "Skyrim Special Edition",
   cyberpunk2077: "Cyberpunk 2077",
   baldursgate3: "Baldur’s Gate 3",
@@ -18,7 +76,7 @@ const games = {
   fallout4: "Fallout 4",
   enshrouded: "Enshrouded",
 };
-const titles = {
+export const titles = {
   collections: t("Collections"),
   tracked: t("Tracked"),
   catalog: t("Catalog"),
@@ -28,7 +86,7 @@ const titles = {
   history: t("Browsing history"),
   unknown: t("No status"),
 };
-const heading = {
+export const heading = {
   collections: t("Collections"),
   tracked: t("Tracked mods"),
   catalog: t("Nexus Mods catalog"),
@@ -38,20 +96,20 @@ const heading = {
   history: t("Browsing history"),
   unknown: t("No status"),
 };
-const label = (g) =>
+export const label = (g) =>
   Object.hasOwn(games, g)
     ? games[g]
     : String(g || "")
         .replace(/[-_]+/g, " ")
         .replace(/(^|\s)\p{L}/gu, (x) => x.toLocaleUpperCase());
-const send = (action, value = "", tab = "") => window.chrome?.webview?.postMessage({ action, value, tab });
-function el(tag, css, txt) {
+export const send = (action, value = "", tab = "") => window.chrome?.webview?.postMessage({ action, value, tab });
+export function el(tag, css, txt) {
   const node = document.createElement(tag);
   if (css) node.className = css;
   if (txt !== undefined) node.textContent = txt;
   return node;
 }
-function btn(txt, css, cb) {
+export function btn(txt, css, cb) {
   const b = el("button", css, txt);
   b.onclick = cb;
   return b;
@@ -65,7 +123,7 @@ const deckDateAndTime = new Intl.DateTimeFormat(DeckLocale.language, {
   minute: "2-digit",
   hourCycle: "h23",
 });
-function formatDate(raw, fallback = "—") {
+export function formatDate(raw, fallback = "—") {
   const value = typeof raw === "string" ? raw.trim() : raw;
   let date,
     precise = false;
@@ -96,7 +154,7 @@ function entryStatus(m) {
       ? [t("Up to date"), "no"]
       : [t("Not checked"), ""];
 }
-function selectView(v, reset = false) {
+export function selectView(v, reset = false) {
   if (reset && typeof leaveDeckAuthor === "function" && authorContext) {
     leaveDeckAuthor(v);
     return;
@@ -112,22 +170,22 @@ function selectView(v, reset = false) {
   else if (view === "catalog") $("catalog").scrollIntoView({ block: "nearest" });
   else $("cards").closest("section").scrollIntoView({ block: "nearest" });
 }
-function notice(s) {
+export function notice(s) {
   $("toast").hidden = false;
   $("toast").textContent = s;
   clearTimeout(timer);
   timer = setTimeout(() => ($("toast").hidden = true), 6200);
 }
-function names(xs) {
+export function names(xs) {
   return [...new Set(xs.map((m) => m.game))];
 }
 
-let trackedLibrary = [],
+export let trackedLibrary = [],
   trackedLibraryState = "idle",
   trackedLibraryId = 0,
   trackedLibraryAt = 0,
   lastSection = "";
-function libraryBaseRows() {
+export function libraryBaseRows() {
   if (view === "tracked") return trackedLibrary;
   const rows = state.entries;
   if (view === "stars") return [...rows, ...(state.catalogPins || [])].filter((x) => state.stars[x.uid]);
@@ -136,7 +194,7 @@ function libraryBaseRows() {
   if (view === "unknown") return rows.filter((x) => x.changed == null);
   return rows;
 }
-function requestTrackedLibrary(force = false) {
+export function requestTrackedLibrary(force = false) {
   if (trackedLibraryState === "loading") return;
   if (!force && trackedLibraryState === "ready" && Date.now() - trackedLibraryAt < 90000) return;
   trackedLibraryState = "loading";
@@ -165,7 +223,7 @@ function renderTrackedNotice() {
   else if (trackedLibraryState !== "loading")
     n.append(btn(t("↻ Refresh list"), "secondary", () => requestTrackedLibrary(true)));
 }
-function receiveTrackedLibrary(d) {
+export function receiveTrackedLibrary(d) {
   if (d.id !== String(trackedLibraryId)) return;
   trackedLibraryState = d.connect ? "connect" : d.error ? "error" : "ready";
   if (d.rows && !d.error) trackedLibrary = d.rows;
@@ -174,7 +232,7 @@ function receiveTrackedLibrary(d) {
   requestSidebarArtwork(trackedLibrary.map((m) => m.game));
   if (view === "tracked") paint(true);
 }
-function neatRow(m, c = null) {
+export function neatRow(m, c = null) {
   const row = el("article", "card dense-mod"),
     name = btn(m.name, "name", () => (c ? showCatalogDetails(c) : details(m)));
   name.title = m.name;
@@ -227,7 +285,7 @@ function neatRow(m, c = null) {
   row.append(artwork(m), info, detailsLine, stats, actions);
   return row;
 }
-function rememberListPosition(list) {
+export function rememberListPosition(list) {
   const y = scrollY,
     x = scrollX;
   if (!list || list.hidden || !list.getClientRects().length) return () => {};
@@ -289,7 +347,7 @@ function syncSettings() {
   );
   return box;
 }
-function paint(keepPosition = false) {
+export function paint(keepPosition = false) {
   const restore =
     keepPosition && view !== "history"
       ? rememberListPosition(view === "catalog" ? $("catCards") : $("cards"))
@@ -366,7 +424,7 @@ function paint(keepPosition = false) {
 }
 titles.current = t("Up-to-date mods");
 heading.current = t("No updates");
-function draw() {
+export function draw() {
   document.body.classList.toggle("library-list", view !== "catalog" && layout === "list");
   const search = $("search").value.toLocaleLowerCase().trim(),
     order = $("order").value;
@@ -403,7 +461,7 @@ function draw() {
     );
   $("more").hidden = rows.length <= shown;
 }
-function artwork(m) {
+export function artwork(m) {
   const art = el("div", "art");
   const palette = [
     ["#ae5e3b", "#32261d"],
@@ -443,7 +501,7 @@ function artwork(m) {
   art.append(el("span", "game-tag", label(m.game)));
   return art;
 }
-function card(m) {
+export function card(m) {
   const box = el("article", "card"),
     fav = btn(state.stars[m.uid] ? "★" : "☆", "favor" + (state.stars[m.uid] ? " on" : ""), () => send("star", m.uid));
   fav.setAttribute("aria-label", t("Favorite: ") + m.name);
@@ -475,12 +533,12 @@ function card(m) {
   box.append(artwork(m), fav, body);
   return box;
 }
-function modal(nodes) {
+export function modal(nodes) {
   if (typeof clearInlineNexus === "function") clearInlineNexus();
   $("modal").replaceChildren(...nodes);
   if (!$("dialog").open) $("dialog").showModal();
 }
-function details(m) {
+export function details(m) {
   if (m.modId && typeof showModFromLibrary === "function") {
     showModFromLibrary(m);
     return;
@@ -521,7 +579,7 @@ function refreshSettingsUpdate() {
     ? t("Update Nexus Deck to {0}", availableAppVersion)
     : t("Check for app updates");
 }
-function settings() {
+export function settings() {
   fileView = null;
   const appUpdateRow = el("section", "settings-update"),
     info = el("div", "settings-update-info");
@@ -631,7 +689,7 @@ $("more").onclick = () => {
 };
 $("gridBtn").onclick = () => setLayout("grid");
 $("listBtn").onclick = () => setLayout("list");
-function setLayout(v) {
+export function setLayout(v) {
   layout = v;
   try {
     DeckDiskStorage.preferences.setItem("deckLayout", v);
@@ -658,9 +716,9 @@ DeckBridge.on(["state", "checkProgress", "notice", "catalogReset", "catalogAuthC
     if (view === "tracked") requestTrackedLibrary(true);
   }
 });
-let fileView = null,
+export let fileView = null,
   websiteBadgeRequest = 0;
-function displayedFileDownload(file) {
+export function displayedFileDownload(file) {
   const local = file.downloaded || "",
     site = file.siteDownloaded || "";
   // Website only exposes a calendar day. Keep a precise local timestamp on the same day.
@@ -668,7 +726,7 @@ function displayedFileDownload(file) {
 }
 // Asks which files the Nexus website marks as downloaded. The caller stores the returned id; a newer
 // request or a reset (siteFileMarksReset) makes the reply stale.
-function requestFileBadges(uid, scope) {
+export function requestFileBadges(uid, scope) {
   const id = String(++websiteBadgeRequest);
   DeckBridge.request("siteFileMarks", { uid }).then((reply) => {
     const rows = reply.status === "ok" && Array.isArray(reply.data?.rows) ? reply.data.rows : [];
@@ -682,19 +740,19 @@ function acceptLibraryFileBadges(uid, id, rows) {
   if (fileView?.uid !== uid || fileView.websiteId !== id || !$("dialog").open) return;
   for (const row of rows) fileView.noteReceipt?.(row.fileId, row.downloaded, true);
 }
-const categories = [
+export const categories = [
   ["MAIN", t("Main files")],
   ["UPDATE", t("Patches and updates")],
   ["OPTIONAL", t("Optional files")],
   ["MISCELLANEOUS", t("Miscellaneous")],
   ["OLD_VERSION", t("Old versions")],
 ];
-function startManagerDownload(uid, fileId) {
+export function startManagerDownload(uid, fileId) {
   if (!fileId) return;
   send("managerDownload", uid, String(fileId));
   openDownloads();
 }
-function showFiles(mod) {
+export function showFiles(mod) {
   fileView = { uid: mod.uid, mod };
   modal([
     el("div", "caption", t("DOWNLOAD")),
@@ -703,14 +761,14 @@ function showFiles(mod) {
   ]);
   send("files", mod.uid);
 }
-function displayBytes(n) {
+export function displayBytes(n) {
   if (!n || n < 1) return "";
   if (n < 1024) return n + t(" B");
   if (n < 1048576) return (n / 1024).toLocaleString(DeckLocale.language, { maximumFractionDigits: 1 }) + t(" KB");
   if (n < 1073741824) return (n / 1048576).toLocaleString(DeckLocale.language, { maximumFractionDigits: 1 }) + t(" MB");
   return (n / 1073741824).toLocaleString(DeckLocale.language, { maximumFractionDigits: 2 }) + t(" GB");
 }
-function renderFilePicker(model) {
+export function renderFilePicker(model) {
   if (!$("dialog").open || fileView?.uid !== model.uid) return;
   const desc = el(
     "p",
@@ -879,7 +937,7 @@ DeckBridge.on(["files", "downloadReceipt", "siteFileMarksReset", "filesError", "
   if (d.type === "downloadQa" && window.qaFileMode) window.fileQaResult = { ...window.qaFileModel, url: d.url };
 });
 
-let downloads = [];
+export let downloads = [];
 function authLink(data) {
   const input = el("input");
   input.type = "password";
@@ -973,7 +1031,7 @@ function drawDownloads() {
     node.append(item);
   }
 }
-function refreshDownloadBadge() {
+export function refreshDownloadBadge() {
   $("downloadQueue").textContent =
     t("↓ Downloads") +
     (downloads.some((x) => x.status === "active" || x.status === "link" || x.status === "queued") ||
@@ -981,7 +1039,7 @@ function refreshDownloadBadge() {
       ? " •"
       : "");
 }
-function openDownloads() {
+export function openDownloads() {
   const list = el("div", "transfer-list");
   list.id = "downloadRows";
   modal([
@@ -1004,7 +1062,7 @@ DeckBridge.on(["transfers", "nxmRequired", "nativeQa"], (d) => {
   if (d.type === "nativeQa" && window.qaFileMode)
     window.fileQaResult = { ...window.qaFileModel, native: d.linkRequired, selected: d.fileId };
 });
-const sidebarArtwork = new Map(),
+export const sidebarArtwork = new Map(),
   sidebarRequested = new Set();
 function sidebarImageUrl(raw) {
   try {
@@ -1020,7 +1078,7 @@ function sidebarImageUrl(raw) {
     return "";
   }
 }
-function sidebarBadge(g) {
+export function sidebarBadge(g) {
   const badge = el("span", "rail-game-icon"),
     title = label(g);
   badge.setAttribute("aria-hidden", "true");
@@ -1062,7 +1120,7 @@ function sidebarBadge(g) {
   }
   return badge;
 }
-function requestSidebarArtwork(domains) {
+export function requestSidebarArtwork(domains) {
   const missing = [...new Set(domains)].filter((g) => !sidebarRequested.has(g));
   for (let i = 0; i < missing.length; i += 20) {
     const batch = missing.slice(i, i + 20);
@@ -1070,7 +1128,7 @@ function requestSidebarArtwork(domains) {
     send("sidebarArtwork", batch.join(","));
   }
 }
-function drawSidebarGames(xgames) {
+export function drawSidebarGames(xgames) {
   const rack = $("games");
   rack.replaceChildren();
   const visible = DeckGameOrder.sorted(
@@ -1121,18 +1179,18 @@ wireViewingHistory();
 paint();
 send("ready");
 // Library view changes made from other files; deck.js owns view, game, shown and fileView.
-function setDeckGame(domain) {
+export function setDeckGame(domain) {
   game = domain;
 }
-function showLibraryGame(domain) {
+export function showLibraryGame(domain) {
   game = domain;
   shown = 48;
 }
-function restoreDeckView(saved) {
+export function restoreDeckView(saved) {
   view = saved.view;
   game = saved.game;
   shown = saved.shown;
 }
-function clearFileView() {
+export function clearFileView() {
   fileView = null;
 }

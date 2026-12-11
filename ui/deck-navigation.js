@@ -1,5 +1,10 @@
 "use strict";
-const DeckNavigation = (() => {
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  DeckNavigation: [() => DeckNavigation],
+});
+export const DeckNavigation = (() => {
   const previous = [];
   const snapshot = () => ({ view, game, shown, viewingShown, scrollX, scrollY });
   function remember() {

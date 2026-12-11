@@ -1,3 +1,20 @@
+"use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  advancedFilters: [() => advancedFilters, (v) => (advancedFilters = v)],
+  advancedFacets: [() => advancedFacets, (v) => (advancedFacets = v)],
+  advancedDraft: [() => advancedDraft, (v) => (advancedDraft = v)],
+  advancedImport: [() => advancedImport, (v) => (advancedImport = v)],
+  advancedFacetLoading: [() => advancedFacetLoading, (v) => (advancedFacetLoading = v)],
+  advancedFacetError: [() => advancedFacetError, (v) => (advancedFacetError = v)],
+  normalizeAdvanced: [() => normalizeAdvanced],
+  drawAdvancedSummary: [() => drawAdvancedSummary],
+  catalogFacetState: [() => catalogFacetState],
+  resetAdvancedFacets: [() => resetAdvancedFacets],
+  setAdvancedFilters: [() => setAdvancedFilters],
+  restoreAdvancedState: [() => restoreAdvancedState],
+});
 const advancedKeys = ["categories", "includeTags", "excludeTags", "languages"];
 const advancedText = [
   ["title", t("Title")],
@@ -15,14 +32,14 @@ const advancedFlags = [
   ["vortex", t("Vortex support")],
   ["updated", t("Only mods that have been updated")],
 ];
-let advancedFilters = {},
+export let advancedFilters = {},
   advancedFacets = {},
   advancedDraft = null,
   advancedImport = null,
   advancedFacetLoading = false,
   advancedFacetError = false;
 const advancedFacetCache = new Map();
-function normalizeAdvanced(raw = {}) {
+export function normalizeAdvanced(raw = {}) {
   const out = {};
   for (const k of advancedKeys) {
     const values = Array.isArray(raw?.[k]) ? raw[k] : [];
@@ -61,7 +78,7 @@ function filtersForEditor() {
   if (catalogTag && !current.includeTags.includes(catalogTag)) current.includeTags.push(catalogTag);
   return current;
 }
-function drawAdvancedSummary() {
+export function drawAdvancedSummary() {
   const out = $("catAdvancedSummary"),
     current = filtersForEditor(),
     items = [];
@@ -125,7 +142,7 @@ function commitAdvanced(next) {
   clearTimeout(catTimer);
   loadCatalog(0);
 }
-function catalogFacetState(d) {
+export function catalogFacetState(d) {
   advancedFacetLoading = false;
   advancedFacetError = !!d.error;
   if (!d.error) {
@@ -135,7 +152,7 @@ function catalogFacetState(d) {
   }
   if ($("catFilterDialog").open) fillCatalogFilterChoices();
 }
-function resetAdvancedFacets() {
+export function resetAdvancedFacets() {
   advancedFacetError = false;
   advancedFacets = advancedFacetCache.get(catGame) || {};
   advancedFacetLoading = true;
@@ -414,10 +431,10 @@ $("catFilterDialog").addEventListener("close", () => {
   $("catAdvanced").focus({ preventScroll: true });
 });
 // Advanced filter state changes made from other files; catalog-filters.js owns these variables.
-function setAdvancedFilters(next) {
+export function setAdvancedFilters(next) {
   advancedFilters = next;
 }
-function restoreAdvancedState(advanced) {
+export function restoreAdvancedState(advanced) {
   advancedFilters = advanced;
   advancedFacets = advancedFacetCache.get(catGame) || {};
   advancedFacetLoading = false;

@@ -1,5 +1,18 @@
 "use strict";
-let authorContext = null,
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  authorContext: [() => authorContext, (v) => (authorContext = v)],
+  appendAuthorBy: [() => appendAuthorBy],
+  authorQueryFields: [() => authorQueryFields],
+  authorSearchControls: [() => authorSearchControls],
+  openDeckAuthor: [() => openDeckAuthor],
+  leaveDeckAuthor: [() => leaveDeckAuthor],
+  restoreCatalogReturnScroll: [() => restoreCatalogReturnScroll],
+  renderModAuthors: [() => renderModAuthors],
+  clearAuthorContext: [() => clearAuthorContext],
+});
+export let authorContext = null,
   authorReturn = null,
   authorSerial = 0;
 function authorName(raw) {
@@ -12,7 +25,7 @@ function clickableAuthor(raw, known = null) {
   button.title = t("Mods by: ") + name;
   return button;
 }
-function appendAuthorBy(root, raw, known, suffix = "", prefix = "") {
+export function appendAuthorBy(root, raw, known, suffix = "", prefix = "") {
   const author = clickableAuthor(raw, known);
   if (author && prefix) root.append(document.createTextNode(prefix));
   if (author) root.append(author);
@@ -20,7 +33,7 @@ function appendAuthorBy(root, raw, known, suffix = "", prefix = "") {
   if (suffix) root.append(document.createTextNode((author ? " · " : "") + suffix));
   return root;
 }
-function authorQueryFields() {
+export function authorQueryFields() {
   const fields = { mode: $("catSearchMode").value };
   if (!authorContext) return fields;
   if (authorContext.scope === "published" && authorContext.profile?.memberId)
@@ -28,7 +41,7 @@ function authorQueryFields() {
   else fields.credited = authorContext.name;
   return fields;
 }
-function authorSearchControls() {
+export function authorSearchControls() {
   const inProfile = !!authorContext,
     byAuthor = $("catSearchMode").value === "author";
   $("catQuery").placeholder = inProfile
@@ -74,7 +87,7 @@ function authorSearchControls() {
         ? t("The Nexus profile is unavailable. Showing mods with this author credit.")
         : t("No matching user account. Showing mods with this author credit.");
 }
-function openDeckAuthor(raw, known = null) {
+export function openDeckAuthor(raw, known = null) {
   const name = authorName(raw);
   if (!name) return;
   if (!authorContext) {
@@ -123,7 +136,7 @@ function openDeckAuthor(raw, known = null) {
   $("catAuthorPanel").scrollIntoView({ block: "start" });
   $("catAuthorBack").focus({ preventScroll: true });
 }
-function leaveDeckAuthor(nextView = null) {
+export function leaveDeckAuthor(nextView = null) {
   if (!authorContext) return;
   const previous = authorReturn;
   authorContext = authorReturn = null;
@@ -200,13 +213,13 @@ function requestAuthorProfile(context) {
   });
 }
 // Called by ui/catalog.js when catalog request `id` has drawn its results.
-function restoreCatalogReturnScroll(id) {
+export function restoreCatalogReturnScroll(id) {
   if (catalogReturnScroll?.id !== id) return;
   const y = catalogReturnScroll.y;
   catalogReturnScroll = null;
   window.scrollTo(0, y);
 }
-function renderModAuthors(root, c, profile = null) {
+export function renderModAuthors(root, c, profile = null) {
   const m = c.mod,
     uploader = profile || c.uploader;
   root.replaceChildren();
@@ -225,6 +238,6 @@ function renderModAuthors(root, c, profile = null) {
     .join(" · ");
   if (suffix) root.append(document.createTextNode((root.childNodes.length ? " · " : "") + suffix));
 }
-function clearAuthorContext() {
+export function clearAuthorContext() {
   authorContext = authorReturn = null;
 }

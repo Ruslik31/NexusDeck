@@ -1,6 +1,22 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  viewingHistoryKey: [() => viewingHistoryKey],
+  readViewingHistory: [() => readViewingHistory],
+  viewingRows: [() => viewingRows, (v) => (viewingRows = v)],
+  viewingShown: [() => viewingShown, (v) => (viewingShown = v)],
+  recordViewingHistory: [() => recordViewingHistory],
+  clearViewingHistory: [() => clearViewingHistory],
+  viewingHistoryGames: [() => viewingHistoryGames],
+  updateViewingHistoryMarks: [() => updateViewingHistoryMarks],
+  saveViewedCovers: [() => saveViewedCovers],
+  renderViewingHistory: [() => renderViewingHistory],
+  wireViewingHistory: [() => wireViewingHistory],
+  setViewingShown: [() => setViewingShown],
+});
 
-const viewingHistoryKey = "nexusDeck.viewingHistory.v1";
+export const viewingHistoryKey = "nexusDeck.viewingHistory.v1";
 const viewingHistoryLimit = 500;
 const viewingStatusLabels = Object.freeze({
   update: t("Update available"),
@@ -62,7 +78,7 @@ function viewingRecord(source) {
     mark: viewingMark(source.mark),
   };
 }
-function readViewingHistory() {
+export function readViewingHistory() {
   try {
     const value = DeckDiskStorage.historyRaw();
     if (!value || value.length > 2_000_000) return [];
@@ -79,7 +95,7 @@ function readViewingHistory() {
     return [];
   }
 }
-let viewingRows = readViewingHistory(),
+export let viewingRows = readViewingHistory(),
   viewingShown = 48,
   viewingHistoryUnsaved = false;
 
@@ -97,7 +113,7 @@ window.addEventListener("deckHistorySaved", (e) => {
   viewingHistoryUnsaved = !(/** @type {CustomEvent} */ (e).detail);
   refreshViewingHistory();
 });
-function recordViewingHistory(mod, mark, gameName, when = new Date()) {
+export function recordViewingHistory(mod, mark, gameName, when = new Date()) {
   const openedAt = when instanceof Date && Number.isFinite(+when) ? when.toISOString() : "";
   const row = viewingRecord({ mod, mark, gameName, openedAt });
   if (!row) return false;
@@ -113,7 +129,7 @@ function recordViewingHistory(mod, mark, gameName, when = new Date()) {
   refreshViewingHistory();
   return true;
 }
-function clearViewingHistory() {
+export function clearViewingHistory() {
   const previous = viewingRows;
   viewingRows = [];
   let mirrored = false,
@@ -136,7 +152,7 @@ function clearViewingHistory() {
   viewingShown = 48;
   return true;
 }
-function viewingHistoryGames() {
+export function viewingHistoryGames() {
   const found = new Map();
   for (const row of viewingRows)
     if (!found.has(row.mod.game)) found.set(row.mod.game, row.gameName || label(row.mod.game));
@@ -175,7 +191,7 @@ function liveViewingMark(row, library) {
   }
   return stored;
 }
-function updateViewingHistoryMarks(marks) {
+export function updateViewingHistoryMarks(marks) {
   let changed = false;
   for (const row of viewingRows) {
     if (!marks || !Object.hasOwn(marks, row.mod.uid)) continue;
@@ -278,7 +294,7 @@ function scheduleViewingCovers(visible, library) {
     });
   }, 100);
 }
-function saveViewedCovers(covers) {
+export function saveViewedCovers(covers) {
   let changed = false;
   const map = new Map(covers.map((x) => [x.key, historyCoverUrl(x.image) || historyCoverUrl(x.alternate)]));
   for (const row of viewingRows) {
@@ -297,7 +313,7 @@ DeckBridge.on("viewedCovers", (d) => {
   if (Array.isArray(d.rows)) saveViewedCovers(d.rows);
 });
 
-function renderViewingHistory() {
+export function renderViewingHistory() {
   const gameSelect = $("viewHistoryGame"),
     list = $("viewHistoryRows");
   const focusKey = list.contains(document.activeElement)
@@ -391,7 +407,7 @@ function renderViewingHistory() {
 function refreshViewingHistory() {
   if (typeof view !== "undefined" && view === "history") renderViewingHistory();
 }
-function wireViewingHistory() {
+export function wireViewingHistory() {
   $("viewHistoryGame")
     .closest("label")
     .after(DeckGameOrder.control("historyGameSort", "history", () => renderViewingHistory()));
@@ -418,6 +434,6 @@ function wireViewingHistory() {
   };
   $("viewHistoryClear").onclick = showViewingClearDialog;
 }
-function setViewingShown(count) {
+export function setViewingShown(count) {
   viewingShown = count;
 }
