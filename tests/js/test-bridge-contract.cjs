@@ -39,9 +39,8 @@ function registeredActions() {
   return names;
 }
 
-// Sent with a variable action name, so the scan above cannot see them:
-// ui/deck-storage.js requestSettings(action, ...).
-const sentIndirectly = new Set(["importWebSettings", "writeWebSettings"]);
+// Sent with a variable action name, so the scan above cannot see them. Keep this list empty when possible.
+const sentIndirectly = new Set([]);
 
 test("every UI action is registered in the host bridge", () => {
   const registered = registeredActions();

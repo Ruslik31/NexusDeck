@@ -348,21 +348,6 @@ sealed partial class Deck : Form
         {
             SetSectionTitle(value);
         });
-        bridge.Map("importWebSettings", (p, value) =>
-        {
-            if (diskStorageEnabled)
-                WriteBrowserSettings(p, true);
-        });
-        bridge.Map("writeWebSettings", (p, value) =>
-        {
-            if (diskStorageEnabled)
-                WriteBrowserSettings(p, false);
-        });
-        bridge.Map("writeViewingHistory", (p, value) =>
-        {
-            if (diskStorageEnabled)
-                WriteViewingHistory(p);
-        });
         bridge.Map("setInterfaceLocale", async (p, value) =>
         {
             await SetInterfaceLocaleAsync(value, c);
@@ -374,10 +359,6 @@ sealed partial class Deck : Form
         bridge.Map("loadViewedCovers", async (p, value) =>
         {
             await LoadViewedCovers(p);
-        });
-        bridge.Map("translateBlocks", async (p, value) =>
-        {
-            await TranslateBlocks(p);
         });
         bridge.Map("sidebarArtwork", async (p, value) =>
         {
@@ -609,6 +590,33 @@ sealed partial class Deck : Form
             }
         });
         // The Nexus reader requests share one guest WebView, so a new one replaces the one in flight.
+        // Settings and history writes: no slot, so a newer write never cancels an older one.
+        var storageBudget = TimeSpan.FromSeconds(10);
+        object StorageFailure() => new { success = false };
+        bridge.MapRequest(
+            "importWebSettings",
+            null,
+            storageBudget,
+            (p, _) => Task.FromResult<object?>(diskStorageEnabled ? WriteBrowserSettings(p, true) : StorageFailure()),
+            StorageFailure
+        );
+        bridge.MapRequest(
+            "writeWebSettings",
+            null,
+            storageBudget,
+            (p, _) => Task.FromResult<object?>(diskStorageEnabled ? WriteBrowserSettings(p, false) : StorageFailure()),
+            StorageFailure
+        );
+        bridge.MapRequest(
+            "writeViewingHistory",
+            null,
+            storageBudget,
+            (p, _) => Task.FromResult<object?>(diskStorageEnabled ? WriteViewingHistory(p) : StorageFailure()),
+            StorageFailure
+        );
+        bridge.MapRequest("translateBlocks", null, TimeSpan.FromSeconds(25), TranslateBlocks, () =>
+            new { error = L("Google didn't return a translation. The original is preserved.") }
+        );
         // Catalog: the GraphQL catalog answers in seconds; the budgets leave room for a slow network.
         bridge.MapRequest("catalogSearch", CatalogSearchSlot, TimeSpan.FromSeconds(45), CatalogSearch, () =>
             new { message = L("Couldn't load the Nexus Mods catalog. Check your connection or try again later.") }

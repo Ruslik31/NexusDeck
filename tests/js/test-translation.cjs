@@ -18,7 +18,8 @@ if (!exe) throw Error("Set NEXUS_CHROMIUM to a Chromium browser executable.");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-translation-test-"));
 try {
   const file = path.join(temp, "translation.html"),
-    code = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "deck-translation.js"), "utf8");
+    code = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "deck-translation.js"), "utf8"),
+    bridgeCode = fs.readFileSync(path.join(__dirname, "..", "..", "ui", "bridge.js"), "utf8");
   function setup() {
     window.testBridge = new EventTarget();
     window.messages = [];
@@ -36,7 +37,7 @@ try {
     const reply = (p, blocks, error) =>
       testBridge.dispatchEvent(
         new MessageEvent("message", {
-          data: { type: "translatedBlocks", id: p.value, language: p.language, blocks, error },
+          data: { type: "reply", requestId: p.requestId, status: "ok", data: { language: p.language, blocks, error } },
         }),
       );
     const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -228,6 +229,8 @@ try {
     "<script>(" +
     setup.toString() +
     ")()</script><script>" +
+    bridgeCode +
+    "</script><script>" +
     code +
     "</script><script>(" +
     test.toString() +

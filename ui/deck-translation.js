@@ -58,11 +58,9 @@ const DeckTranslation = (() => {
   const preference = "nexusDeck.translation.target",
     autoPreference = "nexusDeck.translation.auto";
   let appLanguage = "",
-    serial = 0,
     autoSerial = 0,
     active = null;
-  const pending = new Map(),
-    mounts = new WeakMap(),
+  const mounts = new WeakMap(),
     transfers = new Map(),
     originalScopes = new Set(),
     mirrors = new Set();
@@ -256,38 +254,18 @@ const DeckTranslation = (() => {
     }
     return elements === count ? values : null;
   }
-  function translate(blocks, language) {
-    const id = "translation-" + ++serial;
-    return new Promise((resolve, reject) => {
-      const bridge = window.chrome?.webview;
-      if (!bridge) {
-        reject(Error("transport"));
-        return;
-      }
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(Error("timeout"));
-      }, 26000);
-      pending.set(id, { resolve, reject, timer, language, expected: blocks.length });
-      try {
-        bridge.postMessage({ action: "translateBlocks", value: id, language, blocks });
-      } catch (e) {
-        clearTimeout(timer);
-        pending.delete(id);
-        reject(e);
-      }
-    });
+  // Resolves with the translated blocks. Rejects with the host's message, or with "transport" (no host or
+  // cancelled) or "provider" (a reply that does not fit the request), which the toolbar words itself.
+  async function translate(blocks, language) {
+    if (!window.chrome?.webview) throw Error("transport");
+    const reply = await DeckBridge.request("translateBlocks", { language, blocks });
+    const data = reply.data || {};
+    if (typeof data.error === "string" && data.error) throw Error(data.error);
+    if (reply.status !== "ok") throw Error("transport");
+    if (data.language !== language || !Array.isArray(data.blocks) || data.blocks.length !== blocks.length)
+      throw Error("provider");
+    return data.blocks;
   }
-  window.chrome?.webview?.addEventListener("message", (e) => {
-    const data = e.data,
-      request = data?.type === "translatedBlocks" && pending.get(data.id);
-    if (!request || request.language !== data.language) return;
-    clearTimeout(request.timer);
-    pending.delete(data.id);
-    if (data.error || !Array.isArray(data.blocks) || data.blocks.length !== request.expected)
-      request.reject(Error(typeof data.error === "string" ? data.error : "provider"));
-    else request.resolve(data.blocks);
-  });
   const elt = (tag, className, text) => {
     const el = document.createElement(tag);
     if (className) el.className = className;

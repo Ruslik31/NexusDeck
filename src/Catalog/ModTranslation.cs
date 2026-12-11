@@ -25,32 +25,18 @@ sealed partial class Deck
     readonly SemaphoreSlim translationSlot = new(1, 1);
     int translationRequests;
 
-    async Task TranslateBlocks(JsonElement message)
+    // Request "translateBlocks": up to 24 text blocks translated into one language, or an error to show.
+    async Task<object?> TranslateBlocks(JsonElement message, BridgeRequest call)
     {
-        var id = S(message, "value");
         var language = S(message, "language");
-        if (id.Length is 0 or > 48)
-            return;
-        void Error(string error) =>
-            Send(
-                new
-                {
-                    type = "translatedBlocks",
-                    id,
-                    language,
-                    error,
-                }
-            );
+        object Error(string error) => new { language, error };
         var source = Child(message, "blocks");
         if (
             !translateLanguage.IsMatch(language)
             || source.ValueKind != JsonValueKind.Array
             || source.GetArrayLength() is 0 or > 24
         )
-        {
-            Error(L("Invalid translation request."));
-            return;
-        }
+            return Error(L("Invalid translation request."));
         var input = new List<string>();
         int total = 0;
         foreach (var item in source.EnumerateArray())
@@ -62,27 +48,18 @@ sealed partial class Deck
                 || (total += text.Length) > 10000
                 || !visibleTextBlocks.IsMatch(text)
             )
-            {
-                Error(L("Couldn't prepare the text for translation."));
-                return;
-            }
+                return Error(L("Couldn't prepare the text for translation."));
             input.Add(text);
         }
         if (translationRequests >= 3)
-        {
-            Error(L("The translation queue is busy. Try again in a moment."));
-            return;
-        }
+            return Error(L("The translation queue is busy. Try again in a moment."));
         translationRequests++;
         bool acquired = false;
         try
         {
             acquired = await translationSlot.WaitAsync(TimeSpan.FromSeconds(9));
             if (!acquired)
-            {
-                Error(L("The translation queue is busy. Try again in a moment."));
-                return;
-            }
+                return Error(L("The translation queue is busy. Try again in a moment."));
             var missing = input
                 .Distinct(StringComparer.Ordinal)
                 .Where(s => !translationMemory.ContainsKey((language, s)))
@@ -103,24 +80,18 @@ sealed partial class Deck
                 for (int i = 0; i < missing.Length; i++)
                     translationMemory[(language, missing[i])] = fetched[i];
             }
-            Send(
-                new
-                {
-                    type = "translatedBlocks",
-                    id,
-                    language,
-                    blocks = input.Select(s => translationMemory[(language, s)]).ToArray(),
-                }
-            );
+            return new { language, blocks = input.Select(s => translationMemory[(language, s)]).ToArray() };
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.TooManyRequests)
         {
-            Error(L("Google is temporarily rate-limiting requests. Try again later; the original is preserved."));
+            return Error(
+                L("Google is temporarily rate-limiting requests. Try again later; the original is preserved.")
+            );
         }
         catch (Exception e)
             when (e is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException)
         {
-            Error(L("Google didn't return a translation. The original is preserved."));
+            return Error(L("Google didn't return a translation. The original is preserved."));
         }
         finally
         {

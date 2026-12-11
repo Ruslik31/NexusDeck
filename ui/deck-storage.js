@@ -5,11 +5,8 @@ const DeckDiskStorage = (() => {
   const historyKey = "nexusDeck.viewingHistory.v1",
     pendingHistoryKey = "nexusDeck.historyPending.v1",
     pendingSettingsKey = "nexusDeck.settingsPending.v1";
-  const cache = new Map(),
-    settingsRequests = new Map();
-  const serialPrefix = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + "-";
-  let serial = 0,
-    historySerial = "",
+  const cache = new Map();
+  let historySerial = 0,
     historyReady = false,
     historyRaw = null;
   function localGet(key) {
@@ -33,23 +30,28 @@ const DeckDiskStorage = (() => {
     const keys = Object.keys(pending);
     localPut(pendingSettingsKey, keys.length ? JSON.stringify(pending) : null);
   }
+  // Entries stay in the pending mirror until the host confirms them, so a failed write is retried on next start.
   function requestSettings(action, entries) {
     if (!bridge || !Object.keys(entries).length) return;
-    const id = serialPrefix + ++serial;
-    settingsRequests.set(id, { ...entries });
-    try {
-      bridge.postMessage({ action, id, entries });
-    } catch {
-      settingsRequests.delete(id);
-    }
+    const sent = { ...entries };
+    DeckBridge.request(action, { entries: sent }).then((reply) => {
+      if (reply.status !== "ok" || !reply.data?.success) return;
+      for (const [k, v] of Object.entries(sent)) if (pending[k] === v) delete pending[k];
+      savePending();
+    });
   }
   function writeHistory(rows) {
     if (!bridge) return false;
     historyRaw = JSON.stringify(rows);
     historyReady = true;
-    const id = (historySerial = serialPrefix + ++serial);
+    const id = ++historySerial;
     localPut(pendingHistoryKey, historyRaw);
-    bridge.postMessage({ action: "writeViewingHistory", id, rows });
+    DeckBridge.request("writeViewingHistory", { rows }).then((reply) => {
+      if (id !== historySerial) return;
+      const success = reply.status === "ok" && !!reply.data?.success;
+      if (success) localPut(pendingHistoryKey, null);
+      window.dispatchEvent(new CustomEvent("deckHistorySaved", { detail: success }));
+    });
     return true;
   }
   if (bridge) {
@@ -74,21 +76,6 @@ const DeckDiskStorage = (() => {
         }
       }
     }
-    bridge.addEventListener("message", (e) => {
-      const d = e.data;
-      if (d?.type === "settingsSaved") {
-        const request = settingsRequests.get(d.id);
-        settingsRequests.delete(d.id);
-        if (request && d.success) {
-          for (const [k, v] of Object.entries(request)) if (pending[k] === v) delete pending[k];
-          savePending();
-        }
-      }
-      if (d?.type === "historySaved" && d.id === historySerial) {
-        if (d.success) localPut(pendingHistoryKey, null);
-        window.dispatchEvent(new CustomEvent("deckHistorySaved", { detail: d.success }));
-      }
-    });
     requestSettings("importWebSettings", imports);
     requestSettings("writeWebSettings", pending);
     const pendingRaw = localGet(pendingHistoryKey);

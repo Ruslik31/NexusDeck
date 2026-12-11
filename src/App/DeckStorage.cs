@@ -335,47 +335,33 @@ sealed partial class Deck
         storageScript = updated;
     }
 
-    void WriteBrowserSettings(JsonElement p, bool import)
+    // Requests "importWebSettings" and "writeWebSettings" (when disk storage is on): { success } once the entries are on disk.
+    object WriteBrowserSettings(JsonElement p, bool import)
     {
-        var id = S(p, "id");
-        var success = true;
         try
         {
             storage.SaveWeb(Child(p, "entries"), import);
+            return new { success = true };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            success = false;
+            DeckLog.Warn("Saving settings failed", e);
+            return new { success = false };
         }
-        Send(
-            new
-            {
-                type = "settingsSaved",
-                id,
-                success,
-            }
-        );
     }
 
-    void WriteViewingHistory(JsonElement p)
+    // Request "writeViewingHistory": { success } once the rows are on disk.
+    object WriteViewingHistory(JsonElement p)
     {
-        var id = S(p, "id");
-        var success = true;
         try
         {
             storage.SaveHistory(Child(p, "rows"));
+            return new { success = true };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            success = false;
+            DeckLog.Warn("Saving the viewing history failed", e);
+            return new { success = false };
         }
-        Send(
-            new
-            {
-                type = "historySaved",
-                id,
-                success,
-            }
-        );
     }
 }
