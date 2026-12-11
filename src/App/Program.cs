@@ -79,10 +79,7 @@ sealed partial class Deck : Form
 
     readonly string[] args;
     readonly WebView2 main = new() { Dock = DockStyle.Fill };
-    readonly HttpClient api = new(new HttpClientHandler { AllowAutoRedirect = false })
-    {
-        Timeout = TimeSpan.FromSeconds(25),
-    };
+    readonly NexusApiClient nexusApi;
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
     List<Entry> library = [];
     Dictionary<string, bool> stars = new();
@@ -98,6 +95,7 @@ sealed partial class Deck : Form
     public Deck(string[] a)
     {
         args = a;
+        nexusApi = new(new HttpClientHandler { AllowAutoRedirect = false }, () => key, AppVersion);
         InitializeStorage();
         LoadInterfaceLocale();
         SetSectionTitle("library");
@@ -1206,25 +1204,8 @@ sealed partial class Deck : Form
 
     static void Open(string uri) => Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
 
-    async Task<JsonElement> Request(string url, string secret, object? query = null, CancellationToken cancel = default)
-    {
-        using var req = new HttpRequestMessage(query == null ? HttpMethod.Get : HttpMethod.Post, url);
-        req.Headers.Add("Application-Name", "Nexus Deck");
-        req.Headers.Add("Application-Version", AppVersion);
-        req.Headers.UserAgent.ParseAdd("NexusDeck/" + AppVersion);
-        req.Headers.Accept.ParseAdd("application/json");
-        if (secret.Length > 0)
-            req.Headers.Add("apikey", secret);
-        if (query != null)
-            req.Content = JsonContent.Create(query);
-        using var res = await api.SendAsync(req, cancel);
-        if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new InvalidOperationException(L("Nexus denied access. Check the API key or try again later."));
-        if ((int)res.StatusCode == 429)
-            throw new NexusQuotaException(L("You've reached the Nexus Mods rate limit. Loaded mod cards were saved."));
-        res.EnsureSuccessStatusCode();
-        return await res.Content.ReadFromJsonAsync<JsonElement>();
-    }
+    Task<JsonElement> Request(string url, string secret, object? query = null, CancellationToken cancel = default) =>
+        nexusApi.RequestAsync(url, secret, query, cancel);
 
     async Task SetKey(string value)
     {
@@ -1828,44 +1809,10 @@ sealed partial class Deck : Form
         return null;
     }
 
-    readonly Dictionary<string, string> gameIds = new(StringComparer.OrdinalIgnoreCase);
+    Dictionary<string, string> gameIds => nexusApi.GameIds;
 
-    async Task<string> ResolveGameId(Entry mod, CancellationToken cancel = default)
-    {
-        if (
-            ulong.TryParse(mod.uid, out ulong packed)
-            && (packed & uint.MaxValue) == (uint)mod.modId
-            && (packed >> 32) > 0
-        )
-        {
-            var fromUid = (packed >> 32).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            gameIds[mod.game] = fromUid;
-            return fromUid;
-        }
-        if (gameIds.TryGetValue(mod.game, out var cached))
-            return cached;
-        const string gameQuery = "query DeckGame($domain:String){game(domainName:$domain){id domainName}}";
-        var response = await Request(
-            "https://api.nexusmods.com/v2/graphql",
-            key,
-            new { query = gameQuery, variables = new { domain = mod.game } },
-            cancel
-        );
-        if (
-            response.TryGetProperty("data", out var data)
-            && data.ValueKind == JsonValueKind.Object
-            && data.TryGetProperty("game", out var g)
-        )
-        {
-            var id = S(g, "id");
-            if (id != "")
-            {
-                gameIds[mod.game] = id;
-                return id;
-            }
-        }
-        return "";
-    }
+    Task<string> ResolveGameId(Entry mod, CancellationToken cancel = default) =>
+        nexusApi.ResolveGameIdAsync(mod, cancel);
 
     async Task<FilePicker> GetFiles(Entry mod, bool fresh = false)
     {

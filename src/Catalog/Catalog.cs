@@ -79,14 +79,8 @@ sealed partial class Deck
 
     static string CatInput(JsonElement item, string name, int max) => NexusJson.Input(item, name, max);
 
-    async Task<JsonElement> CatalogQuery(string query, object variables, string field, CancellationToken cancel)
-    {
-        var res = await Request(CatalogApi, "", new { query, variables }, cancel);
-        var data = Child(Child(res, "data"), field);
-        if (data.ValueKind != JsonValueKind.Object)
-            throw new InvalidOperationException(L("Nexus Mods didn't return catalog data. Try again."));
-        return data;
-    }
+    Task<JsonElement> CatalogQuery(string query, object variables, string field, CancellationToken cancel) =>
+        nexusApi.CatalogQueryAsync(query, variables, field, cancel);
 
     static string[] CatalogTags(JsonElement item) =>
         ArrayOf(Child(item, "tags"))
