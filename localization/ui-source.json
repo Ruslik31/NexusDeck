@@ -102,7 +102,7 @@
       "catalog.js:1196",
       "collections.js:150",
       "deck.js:91",
-      "deck.js:1045",
+      "deck.js:1008",
       "index.html [text]"
     ]
   },
@@ -1594,8 +1594,8 @@
     "locations": [
       "deck.js:756",
       "deck.js:783",
-      "deck.js:886",
-      "deck.js:929"
+      "deck.js:875",
+      "deck.js:893"
     ]
   },
   {
@@ -1638,7 +1638,7 @@
     "source": "Files on the website ↗",
     "locations": [
       "deck.js:779",
-      "deck.js:932"
+      "deck.js:896"
     ]
   },
   {
@@ -1686,67 +1686,67 @@
   {
     "source": "Paste NXM link",
     "locations": [
-      "deck.js:877"
+      "deck.js:866"
     ]
   },
   {
     "source": "Use the link Nexus has already issued for this file, if available.",
     "locations": [
-      "deck.js:881"
+      "deck.js:870"
     ]
   },
   {
     "source": "Nexus download permission for the selected file",
     "locations": [
-      "deck.js:944"
+      "deck.js:907"
     ]
   },
   {
     "source": "Start download",
     "locations": [
-      "deck.js:947"
+      "deck.js:910"
     ]
   },
   {
     "source": "Paste the NXM link for this file.",
     "locations": [
-      "deck.js:950"
+      "deck.js:913"
     ]
   },
   {
     "source": "Open file on Nexus ↗",
     "locations": [
-      "deck.js:962"
+      "deck.js:925"
     ]
   },
   {
     "source": "NEXUS DOWNLOAD PERMISSION",
     "locations": [
-      "deck.js:965"
+      "deck.js:928"
     ]
   },
   {
     "source": "A Nexus Mods link is required",
     "locations": [
-      "deck.js:966"
+      "deck.js:929"
     ]
   },
   {
     "source": "With a free account, choose “Mod Manager Download” on the website and confirm. If Nexus has issued an nxm:// link, paste it here to download in Nexus Deck. Your browser only opens if you choose “Open file on Nexus”.",
     "locations": [
-      "deck.js:971"
+      "deck.js:934"
     ]
   },
   {
     "source": "No downloads in this session yet.",
     "locations": [
-      "deck.js:984"
+      "deck.js:947"
     ]
   },
   {
     "source": "Queued",
     "locations": [
-      "deck.js:988",
+      "deck.js:951",
       "mod-dependencies.js:236",
       "mod-dependencies.js:261",
       "mod-dependencies.js:272"
@@ -1755,77 +1755,77 @@
   {
     "source": "Getting link",
     "locations": [
-      "deck.js:989"
+      "deck.js:952"
     ]
   },
   {
     "source": "Permission required",
     "locations": [
-      "deck.js:990"
+      "deck.js:953"
     ]
   },
   {
     "source": "Downloading",
     "locations": [
-      "deck.js:991"
+      "deck.js:954"
     ]
   },
   {
     "source": "Done",
     "locations": [
       "collection-downloads.js:26",
-      "deck.js:992"
+      "deck.js:955"
     ]
   },
   {
     "source": "Canceled",
     "locations": [
       "collection-downloads.js:28",
-      "deck.js:994"
+      "deck.js:957"
     ]
   },
   {
     "source": "Error",
     "locations": [
       "collection-downloads.js:33",
-      "deck.js:995"
+      "deck.js:958"
     ]
   },
   {
     "source": " of ",
     "locations": [
-      "deck.js:1013"
+      "deck.js:976"
     ]
   },
   {
     "source": "Completed ",
     "locations": [
-      "deck.js:1021"
+      "deck.js:984"
     ]
   },
   {
     "source": "Added ",
     "locations": [
-      "deck.js:1021"
+      "deck.js:984"
     ]
   },
   {
     "source": "Cancel task",
     "locations": [
-      "deck.js:1026"
+      "deck.js:989"
     ]
   },
   {
     "source": "Open downloads folder",
     "locations": [
       "collection-downloads.js:73",
-      "deck.js:1048"
+      "deck.js:1011"
     ]
   },
   {
     "source": "↓ Downloads",
     "locations": [
-      "deck.js:1034",
+      "deck.js:997",
       "index.html [text]"
     ]
   },
@@ -2877,13 +2877,13 @@
     "locations": [
       "catalog.js:1032",
       "catalog.js:1617",
-      "deck.js:872"
+      "deck.js:861"
     ]
   },
   {
     "source": "Sent to manager",
     "locations": [
-      "deck.js:993"
+      "deck.js:956"
     ]
   },
   {

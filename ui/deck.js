@@ -855,18 +855,7 @@ export function renderFilePicker(model) {
     fileView.websiteId = "";
   };
   const download = btn(t("Download in background"), "primary", () => {
-    if (!list.value) return;
-    if (!window.qaFileMode) {
-      void DeckDependencies.prompt(model.uid, Number(list.value));
-      return;
-    }
-    window.chrome.webview.postMessage({
-      action: window.qaFileMode && !window.qaNative ? "download" : "nativeDownload",
-      value: model.uid,
-      tab: list.value,
-      browser: browser.value,
-    });
-    if (!window.qaFileMode) openDownloads();
+    if (list.value) void DeckDependencies.prompt(model.uid, Number(list.value));
   });
   download.id = "download-selected";
   const manager = btn(t("Download with Manager"), "secondary", () => startManagerDownload(model.uid, list.value));
@@ -891,39 +880,14 @@ export function renderFilePicker(model) {
     selectedDescription,
     rows,
   ]);
-  if (!window.qaFileMode) fileView.websiteId = requestFileBadges(model.uid, "library");
-  if (window.qaFileMode) {
-    const old = list.querySelector('optgroup[data-file-category="OLD_VERSION"] option');
-    const chosen = list.selectedOptions[0];
-    window.qaFileModel = {
-      latest: chosen?.parentElement.dataset.fileCategory === "MAIN",
-      defaultMatches: chosen?.value === String(model.defaultId),
-      latestByDate: model.files
-        .filter((f) => f.category === "MAIN")
-        .every((f) => f.date <= (model.files.find((f) => f.id === model.defaultId)?.date || 0)),
-      hasChoice: list.options.length > 1,
-      oldVisible: !!old,
-    };
-    if (old) {
-      list.value = old.value;
-      window.qaFileModel.chosen = Number(old.value);
-    } else window.qaFileModel.chosen = model.defaultId;
-    download.click();
-  }
+  fileView.websiteId = requestFileBadges(model.uid, "library");
 }
-window.qaFiles = () => {
-  window.qaFileMode = true;
-  const exists = state.entries.find((m) => m.uid === "d1");
-  if (exists) showFiles(exists);
-  else window.fileQaResult = { noDemo: true };
-};
-DeckBridge.on(["files", "downloadReceipt", "siteFileMarksReset", "filesError", "downloadQa"], (d) => {
+DeckBridge.on(["files", "downloadReceipt", "siteFileMarksReset", "filesError"], (d) => {
   if (d.type === "files") renderFilePicker(d.data);
   if (d.type === "downloadReceipt" && fileView?.uid === d.uid && $("dialog").open)
     fileView.noteReceipt?.(d.fileId, d.downloaded);
   if (d.type === "siteFileMarksReset") fileView?.clearSiteMarks?.();
   if (d.type === "filesError") {
-    if (window.qaFileMode) window.fileQaResult = { error: d.message };
     if (fileView?.uid !== d.uid || !$("dialog").open) return;
     modal([
       el("div", "caption", t("DOWNLOAD")),
@@ -932,7 +896,6 @@ DeckBridge.on(["files", "downloadReceipt", "siteFileMarksReset", "filesError", "
       btn(t("Files on the website ↗"), "secondary", () => send("open", d.uid, "files")),
     ]);
   }
-  if (d.type === "downloadQa" && window.qaFileMode) window.fileQaResult = { ...window.qaFileModel, url: d.url };
 });
 
 export let downloads = [];
@@ -1050,15 +1013,13 @@ export function openDownloads() {
   drawDownloads();
 }
 $("downloadQueue").onclick = openDownloads;
-DeckBridge.on(["transfers", "nxmRequired", "nativeQa"], (d) => {
+DeckBridge.on(["transfers", "nxmRequired"], (d) => {
   if (d.type === "transfers") {
     downloads = d.rows;
     refreshDownloadBadge();
     drawDownloads();
   }
   if (d.type === "nxmRequired") authLink(d);
-  if (d.type === "nativeQa" && window.qaFileMode)
-    window.fileQaResult = { ...window.qaFileModel, native: d.linkRequired, selected: d.fileId };
 });
 export const sidebarArtwork = new Map(),
   sidebarRequested = new Set();
