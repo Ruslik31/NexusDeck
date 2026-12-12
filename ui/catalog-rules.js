@@ -1,7 +1,7 @@
 "use strict";
 import { publish } from "./deck-globals.js";
 // Catalog rules with no page dependencies, so tests import this module as it is.
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   imageSource: [() => imageSource],
 });

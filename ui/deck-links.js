@@ -5,7 +5,7 @@ import { t } from "./deck-locale.js";
 import { $, btn, el, send } from "./deck-dom.js";
 import { modal, notice } from "./deck.js";
 import { showCatalogDetails } from "./catalog-mod.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   deckLinkRoutes: [() => deckLinkRoutes],
   deckLinkChoice: [() => deckLinkChoice],

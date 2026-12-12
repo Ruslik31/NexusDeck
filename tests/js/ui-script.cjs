@@ -1,6 +1,6 @@
 "use strict";
-// Reads a page module as the classic script it was before it became an ES module: relative
-// imports are replaced by the imported file's own (stripped) source, once per call, and the
+// Reads a page module as a classic script, for tests that run it with vm or inline it in a page:
+// relative imports are replaced by the imported file's own (stripped) source, once per call, and
 // top-level "export" keywords are removed. Its publish() and globalThis assignments still put its
 // API on the global object, so tests run it with vm or inline it in a page as before.
 // Files named in external are not inlined: the test provides their names as globals instead,

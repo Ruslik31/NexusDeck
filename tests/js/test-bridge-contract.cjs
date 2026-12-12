@@ -16,7 +16,7 @@ function sentActions() {
   const found = new Map();
   const add = (name, file) => found.set(name, [...(found.get(name) || []), file]);
   // Wrappers whose first parameter is the action, e.g. catSend(action, data) and send(action, value, tab).
-  // They are globals of the classic scripts, so one file may call a wrapper another file defines.
+  // One module may export a wrapper that other modules import and call.
   const wrappers = new Set(["DeckBridge.send", "DeckBridge.request"]);
   for (const file of uiFiles)
     for (const m of read(file).matchAll(/(?:function\s+(\w+)|(?:const|let)\s+(\w+)\s*=)\s*\(\s*action\b/g))

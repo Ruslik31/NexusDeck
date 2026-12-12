@@ -66,7 +66,7 @@ import {
   nextLatestSerial,
   showCatalogDetails,
 } from "./catalog-mod.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   catalogRequest: [() => catalogRequest],
   catPage: [() => catPage, (v) => (catPage = v)],

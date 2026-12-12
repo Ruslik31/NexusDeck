@@ -5,7 +5,7 @@ import { t } from "./deck-locale.js";
 import { displayBytes, formatDate, notice } from "./deck.js";
 import { catNum } from "./catalog.js";
 import { offerDeckLink } from "./deck-links.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   DeckDependencies: [() => DeckDependencies],
 });

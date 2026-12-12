@@ -29,7 +29,7 @@ import { DeckBridge } from "./bridge.js";
 import { advancedFilters, setAdvancedFilters } from "./catalog-filters.js";
 // The catalog game picker: the game list it searches, its "All", "From my downloads" and tracked
 // scopes, and the same picker for the library. catalog.js owns the mod search itself.
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   gameRequest: [() => gameRequest],
   catGameRows: [() => catGameRows, (v) => (catGameRows = v)],

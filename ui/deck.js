@@ -21,7 +21,7 @@ import {
   showCatalogDetails,
   showModFromLibrary,
 } from "./catalog-mod.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   state: [() => state, (v) => (state = v)],
   view: [() => view, (v) => (view = v)],

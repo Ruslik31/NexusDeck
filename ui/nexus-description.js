@@ -1,7 +1,7 @@
 "use strict";
 import { publish } from "./deck-globals.js";
 import { t } from "./deck-locale.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   NexusDescription: [() => NexusDescription],
 });
@@ -387,4 +387,3 @@ export const NexusDescription = (() => {
   }
   return { render, collectionImageUrl };
 })();
-// Classic scripts, the host and QA still reach it through the global object.

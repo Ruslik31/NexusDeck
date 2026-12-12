@@ -26,7 +26,7 @@ import {
 import { offerDeckLink } from "./deck-links.js";
 import { advancedFilters, restoreAdvancedState, setAdvancedFilters } from "./catalog-filters.js";
 import { closeGamePicker, drawGamePicker } from "./catalog-games.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   authorContext: [() => authorContext],
   appendAuthorBy: [() => appendAuthorBy],

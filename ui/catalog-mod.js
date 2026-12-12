@@ -33,7 +33,7 @@ import { offerDeckLink } from "./deck-links.js";
 import { DeckTranslation } from "./deck-translation.js";
 // The mod sheet the catalog, library and history open: its cover and gallery, tabs, files with
 // their download marks, the description and the Nexus panes. catalog.js owns the search and list.
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   galleryViewer: [() => galleryViewer],
   closeGalleryViewer: [() => closeGalleryViewer],

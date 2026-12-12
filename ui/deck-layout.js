@@ -2,7 +2,7 @@
 import { publish } from "./deck-globals.js";
 import { t } from "./deck-locale.js";
 import { DeckDiskStorage } from "./deck-storage.js";
-// Names other scripts, the host or QA use by name; see deck-globals.js.
+// Names the host or the native QA use by name; see deck-globals.js.
 publish({
   layoutPrefs: [() => layoutPrefs],
   rememberLayout: [() => rememberLayout],
