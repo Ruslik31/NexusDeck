@@ -1,7 +1,7 @@
 "use strict";
 import { publish } from "./deck-globals.js";
 import { DeckBridge } from "./bridge.js";
-import { DeckLocale, t } from "./deck-locale.js";
+import { t } from "./deck-locale.js";
 import { displayBytes, formatDate, notice } from "./deck.js";
 import { catNum } from "./catalog.js";
 import { offerDeckLink } from "./deck-links.js";

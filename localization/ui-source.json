@@ -2,19 +2,19 @@
   {
     "source": "Mods by: ",
     "locations": [
-      "catalog-authors.js:52"
+      "catalog-authors.js:51"
     ]
   },
   {
     "source": "Search this author's mods",
     "locations": [
-      "catalog-authors.js:75"
+      "catalog-authors.js:74"
     ]
   },
   {
     "source": "For example, sasnikol",
     "locations": [
-      "catalog-authors.js:77"
+      "catalog-authors.js:76"
     ]
   },
   {
@@ -26,53 +26,53 @@
   {
     "source": "Looking up the Nexus Mods profile…",
     "locations": [
-      "catalog-authors.js:110"
+      "catalog-authors.js:109"
     ]
   },
   {
     "source": "Published by: ",
     "locations": [
-      "catalog-authors.js:112"
+      "catalog-authors.js:111"
     ]
   },
   {
     "source": "The Nexus profile is unavailable. Showing mods with this author credit.",
     "locations": [
-      "catalog-authors.js:114"
+      "catalog-authors.js:113"
     ]
   },
   {
     "source": "No matching user account. Showing mods with this author credit.",
     "locations": [
-      "catalog-authors.js:115"
+      "catalog-authors.js:114"
     ]
   },
   {
     "source": "Uploaded by: ",
     "locations": [
-      "catalog-authors.js:257"
+      "catalog-authors.js:256"
     ]
   },
   {
     "source": "Updated ",
     "locations": [
-      "catalog-authors.js:262",
-      "catalog.js:894",
-      "deck.js:264",
-      "deck.js:530"
+      "catalog-authors.js:261",
+      "catalog.js:427",
+      "deck.js:261",
+      "deck.js:527"
     ]
   },
   {
     "source": "Title",
     "locations": [
-      "catalog-filters.js:40"
+      "catalog-filters.js:38"
     ]
   },
   {
     "source": "Description",
     "locations": [
-      "catalog-filters.js:41",
-      "catalog.js:1164",
+      "catalog-filters.js:39",
+      "catalog.js:697",
       "collections.js:517",
       "collections.js:678"
     ]
@@ -80,309 +80,309 @@
   {
     "source": "Author",
     "locations": [
-      "catalog-filters.js:42"
+      "catalog-filters.js:40"
     ]
   },
   {
     "source": "Uploader",
     "locations": [
-      "catalog-filters.js:43"
+      "catalog-filters.js:41"
     ]
   },
   {
     "source": "Main file size (MB)",
     "locations": [
-      "catalog-filters.js:46"
+      "catalog-filters.js:44"
     ]
   },
   {
     "source": "Downloads",
     "locations": [
-      "catalog-filters.js:47",
-      "catalog.js:1166",
+      "catalog-filters.js:45",
+      "catalog.js:699",
       "collections.js:165",
-      "deck.js:112",
-      "deck.js:1020",
+      "deck.js:109",
+      "deck.js:1017",
       "index.html [text]"
     ]
   },
   {
     "source": "Endorsements",
     "locations": [
-      "catalog-filters.js:48",
+      "catalog-filters.js:46",
       "collections.js:158"
     ]
   },
   {
     "source": "Hide translations",
     "locations": [
-      "catalog-filters.js:51"
+      "catalog-filters.js:49"
     ]
   },
   {
     "source": "Vortex support",
     "locations": [
-      "catalog-filters.js:52"
+      "catalog-filters.js:50"
     ]
   },
   {
     "source": "Only mods that have been updated",
     "locations": [
-      "catalog-filters.js:53"
+      "catalog-filters.js:51"
     ]
   },
   {
     "source": "Category",
     "locations": [
-      "catalog-filters.js:107",
+      "catalog-filters.js:105",
       "index.html [text]"
     ]
   },
   {
     "source": "Include tag",
     "locations": [
-      "catalog-filters.js:108"
+      "catalog-filters.js:106"
     ]
   },
   {
     "source": "Exclude tag",
     "locations": [
-      "catalog-filters.js:109"
+      "catalog-filters.js:107"
     ]
   },
   {
     "source": "Language",
     "locations": [
-      "catalog-filters.js:110",
+      "catalog-filters.js:108",
       "mod-relations.js:166"
     ]
   },
   {
     "source": "Adult content only",
     "locations": [
-      "catalog-filters.js:122",
-      "catalog-filters.js:325"
+      "catalog-filters.js:120",
+      "catalog-filters.js:323"
     ]
   },
   {
     "source": "Any content rating",
     "locations": [
-      "catalog-filters.js:122"
+      "catalog-filters.js:120"
     ]
   },
   {
     "source": "Any time",
     "locations": [
-      "catalog-filters.js:130",
-      "catalog-filters.js:132"
+      "catalog-filters.js:128",
+      "catalog-filters.js:130"
     ]
   },
   {
     "source": "Filters · ",
     "locations": [
-      "catalog-filters.js:138"
+      "catalog-filters.js:136"
     ]
   },
   {
     "source": "Advanced filters",
     "locations": [
-      "catalog-filters.js:138",
+      "catalog-filters.js:136",
       "index.html [text]"
     ]
   },
   {
     "source": "Remove: ",
     "locations": [
-      "catalog-filters.js:152"
+      "catalog-filters.js:150"
     ]
   },
   {
     "source": "Remove ",
     "locations": [
-      "catalog-filters.js:206"
+      "catalog-filters.js:204"
     ]
   },
   {
     "source": "Select up to 100 options in each group.",
     "locations": [
-      "catalog-filters.js:222"
+      "catalog-filters.js:220"
     ]
   },
   {
     "source": "Loading…",
     "locations": [
-      "catalog-filters.js:244"
+      "catalog-filters.js:242"
     ]
   },
   {
     "source": "Couldn't load the list.",
     "locations": [
-      "catalog-filters.js:244"
+      "catalog-filters.js:242"
     ]
   },
   {
     "source": "No matches.",
     "locations": [
-      "catalog-filters.js:244"
+      "catalog-filters.js:242"
     ]
   },
   {
     "source": "Categories · match any selected",
     "locations": [
-      "catalog-filters.js:258"
+      "catalog-filters.js:256"
     ]
   },
   {
     "source": "Find a category",
     "locations": [
-      "catalog-filters.js:258"
+      "catalog-filters.js:256"
     ]
   },
   {
     "source": "Languages · match any selected",
     "locations": [
-      "catalog-filters.js:259"
+      "catalog-filters.js:257"
     ]
   },
   {
     "source": "Find a language",
     "locations": [
-      "catalog-filters.js:259"
+      "catalog-filters.js:257"
     ]
   },
   {
     "source": "Include tags · match all selected",
     "locations": [
-      "catalog-filters.js:260"
+      "catalog-filters.js:258"
     ]
   },
   {
     "source": "Find a tag to include",
     "locations": [
-      "catalog-filters.js:260"
+      "catalog-filters.js:258"
     ]
   },
   {
     "source": "Exclude tags",
     "locations": [
-      "catalog-filters.js:261"
+      "catalog-filters.js:259"
     ]
   },
   {
     "source": "Find a tag to exclude",
     "locations": [
-      "catalog-filters.js:261"
+      "catalog-filters.js:259"
     ]
   },
   {
     "source": "Search by field",
     "locations": [
-      "catalog-filters.js:267"
+      "catalog-filters.js:265"
     ]
   },
   {
     "source": "Ranges",
     "locations": [
-      "catalog-filters.js:280"
+      "catalog-filters.js:278"
     ]
   },
   {
     "source": "Min",
     "locations": [
-      "catalog-filters.js:285"
+      "catalog-filters.js:283"
     ]
   },
   {
     "source": "Max",
     "locations": [
-      "catalog-filters.js:286"
+      "catalog-filters.js:284"
     ]
   },
   {
     "source": "None",
     "locations": [
-      "catalog-filters.js:297"
+      "catalog-filters.js:295"
     ]
   },
   {
     "source": "More options",
     "locations": [
-      "catalog-filters.js:308"
+      "catalog-filters.js:306"
     ]
   },
   {
     "source": "Adult content",
     "locations": [
-      "catalog-filters.js:319"
+      "catalog-filters.js:317"
     ]
   },
   {
     "source": "Hide",
     "locations": [
-      "catalog-filters.js:323"
+      "catalog-filters.js:321"
     ]
   },
   {
     "source": "Any",
     "locations": [
-      "catalog-filters.js:324"
+      "catalog-filters.js:322"
     ]
   },
   {
     "source": ": check the range limits.",
     "locations": [
-      "catalog-filters.js:376"
+      "catalog-filters.js:374"
     ]
   },
   {
     "source": "By mod count in this section",
     "locations": [
-      "catalog.js:482"
+      "catalog-games.js:142"
     ]
   },
   {
     "source": "By my downloads",
     "locations": [
-      "catalog.js:484"
+      "catalog-games.js:144"
     ]
   },
   {
     "source": "By tracked mods",
     "locations": [
-      "catalog.js:486"
+      "catalog-games.js:146"
     ]
   },
   {
     "source": "By mod count",
     "locations": [
-      "catalog.js:487",
+      "catalog-games.js:147",
       "index.html [text]"
     ]
   },
   {
     "source": " mods",
     "locations": [
-      "catalog.js:546"
+      "catalog-games.js:205"
     ]
   },
   {
     "source": " in history",
     "locations": [
-      "catalog.js:548"
+      "catalog-games.js:207"
     ]
   },
   {
     "source": " tracked",
     "locations": [
-      "catalog.js:550"
+      "catalog-games.js:209"
     ]
   },
   {
     "source": "All games",
     "locations": [
-      "catalog-filters.js:419",
-      "catalog.js:566",
-      "catalog.js:571",
+      "catalog-filters.js:417",
+      "catalog-games.js:225",
+      "catalog-games.js:230",
       "collections.js:327",
       "viewing-history.js:332",
       "index.html [text]"
@@ -391,8 +391,8 @@
   {
     "source": "Fetching results…",
     "locations": [
-      "catalog.js:585",
-      "catalog.js:704",
+      "catalog-games.js:244",
+      "catalog-games.js:363",
       "collection-downloads.js:28",
       "collections.js:281",
       "collections.js:478",
@@ -403,57 +403,57 @@
   {
     "source": "Retry loading ↻",
     "locations": [
-      "catalog.js:587"
+      "catalog-games.js:246"
     ]
   },
   {
     "source": "More games ↓",
     "locations": [
-      "catalog.js:588",
+      "catalog-games.js:247",
       "index.html [text]"
     ]
   },
   {
     "source": "Games in this section: ",
     "locations": [
-      "catalog.js:593"
+      "catalog-games.js:252"
     ]
   },
   {
     "source": "No games found in this section.",
     "locations": [
-      "catalog.js:593"
+      "catalog-games.js:252"
     ]
   },
   {
     "source": "Loading games…",
     "locations": [
-      "catalog.js:595"
+      "catalog-games.js:254"
     ]
   },
   {
     "source": "Connect your Nexus account to see games with tracked mods. ",
     "locations": [
-      "catalog.js:598"
+      "catalog-games.js:257"
     ]
   },
   {
     "source": "Connect",
     "locations": [
-      "catalog.js:599"
+      "catalog-games.js:258"
     ]
   },
   {
     "source": "Couldn't load the list. ",
     "locations": [
-      "catalog.js:606"
+      "catalog-games.js:265"
     ]
   },
   {
     "source": "Retry",
     "locations": [
-      "catalog.js:607",
-      "catalog.js:1526",
+      "catalog-games.js:266",
+      "catalog.js:1059",
       "collections.js:319",
       "collections.js:491",
       "collections.js:814",
@@ -466,123 +466,123 @@
   {
     "source": "No games in your imported history.",
     "locations": [
-      "catalog.js:612"
+      "catalog-games.js:271"
     ]
   },
   {
     "source": "You aren't tracking any mods on Nexus yet.",
     "locations": [
-      "catalog.js:614",
-      "deck.js:227"
+      "catalog-games.js:273",
+      "deck.js:224"
     ]
   },
   {
     "source": "No games found.",
     "locations": [
-      "catalog.js:615"
+      "catalog-games.js:274"
     ]
   },
   {
     "source": "Only games in your imported Nexus Deck history.",
     "locations": [
-      "catalog.js:617"
+      "catalog-games.js:276"
     ]
   },
   {
     "source": "From the mods you track on Nexus. ",
     "locations": [
-      "catalog.js:620"
+      "catalog-games.js:279"
     ]
   },
   {
     "source": "Refresh",
     "locations": [
-      "catalog.js:621",
+      "catalog-games.js:280",
       "nexus-sections.js:141"
     ]
   },
   {
     "source": " · more below",
     "locations": [
-      "catalog.js:626"
+      "catalog-games.js:285"
     ]
   },
   {
     "source": "All categories",
     "locations": [
-      "catalog.js:856",
+      "catalog.js:389",
       "index.html [text]"
     ]
   },
   {
     "source": "Favorite: ",
     "locations": [
-      "catalog.js:872",
-      "deck.js:285",
-      "deck.js:510"
+      "catalog.js:405",
+      "deck.js:282",
+      "deck.js:507"
     ]
   },
   {
     "source": "No summary available.",
     "locations": [
-      "catalog.js:880"
+      "catalog.js:413"
     ]
   },
   {
     "source": "Versions",
     "locations": [
-      "catalog.js:892",
-      "catalog.js:1172"
+      "catalog.js:425",
+      "catalog.js:705"
     ]
   },
   {
     "source": "Loading the catalog…",
     "locations": [
-      "catalog.js:913"
+      "catalog.js:446"
     ]
   },
   {
     "source": "Loading mods from Nexus Mods…",
     "locations": [
-      "catalog.js:914"
+      "catalog.js:447"
     ]
   },
   {
     "source": "Connection error",
     "locations": [
-      "catalog.js:916"
+      "catalog.js:449"
     ]
   },
   {
     "source": "Couldn't load the catalog. Try the request again.",
     "locations": [
-      "catalog.js:917"
+      "catalog.js:450"
     ]
   },
   {
     "source": "Results: ",
     "locations": [
-      "catalog.js:919"
+      "catalog.js:452"
     ]
   },
   {
     "source": "No mods found. Change your search or clear some filters.",
     "locations": [
-      "catalog.js:921"
+      "catalog.js:454"
     ]
   },
   {
     "source": "Choose a tag from the suggestions.",
     "locations": [
-      "catalog.js:954"
+      "catalog.js:487"
     ]
   },
   {
     "source": "↓ Download",
     "locations": [
-      "catalog.js:1003",
-      "catalog.js:1042",
-      "catalog.js:1582",
+      "catalog.js:536",
+      "catalog.js:575",
+      "catalog.js:1115",
       "mod-relations.js:50",
       "mod-relations.js:190"
     ]
@@ -590,47 +590,47 @@
   {
     "source": "Download the latest main file in the background",
     "locations": [
-      "catalog.js:1009",
-      "catalog.js:1281"
+      "catalog.js:542",
+      "catalog.js:814"
     ]
   },
   {
     "source": "Download the latest version: ",
     "locations": [
-      "catalog.js:1010"
+      "catalog.js:543"
     ]
   },
   {
     "source": "Queued: ",
     "locations": [
-      "catalog.js:1060"
+      "catalog.js:593"
     ]
   },
   {
     "source": "Activity log",
     "locations": [
-      "catalog.js:1071"
+      "catalog.js:604"
     ]
   },
   {
     "source": "Posts",
     "locations": [
-      "catalog.js:1072",
-      "catalog.js:1168"
+      "catalog.js:605",
+      "catalog.js:701"
     ]
   },
   {
     "source": "Bugs",
     "locations": [
-      "catalog.js:1073",
-      "catalog.js:1169"
+      "catalog.js:606",
+      "catalog.js:702"
     ]
   },
   {
     "source": "Videos",
     "locations": [
-      "catalog.js:1074",
-      "catalog.js:1171",
+      "catalog.js:607",
+      "catalog.js:704",
       "nexus-description.js:203",
       "nexus-sections.js:227"
     ]
@@ -638,54 +638,54 @@
   {
     "source": "Documentation",
     "locations": [
-      "catalog.js:1075",
-      "catalog.js:1178"
+      "catalog.js:608",
+      "catalog.js:711"
     ]
   },
   {
     "source": "Articles",
     "locations": [
-      "catalog.js:1076",
-      "catalog.js:1177"
+      "catalog.js:609",
+      "catalog.js:710"
     ]
   },
   {
     "source": "Forum",
     "locations": [
-      "catalog.js:1077",
-      "catalog.js:1176"
+      "catalog.js:610",
+      "catalog.js:709"
     ]
   },
   {
     "source": "Statistics",
     "locations": [
-      "catalog.js:1078",
-      "catalog.js:1179"
+      "catalog.js:611",
+      "catalog.js:712"
     ]
   },
   {
     "source": "100% / Fit",
     "locations": [
-      "catalog.js:1105"
+      "catalog.js:638"
     ]
   },
   {
     "source": "Close ×",
     "locations": [
-      "catalog.js:1108",
+      "catalog.js:641",
       "nexus-sections.js:92"
     ]
   },
   {
     "source": "Image viewer",
     "locations": [
-      "catalog.js:1111"
+      "catalog.js:644"
     ]
   },
   {
     "source": "Mod image",
     "locations": [
-      "catalog.js:1113",
+      "catalog.js:646",
       "nexus-description.js:253",
       "nexus-description.js:319"
     ]
@@ -693,13 +693,13 @@
   {
     "source": "Requirements",
     "locations": [
-      "catalog.js:1167"
+      "catalog.js:700"
     ]
   },
   {
     "source": "Images",
     "locations": [
-      "catalog.js:1170",
+      "catalog.js:703",
       "collections.js:660",
       "collections.js:670"
     ]
@@ -707,14 +707,14 @@
   {
     "source": "Log",
     "locations": [
-      "catalog.js:1173"
+      "catalog.js:706"
     ]
   },
   {
     "source": "Update available",
     "locations": [
-      "catalog.js:1192",
-      "deck.js:160",
+      "catalog.js:725",
+      "deck.js:157",
       "viewing-history.js:31",
       "index.html [text]"
     ]
@@ -722,7 +722,7 @@
   {
     "source": "Downloaded",
     "locations": [
-      "catalog.js:1193",
+      "catalog.js:726",
       "viewing-history.js:32",
       "index.html [text]"
     ]
@@ -730,7 +730,7 @@
   {
     "source": "Not downloaded",
     "locations": [
-      "catalog.js:1194",
+      "catalog.js:727",
       "viewing-history.js:33",
       "index.html [text]"
     ]
@@ -738,96 +738,96 @@
   {
     "source": "Download history not checked",
     "locations": [
-      "catalog.js:1195"
+      "catalog.js:728"
     ]
   },
   {
     "source": "Downloaded ",
     "locations": [
-      "catalog.js:1203",
-      "deck.js:274"
+      "catalog.js:736",
+      "deck.js:271"
     ]
   },
   {
     "source": "Unknown date",
     "locations": [
-      "catalog.js:1208"
+      "catalog.js:741"
     ]
   },
   {
     "source": "Open full-size cover",
     "locations": [
-      "catalog.js:1226"
+      "catalog.js:759"
     ]
   },
   {
     "source": "Mod sections",
     "locations": [
-      "catalog.js:1274"
+      "catalog.js:807"
     ]
   },
   {
     "source": "↓ Latest version",
     "locations": [
-      "catalog.js:1280"
+      "catalog.js:813"
     ]
   },
   {
     "source": "Nexus page ↗",
     "locations": [
-      "catalog.js:1283",
+      "catalog.js:816",
       "collections.js:493",
       "collections.js:590",
-      "deck.js:550"
+      "deck.js:547"
     ]
   },
   {
     "source": "Finding the main file…",
     "locations": [
-      "catalog.js:1381"
+      "catalog.js:914"
     ]
   },
   {
     "source": "Video from the description",
     "locations": [
-      "catalog.js:1422"
+      "catalog.js:955"
     ]
   },
   {
     "source": "Full description",
     "locations": [
-      "catalog.js:1499"
+      "catalog.js:1032"
     ]
   },
   {
     "source": "No full description available.",
     "locations": [
-      "catalog.js:1500",
+      "catalog.js:1033",
       "collections.js:681"
     ]
   },
   {
     "source": "Loading the description…",
     "locations": [
-      "catalog.js:1500"
+      "catalog.js:1033"
     ]
   },
   {
     "source": "Loading requirements…",
     "locations": [
-      "catalog.js:1505"
+      "catalog.js:1038"
     ]
   },
   {
     "source": "Couldn't load requirements.",
     "locations": [
-      "catalog.js:1509"
+      "catalog.js:1042"
     ]
   },
   {
     "source": "Open on Nexus ↗",
     "locations": [
-      "catalog.js:1509",
+      "catalog.js:1042",
       "mod-relations.js:133",
       "mod-relations.js:146"
     ]
@@ -835,84 +835,84 @@
   {
     "source": "No required files listed on Nexus.",
     "locations": [
-      "catalog.js:1513"
+      "catalog.js:1046"
     ]
   },
   {
     "source": "Couldn't get the files from Nexus.",
     "locations": [
-      "catalog.js:1525"
+      "catalog.js:1058"
     ]
   },
   {
     "source": "Files on Nexus ↗",
     "locations": [
-      "catalog.js:1527",
-      "catalog.js:1554",
-      "catalog.js:1599"
+      "catalog.js:1060",
+      "catalog.js:1087",
+      "catalog.js:1132"
     ]
   },
   {
     "source": "Loading the file list…",
     "locations": [
-      "catalog.js:1529"
+      "catalog.js:1062"
     ]
   },
   {
     "source": "Nexus didn't provide file notes. You can read the full changelog on the website.",
     "locations": [
-      "catalog.js:1535"
+      "catalog.js:1068"
     ]
   },
   {
     "source": "Full changelog on Nexus ↗",
     "locations": [
-      "catalog.js:1550"
+      "catalog.js:1083"
     ]
   },
   {
     "source": "No files available.",
     "locations": [
-      "catalog.js:1554"
+      "catalog.js:1087"
     ]
   },
   {
     "source": "Download ",
     "locations": [
-      "catalog.js:1585",
-      "deck.js:514"
+      "catalog.js:1118",
+      "deck.js:511"
     ]
   },
   {
     "source": "Open the queue",
     "locations": [
-      "catalog.js:1599"
+      "catalog.js:1132"
     ]
   },
   {
     "source": "Open image ",
     "locations": [
-      "catalog.js:1611",
+      "catalog.js:1144",
       "nexus-sections.js:193"
     ]
   },
   {
     "source": "of ",
     "locations": [
-      "catalog.js:1635",
+      "catalog.js:1168",
       "collections.js:239"
     ]
   },
   {
     "source": "Queued · v",
     "locations": [
-      "catalog.js:1392"
+      "catalog.js:925"
     ]
   },
   {
     "source": "Added to queue",
     "locations": [
-      "catalog.js:1392"
+      "catalog.js:925"
     ]
   },
   {
@@ -1133,619 +1133,619 @@
   {
     "source": "Tracked",
     "locations": [
-      "deck.js:100",
+      "deck.js:97",
       "index.html [text]"
     ]
   },
   {
     "source": "Catalog",
     "locations": [
-      "deck.js:101",
+      "deck.js:98",
       "index.html [text]"
     ]
   },
   {
     "source": "Library",
     "locations": [
-      "deck.js:102",
+      "deck.js:99",
       "index.html [text]"
     ]
   },
   {
     "source": "Updates",
     "locations": [
-      "deck.js:103",
+      "deck.js:100",
       "index.html [text]"
     ]
   },
   {
     "source": "Favorites",
     "locations": [
-      "deck.js:104",
-      "deck.js:114",
+      "deck.js:101",
+      "deck.js:111",
       "index.html [text]"
     ]
   },
   {
     "source": "Browsing history",
     "locations": [
-      "deck.js:105",
-      "deck.js:115",
+      "deck.js:102",
+      "deck.js:112",
       "index.html [text]"
     ]
   },
   {
     "source": "No status",
     "locations": [
-      "deck.js:106",
-      "deck.js:116",
-      "deck.js:404"
+      "deck.js:103",
+      "deck.js:113",
+      "deck.js:401"
     ]
   },
   {
     "source": "Tracked mods",
     "locations": [
-      "deck.js:110"
+      "deck.js:107"
     ]
   },
   {
     "source": "Nexus Mods catalog",
     "locations": [
-      "deck.js:111"
+      "deck.js:108"
     ]
   },
   {
     "source": "Updates available",
     "locations": [
-      "deck.js:113"
+      "deck.js:110"
     ]
   },
   {
     "source": "Up to date",
     "locations": [
-      "deck.js:162"
+      "deck.js:159"
     ]
   },
   {
     "source": "Not checked",
     "locations": [
-      "deck.js:163"
+      "deck.js:160"
     ]
   },
   {
     "source": "Load tracked mods from Nexus.",
     "locations": [
-      "deck.js:221"
+      "deck.js:218"
     ]
   },
   {
     "source": "Loading tracked mods…",
     "locations": [
-      "deck.js:222"
+      "deck.js:219"
     ]
   },
   {
     "source": "Connect your Nexus account to see tracked mods.",
     "locations": [
-      "deck.js:223"
+      "deck.js:220"
     ]
   },
   {
     "source": "Couldn't load tracked mods.",
     "locations": [
-      "deck.js:224"
+      "deck.js:221"
     ]
   },
   {
     "source": "Tracked mods: ",
     "locations": [
-      "deck.js:226"
+      "deck.js:223"
     ]
   },
   {
     "source": "Connect Nexus",
     "locations": [
       "collection-downloads.js:17",
-      "deck.js:230",
-      "deck.js:382",
+      "deck.js:227",
+      "deck.js:379",
       "index.html [text]"
     ]
   },
   {
     "source": "↻ Refresh list",
     "locations": [
-      "deck.js:232"
+      "deck.js:229"
     ]
   },
   {
     "source": "No version available",
     "locations": [
-      "deck.js:263"
+      "deck.js:260"
     ]
   },
   {
     "source": "Unknown update date",
     "locations": [
-      "deck.js:264"
+      "deck.js:261"
     ]
   },
   {
     "source": "↓ Files",
     "locations": [
-      "deck.js:277"
+      "deck.js:274"
     ]
   },
   {
     "source": "Files: ",
     "locations": [
-      "deck.js:280"
+      "deck.js:277"
     ]
   },
   {
     "source": "hasn't run yet",
     "locations": [
-      "deck.js:322"
+      "deck.js:319"
     ]
   },
   {
     "source": "Import history automatically",
     "locations": [
-      "deck.js:337"
+      "deck.js:334"
     ]
   },
   {
     "source": "Sign in again via “Import history”.",
     "locations": [
-      "deck.js:340"
+      "deck.js:337"
     ]
   },
   {
     "source": "Last sync: ",
     "locations": [
-      "deck.js:342"
+      "deck.js:339"
     ]
   },
   {
     "source": "Requires signing in to Nexus inside Deck.",
     "locations": [
-      "deck.js:343"
+      "deck.js:340"
     ]
   },
   {
     "source": "Check for updates automatically",
     "locations": [
-      "deck.js:347"
+      "deck.js:344"
     ]
   },
   {
     "source": "Last check: ",
     "locations": [
-      "deck.js:349"
+      "deck.js:346"
     ]
   },
   {
     "source": "DEMO · EXAMPLES",
     "locations": [
-      "deck.js:378",
+      "deck.js:375",
       "index.html [text]"
     ]
   },
   {
     "source": "LOCAL LIBRARY",
     "locations": [
-      "deck.js:381"
+      "deck.js:378"
     ]
   },
   {
     "source": "Checked ",
     "locations": [
-      "deck.js:390",
-      "deck.js:719"
+      "deck.js:387",
+      "deck.js:716"
     ]
   },
   {
     "source": "Checking…",
     "locations": [
-      "deck.js:391"
+      "deck.js:388"
     ]
   },
   {
     "source": "↻ Check for mod updates",
     "locations": [
-      "deck.js:392"
+      "deck.js:389"
     ]
   },
   {
     "source": "Mods in library",
     "locations": [
-      "deck.js:401"
+      "deck.js:398"
     ]
   },
   {
     "source": "With updates",
     "locations": [
-      "deck.js:402"
+      "deck.js:399"
     ]
   },
   {
     "source": "No updates",
     "locations": [
-      "deck.js:403",
-      "deck.js:429"
+      "deck.js:400",
+      "deck.js:426"
     ]
   },
   {
     "source": "Up-to-date mods",
     "locations": [
-      "deck.js:428"
+      "deck.js:425"
     ]
   },
   {
     "source": "Nothing matches these filters.",
     "locations": [
       "collections.js:757",
-      "deck.js:459",
+      "deck.js:456",
       "viewing-history.js:376"
     ]
   },
   {
     "source": "There's nothing here yet.",
     "locations": [
-      "deck.js:461"
+      "deck.js:458"
     ]
   },
   {
     "source": "Import your history to fill your library.",
     "locations": [
-      "deck.js:462"
+      "deck.js:459"
     ]
   },
   {
     "source": "Choose a file to download",
     "locations": [
-      "deck.js:515"
+      "deck.js:512"
     ]
   },
   {
     "source": "Author: ",
     "locations": [
-      "deck.js:522"
+      "deck.js:519"
     ]
   },
   {
     "source": "Download",
     "locations": [
-      "deck.js:551"
+      "deck.js:548"
     ]
   },
   {
     "source": "Changes ↗",
     "locations": [
-      "deck.js:552"
+      "deck.js:549"
     ]
   },
   {
     "source": "Description not loaded.",
     "locations": [
-      "deck.js:558"
+      "deck.js:555"
     ]
   },
   {
     "source": "Downloaded: ",
     "locations": [
-      "catalog.js:1439",
-      "deck.js:559",
-      "deck.js:844"
+      "catalog.js:972",
+      "deck.js:556",
+      "deck.js:841"
     ]
   },
   {
     "source": " · Last updated: ",
     "locations": [
-      "deck.js:559"
+      "deck.js:556"
     ]
   },
   {
     "source": "Nexus version: ",
     "locations": [
-      "deck.js:564"
+      "deck.js:561"
     ]
   },
   {
     "source": " · Endorsements: ",
     "locations": [
-      "deck.js:564"
+      "deck.js:561"
     ]
   },
   {
     "source": "Nexus version: unknown",
     "locations": [
-      "deck.js:565"
+      "deck.js:562"
     ]
   },
   {
     "source": "Personal Nexus Mods API key",
     "locations": [
-      "deck.js:598"
+      "deck.js:595"
     ]
   },
   {
     "source": "Open API access ↗",
     "locations": [
-      "deck.js:612"
+      "deck.js:609"
     ]
   },
   {
     "source": "Connect API key",
     "locations": [
-      "deck.js:613"
+      "deck.js:610"
     ]
   },
   {
     "source": "Show demo",
     "locations": [
-      "deck.js:621"
+      "deck.js:618"
     ]
   },
   {
     "source": "My library",
     "locations": [
-      "deck.js:625"
+      "deck.js:622"
     ]
   },
   {
     "source": "Disconnect and clear data",
     "locations": [
-      "deck.js:629"
+      "deck.js:626"
     ]
   },
   {
     "source": "SETTINGS",
     "locations": [
-      "deck.js:635"
+      "deck.js:632"
     ]
   },
   {
     "source": "Account: ",
     "locations": [
-      "deck.js:636"
+      "deck.js:633"
     ]
   },
   {
     "source": "Connect to Nexus Mods",
     "locations": [
-      "deck.js:636"
+      "deck.js:633"
     ]
   },
   {
     "source": "Use the button below to open API Access. Create or copy your Personal API Key in your Nexus Mods account, paste it here, and select “Connect API key”.",
     "locations": [
-      "deck.js:603"
+      "deck.js:600"
     ]
   },
   {
     "source": "The key is needed to check for updates, view tracked mods, and download files. To import your history, sign in to the same account on the Nexus Mods website. The key is stored encrypted on this PC.",
     "locations": [
-      "deck.js:643"
+      "deck.js:640"
     ]
   },
   {
     "source": "Update status compares with your last Nexus download, not with the files installed in your game.",
     "locations": [
-      "deck.js:647"
+      "deck.js:644"
     ]
   },
   {
     "source": "Sync",
     "locations": [
-      "deck.js:651"
+      "deck.js:648"
     ]
   },
   {
     "source": "Translation",
     "locations": [
-      "deck.js:653"
+      "deck.js:650"
     ]
   },
   {
     "source": "Appearance",
     "locations": [
-      "deck.js:655"
+      "deck.js:652"
     ]
   },
   {
     "source": "Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0.",
     "locations": [
-      "deck.js:658"
+      "deck.js:655"
     ]
   },
   {
     "source": "Main files",
     "locations": [
-      "deck.js:754"
+      "deck.js:751"
     ]
   },
   {
     "source": "Patches and updates",
     "locations": [
-      "deck.js:755"
+      "deck.js:752"
     ]
   },
   {
     "source": "Optional files",
     "locations": [
-      "deck.js:756"
+      "deck.js:753"
     ]
   },
   {
     "source": "Miscellaneous",
     "locations": [
-      "deck.js:757"
+      "deck.js:754"
     ]
   },
   {
     "source": "Old versions",
     "locations": [
-      "deck.js:758"
+      "deck.js:755"
     ]
   },
   {
     "source": "DOWNLOAD",
     "locations": [
-      "deck.js:768",
-      "deck.js:795",
-      "deck.js:887",
-      "deck.js:905"
+      "deck.js:765",
+      "deck.js:792",
+      "deck.js:884",
+      "deck.js:902"
     ]
   },
   {
     "source": "Loading the Nexus Mods file list…",
     "locations": [
-      "deck.js:770"
+      "deck.js:767"
     ]
   },
   {
     "source": " B",
     "locations": [
-      "deck.js:776"
+      "deck.js:773"
     ]
   },
   {
     "source": " KB",
     "locations": [
-      "deck.js:777"
+      "deck.js:774"
     ]
   },
   {
     "source": " MB",
     "locations": [
-      "deck.js:778"
+      "deck.js:775"
     ]
   },
   {
     "source": " GB",
     "locations": [
-      "deck.js:779"
+      "deck.js:776"
     ]
   },
   {
     "source": "Choose a file. Deck will use the normal Nexus download in the background. Free accounts require sign-in via “Import history”.",
     "locations": [
-      "deck.js:786"
+      "deck.js:783"
     ]
   },
   {
     "source": "Files on the website ↗",
     "locations": [
-      "deck.js:791",
-      "deck.js:908"
+      "deck.js:788",
+      "deck.js:905"
     ]
   },
   {
     "source": "Nexus didn't list any downloadable files.",
     "locations": [
-      "deck.js:797"
+      "deck.js:794"
     ]
   },
   {
     "source": "File version",
     "locations": [
-      "deck.js:803"
+      "deck.js:800"
     ]
   },
   {
     "source": "File and version",
     "locations": [
-      "deck.js:806"
+      "deck.js:803"
     ]
   },
   {
     "source": "Browser",
     "locations": [
-      "deck.js:830"
+      "deck.js:827"
     ]
   },
   {
     "source": "Default browser",
     "locations": [
-      "deck.js:831"
+      "deck.js:828"
     ]
   },
   {
     "source": "Latest main file",
     "locations": [
-      "deck.js:840"
+      "deck.js:837"
     ]
   },
   {
     "source": "Download in background",
     "locations": [
-      "deck.js:869"
+      "deck.js:866"
     ]
   },
   {
     "source": "Paste NXM link",
     "locations": [
-      "deck.js:878"
+      "deck.js:875"
     ]
   },
   {
     "source": "Use the link Nexus has already issued for this file, if available.",
     "locations": [
-      "deck.js:882"
+      "deck.js:879"
     ]
   },
   {
     "source": "Nexus download permission for the selected file",
     "locations": [
-      "deck.js:919"
+      "deck.js:916"
     ]
   },
   {
     "source": "Start download",
     "locations": [
-      "deck.js:922"
+      "deck.js:919"
     ]
   },
   {
     "source": "Paste the NXM link for this file.",
     "locations": [
-      "deck.js:925"
+      "deck.js:922"
     ]
   },
   {
     "source": "Open file on Nexus ↗",
     "locations": [
-      "deck.js:937"
+      "deck.js:934"
     ]
   },
   {
     "source": "NEXUS DOWNLOAD PERMISSION",
     "locations": [
-      "deck.js:940"
+      "deck.js:937"
     ]
   },
   {
     "source": "A Nexus Mods link is required",
     "locations": [
-      "deck.js:941"
+      "deck.js:938"
     ]
   },
   {
     "source": "With a free account, choose “Mod Manager Download” on the website and confirm. If Nexus has issued an nxm:// link, paste it here to download in Nexus Deck. Your browser only opens if you choose “Open file on Nexus”.",
     "locations": [
-      "deck.js:946"
+      "deck.js:943"
     ]
   },
   {
     "source": "No downloads in this session yet.",
     "locations": [
-      "deck.js:959"
+      "deck.js:956"
     ]
   },
   {
     "source": "Queued",
     "locations": [
-      "deck.js:963",
+      "deck.js:960",
       "mod-dependencies.js:232",
       "mod-dependencies.js:257",
       "mod-dependencies.js:268"
@@ -1754,77 +1754,77 @@
   {
     "source": "Getting link",
     "locations": [
-      "deck.js:964"
+      "deck.js:961"
     ]
   },
   {
     "source": "Permission required",
     "locations": [
-      "deck.js:965"
+      "deck.js:962"
     ]
   },
   {
     "source": "Downloading",
     "locations": [
-      "deck.js:966"
+      "deck.js:963"
     ]
   },
   {
     "source": "Done",
     "locations": [
       "collection-downloads.js:32",
-      "deck.js:967"
+      "deck.js:964"
     ]
   },
   {
     "source": "Canceled",
     "locations": [
       "collection-downloads.js:34",
-      "deck.js:969"
+      "deck.js:966"
     ]
   },
   {
     "source": "Error",
     "locations": [
       "collection-downloads.js:39",
-      "deck.js:970"
+      "deck.js:967"
     ]
   },
   {
     "source": " of ",
     "locations": [
-      "deck.js:988"
+      "deck.js:985"
     ]
   },
   {
     "source": "Completed ",
     "locations": [
-      "deck.js:996"
+      "deck.js:993"
     ]
   },
   {
     "source": "Added ",
     "locations": [
-      "deck.js:996"
+      "deck.js:993"
     ]
   },
   {
     "source": "Cancel task",
     "locations": [
-      "deck.js:1001"
+      "deck.js:998"
     ]
   },
   {
     "source": "Open downloads folder",
     "locations": [
       "collection-downloads.js:79",
-      "deck.js:1023"
+      "deck.js:1020"
     ]
   },
   {
     "source": "↓ Downloads",
     "locations": [
-      "deck.js:1009",
+      "deck.js:1006",
       "index.html [text]"
     ]
   },
@@ -2009,7 +2009,7 @@
   {
     "source": "Game list",
     "locations": [
-      "deck.js:665",
+      "deck.js:662",
       "index.html [aria-label]"
     ]
   },
@@ -2425,7 +2425,7 @@
   {
     "source": "Deck couldn't accept the request. Try again.",
     "locations": [
-      "catalog.js:998"
+      "catalog.js:531"
     ]
   },
   {
@@ -2861,28 +2861,28 @@
   {
     "source": "Check for app updates",
     "locations": [
-      "deck.js:578"
+      "deck.js:575"
     ]
   },
   {
     "source": "Update Nexus Deck to {0}",
     "locations": [
-      "deck.js:577",
-      "deck.js:684"
+      "deck.js:574",
+      "deck.js:681"
     ]
   },
   {
     "source": "Download with Manager",
     "locations": [
-      "catalog.js:1015",
-      "catalog.js:1587",
-      "deck.js:873"
+      "catalog.js:548",
+      "catalog.js:1120",
+      "deck.js:870"
     ]
   },
   {
     "source": "Sent to manager",
     "locations": [
-      "deck.js:968"
+      "deck.js:965"
     ]
   },
   {
@@ -2890,8 +2890,8 @@
     "locations": [
       "collections.js:515",
       "collections.js:604",
-      "deck.js:99",
-      "deck.js:109",
+      "deck.js:96",
+      "deck.js:106",
       "index.html [text]"
     ]
   },
@@ -2904,7 +2904,7 @@
   {
     "source": "Default",
     "locations": [
-      "catalog-filters.js:346",
+      "catalog-filters.js:344",
       "index.html [text]"
     ]
   },
@@ -3077,14 +3077,14 @@
   {
     "source": "Translations",
     "locations": [
-      "catalog.js:1165",
+      "catalog.js:698",
       "mod-relations.js:85"
     ]
   },
   {
     "source": "Mods using this mod",
     "locations": [
-      "catalog.js:1174",
+      "catalog.js:707",
       "mod-relations.js:85"
     ]
   },
@@ -3147,25 +3147,25 @@
   {
     "source": "Games shown: {0}",
     "locations": [
-      "catalog.js:626"
+      "catalog-games.js:285"
     ]
   },
   {
     "source": "Find mods tagged “{0}”",
     "locations": [
-      "catalog.js:974"
+      "catalog.js:507"
     ]
   },
   {
     "source": "Collections containing this mod",
     "locations": [
-      "catalog.js:1175"
+      "catalog.js:708"
     ]
   },
   {
     "source": "Enter a page number from 1 to {0}.",
     "locations": [
-      "catalog.js:1667",
+      "catalog.js:1200",
       "collections.js:251"
     ]
   },
@@ -3298,7 +3298,7 @@
   {
     "source": "Uses your download history. Each mod counts once, by its latest download.",
     "locations": [
-      "deck.js:671"
+      "deck.js:668"
     ]
   }
 ]

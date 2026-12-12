@@ -12,21 +12,18 @@ import { DeckTranslation } from "./deck-translation.js";
 import {
   acceptCatalogFileBadges,
   catalogBadge,
-  catalogGameSort,
   catGame,
   catNum,
   fileDescription,
-  loadCatalogGames,
   makeCatalogDownloadPair,
-  pickCatalogGame,
   showCatalogDetails,
   showModFromLibrary,
   syncCatalogVisibility,
-  updateGamePickerContext,
 } from "./catalog.js";
 import { DeckDependencies } from "./mod-dependencies.js";
 import { appendAuthorBy, authorContext, leaveDeckAuthor } from "./catalog-authors.js";
 import { DeckNavigation } from "./deck-navigation.js";
+import { catalogGameSort, loadCatalogGames, pickCatalogGame, updateGamePickerContext } from "./catalog-games.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   state: [() => state, (v) => (state = v)],

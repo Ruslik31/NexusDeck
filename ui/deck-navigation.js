@@ -3,9 +3,10 @@ import { publish } from "./deck-globals.js";
 import { setViewingShown, viewingShown } from "./viewing-history.js";
 import { $ } from "./deck-dom.js";
 import { game, paint, requestTrackedLibrary, restoreDeckView, selectView, shown, view } from "./deck.js";
-import { closeGalleryViewer, closeGamePicker, galleryViewer } from "./catalog.js";
+import { closeGalleryViewer, galleryViewer } from "./catalog.js";
 import { deckLinkChoice, dismissDeckLink } from "./deck-links.js";
 import { authorContext, leaveDeckAuthor } from "./catalog-authors.js";
+import { closeGamePicker } from "./catalog-games.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   DeckNavigation: [() => DeckNavigation],

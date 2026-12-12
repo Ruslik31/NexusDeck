@@ -6,11 +6,8 @@ import { label, notice } from "./deck.js";
 import {
   catalogTag,
   catGame,
-  catGameCachedNames,
   catNum,
   catTimer,
-  closeGamePicker,
-  drawGamePicker,
   forgetRestoreCategory,
   loadCatalog,
   loadCatalogCategories,
@@ -20,6 +17,7 @@ import {
 } from "./catalog.js";
 import { clearAuthorContext } from "./catalog-authors.js";
 import { NexusFilterLink } from "./nexus-filter-link.js";
+import { catGameCachedNames, closeGamePicker, drawGamePicker } from "./catalog-games.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   advancedFilters: [() => advancedFilters],
