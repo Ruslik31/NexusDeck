@@ -555,33 +555,41 @@ sealed partial class Deck : Form
         // Settings and history writes: no slot, so a newer write never cancels an older one.
         var storageBudget = TimeSpan.FromSeconds(10);
         object StorageFailure() => new { success = false };
-        bridge.MapRequest(
+        bridge.MapRequest<WebSettingsRequest>(
             "importWebSettings",
             null,
             storageBudget,
             (p, _) => Task.FromResult<object?>(diskStorageEnabled ? WriteBrowserSettings(p, true) : StorageFailure()),
             StorageFailure
         );
-        bridge.MapRequest(
+        bridge.MapRequest<WebSettingsRequest>(
             "writeWebSettings",
             null,
             storageBudget,
             (p, _) => Task.FromResult<object?>(diskStorageEnabled ? WriteBrowserSettings(p, false) : StorageFailure()),
             StorageFailure
         );
-        bridge.MapRequest(
+        bridge.MapRequest<ViewingHistoryWriteRequest>(
             "writeViewingHistory",
             null,
             storageBudget,
             (p, _) => Task.FromResult<object?>(diskStorageEnabled ? WriteViewingHistory(p) : StorageFailure()),
             StorageFailure
         );
-        bridge.MapRequest("translateBlocks", null, TimeSpan.FromSeconds(25), TranslateBlocks, () =>
-            new { error = L("Google didn't return a translation. The original is preserved.") }
+        bridge.MapRequest<TranslateBlocksRequest>(
+            "translateBlocks",
+            null,
+            TimeSpan.FromSeconds(25),
+            TranslateBlocks,
+            () => new { error = L("Google didn't return a translation. The original is preserved.") }
         );
         // Catalog: the GraphQL catalog answers in seconds; the budgets leave room for a slow network.
-        bridge.MapRequest("catalogSearch", CatalogSearchSlot, TimeSpan.FromSeconds(45), CatalogSearch, () =>
-            new { message = L("Couldn't load the Nexus Mods catalog. Check your connection or try again later.") }
+        bridge.MapRequest<CatalogSearchRequest>(
+            "catalogSearch",
+            CatalogSearchSlot,
+            TimeSpan.FromSeconds(45),
+            CatalogSearch,
+            () => new { message = L("Couldn't load the Nexus Mods catalog. Check your connection or try again later.") }
         );
         bridge.MapRequest<CatalogGamesRequest>(
             "catalogGames",
@@ -609,14 +617,26 @@ sealed partial class Deck : Form
         );
         // Dependencies: the plan reads Nexus within 24 s. Queuing has no limit, because files it queued
         // stay queued and the reply must say which; the dialog warns after 30 s and waits for it.
-        bridge.MapRequest("dependencyPlan", "dependency-plan", TimeSpan.FromSeconds(24), DependencyPlan, () =>
-            new { error = L("Couldn't check requirements on Nexus. Try again.") }
+        bridge.MapRequest<DependencyPlanRequest>(
+            "dependencyPlan",
+            "dependency-plan",
+            TimeSpan.FromSeconds(24),
+            DependencyPlan,
+            () => new { error = L("Couldn't check requirements on Nexus. Try again.") }
         );
-        bridge.MapRequest("dependencyFetch", null, Timeout.InfiniteTimeSpan, DependencyFetch, () =>
-            new { error = L("Couldn't prepare the selected files."), count = 0 }
+        bridge.MapRequest<DependencyFetchRequest>(
+            "dependencyFetch",
+            null,
+            Timeout.InfiniteTimeSpan,
+            DependencyFetch,
+            () => new { error = L("Couldn't prepare the selected files."), count = 0 }
         );
-        bridge.MapRequest("catalogSearchLink", "catalog-link", TimeSpan.FromSeconds(17), CatalogSearchLink, () =>
-            new { error = true }
+        bridge.MapRequest<CatalogSearchLinkRequest>(
+            "catalogSearchLink",
+            "catalog-link",
+            TimeSpan.FromSeconds(17),
+            CatalogSearchLink,
+            () => new { error = true }
         );
         // Tracked lists read every tracked mod from Nexus, which can take a while for long lists.
         bridge.MapRequest(
@@ -626,11 +646,15 @@ sealed partial class Deck : Form
             (_, call) => TrackedGames(call),
             () => new { error = true }
         );
-        bridge.MapRequest("trackedMods", TrackedModsSlot, TimeSpan.FromSeconds(90), TrackedMods, () =>
-            new { rows = Array.Empty<Entry>(), error = true }
+        bridge.MapRequest<TrackedModsRequest>(
+            "trackedMods",
+            TrackedModsSlot,
+            TimeSpan.FromSeconds(90),
+            TrackedMods,
+            () => new { rows = Array.Empty<Entry>(), error = true }
         );
         // The signed-in website read has its own 10 s budget after a 3 s wait for its turn.
-        bridge.MapRequest(
+        bridge.MapRequest<SiteFileMarksRequest>(
             "siteFileMarks",
             null,
             TimeSpan.FromSeconds(30),
@@ -639,8 +663,12 @@ sealed partial class Deck : Form
             () => new { rows = Array.Empty<object>() }
         );
         // Like dependencyFetch, no limit: once a download starts, the reply must say so.
-        bridge.MapRequest("downloadLatest", null, Timeout.InfiniteTimeSpan, DownloadLatestCatalog, () =>
-            new { choose = true, error = L("Couldn't get the latest version. Try choosing a file manually.") }
+        bridge.MapRequest<DownloadLatestRequest>(
+            "downloadLatest",
+            null,
+            Timeout.InfiniteTimeSpan,
+            DownloadLatestCatalog,
+            () => new { choose = true, error = L("Couldn't get the latest version. Try choosing a file manually.") }
         );
         // Collections: a new search, detail or game lookup replaces the one of its kind in flight.
         var collectionBudget = TimeSpan.FromSeconds(20);

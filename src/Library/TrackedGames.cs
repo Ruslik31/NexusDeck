@@ -186,13 +186,13 @@ sealed partial class Deck
     }
 
     // Request "trackedMods": the mods the account tracks, from a 90 s cache unless "refresh" is "1".
-    async Task<object?> TrackedMods(JsonElement p, BridgeRequest call)
+    async Task<object?> TrackedMods(TrackedModsRequest p, BridgeRequest call)
     {
         string account = key;
         if (account.Length == 0)
             return new { rows = Array.Empty<Entry>(), connect = true };
         if (
-            S(p, "refresh") != "1"
+            p.Refresh != "1"
             && lastTrackedResult is { } cached
             && DateTimeOffset.UtcNow - trackedResultLoaded < TimeSpan.FromSeconds(90)
         )

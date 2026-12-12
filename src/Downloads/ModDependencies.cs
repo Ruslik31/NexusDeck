@@ -194,17 +194,17 @@ sealed partial class Deck
 
     // Request "dependencyPlan": the main file and the requirements the user may queue with it.
     // "plan" is a UI-made id; dependencyFetch may later queue only the mods this plan allowed.
-    async Task<object?> DependencyPlan(JsonElement p, BridgeRequest call)
+    async Task<object?> DependencyPlan(DependencyPlanRequest p, BridgeRequest call)
     {
-        string id = S(p, "plan"),
-            uid = CatInput(p, "uid", 120);
+        string id = p.Plan ?? "",
+            uid = BridgeText.Clip(p.Uid, 120);
         object Err(string error) => new { uid, error };
         if (!DependencyRequestId(id))
             return Err(L("Couldn't check requirements on Nexus. Try again."));
         var mod = FindMod(uid);
         if (mod is null || mod.modId <= 0)
             return Err(L("Couldn't find the selected mod."));
-        if (!int.TryParse(S(p, "fileId"), out var preferred) || preferred < 0)
+        if (p.FileId is not int preferred || preferred < 0)
             return Err(L("Couldn't identify the file."));
         var account = key;
         if (account.Length == 0 && !flags.Has("--qa-dependencies"))
@@ -286,9 +286,9 @@ sealed partial class Deck
 
     // Request "dependencyFetch": queues the main file and the chosen requirements of plan "plan".
     // It has no time limit and ignores its token: once it runs, files are queued and the reply says which.
-    async Task<object?> DependencyFetch(JsonElement p, BridgeRequest call)
+    async Task<object?> DependencyFetch(DependencyFetchRequest p, BridgeRequest call)
     {
-        string id = S(p, "plan");
+        string id = p.Plan ?? "";
         static object Err(string error) => new { error, count = 0 };
         if (
             !DependencyRequestId(id)
@@ -297,10 +297,10 @@ sealed partial class Deck
             || plan.account != key
         )
             return Err(L("The list is out of date. Open the download window again."));
-        var raw = Child(p, "selected");
+        var raw = p.Selected;
         if (raw.ValueKind != JsonValueKind.Array || raw.GetArrayLength() > DependencyQueueLimit)
             return Err(L("You can add up to {0} files at once.", DependencyQueueLimit));
-        bool includeMain = Child(p, "includeMain").ValueKind == JsonValueKind.True;
+        bool includeMain = p.IncludeMain == true;
         var selected = raw.EnumerateArray()
             .Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : "")
             .Distinct(StringComparer.Ordinal)

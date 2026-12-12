@@ -5,20 +5,13 @@ using System.Text.RegularExpressions;
 sealed partial class Deck
 {
     // Request "catalogSearchLink": what a Nexus mod, author or game link pasted into the search opens.
-    async Task<object?> CatalogSearchLink(JsonElement message, BridgeRequest call)
+    async Task<object?> CatalogSearchLink(CatalogSearchLinkRequest message, BridgeRequest call)
     {
-        switch (S(message, "kind"))
+        switch (message.Kind)
         {
-            case "mod" when TryDeckModLink(S(message, "url"), out var domain, out var modId, out var tab):
+            case "mod" when TryDeckModLink(message.Url ?? "", out var domain, out var modId, out var tab):
                 return new { card = await FindLinkedCard(domain, modId, call.Cancel), tab };
-            case "author"
-                when int.TryParse(
-                    S(message, "memberId"),
-                    NumberStyles.None,
-                    CultureInfo.InvariantCulture,
-                    out var memberId
-                )
-                    && memberId > 0:
+            case "author" when message.MemberId is int memberId && memberId > 0:
                 var profile = authorProfiles.Values.FirstOrDefault(x => x.memberId == memberId);
                 if (profile is null)
                 {
@@ -32,7 +25,7 @@ sealed partial class Deck
                 }
                 return new { profile };
             case "game":
-                var requested = S(message, "domain");
+                var requested = message.Domain ?? "";
                 if (!ValidGame(requested))
                     break;
                 const string query =

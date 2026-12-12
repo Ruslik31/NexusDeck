@@ -91,25 +91,25 @@ sealed partial class Deck
     static object EqualsFilter(string name, string value) => NexusApiClient.EqualsFilter(name, value);
 
     // Request "catalogSearch": one page of catalog cards. Download marks follow as "catalogMarks" pushes.
-    async Task<object?> CatalogSearch(JsonElement p, BridgeRequest call)
+    async Task<object?> CatalogSearch(CatalogSearchRequest p, BridgeRequest call)
     {
-        string game = CatInput(p, "game", 81),
-            term = CatInput(p, "term", 100),
-            category = CatInput(p, "category", 120),
-            tag = CatInput(p, "tag", 120);
-        int page = int.TryParse(S(p, "page"), out var n) ? Math.Clamp(n, 0, 415) : 0;
+        string game = BridgeText.Clip(p.Game, 81),
+            term = BridgeText.Clip(p.Term, 100),
+            category = BridgeText.Clip(p.Category, 120),
+            tag = BridgeText.Clip(p.Tag, 120);
+        int page = Math.Clamp(p.Page ?? 0, 0, 415);
         var filter = new List<object>();
         if (ValidGame(game))
             filter.Add(EqualsFilter("gameDomainName", game));
-        ApplyAdvancedCatalogFilters(filter, p, category, tag);
-        var author = CatInput(p, "credited", 100);
+        ApplyAdvancedCatalogFilters(filter, p.Advanced, category, tag);
+        var author = BridgeText.Clip(p.Credited, 100);
         if (author.Length > 0)
             filter.Add(EqualsFilter("author", author));
-        else if (int.TryParse(S(p, "authorId"), out var authorId) && authorId > 0)
+        else if (p.AuthorId is int authorId && authorId > 0)
             filter.Add(
                 EqualsFilter("uploaderId", authorId.ToString(System.Globalization.CultureInfo.InvariantCulture))
             );
-        string mode = CatInput(p, "mode", 12);
+        string mode = BridgeText.Clip(p.Mode, 12);
         if (term.Length > 0)
         {
             var names = new { nameStemmed = new[] { new { value = term, op = "MATCHES" } } };
@@ -121,7 +121,7 @@ sealed partial class Deck
             else
                 filter.Add(new { filter = new object[] { names, creators }, op = "OR" });
         }
-        string sort = CatInput(p, "sort", 20) switch
+        string sort = BridgeText.Clip(p.Sort, 20) switch
         {
             "new" => "createdAt",
             "downloads" => "downloads",
@@ -133,7 +133,7 @@ sealed partial class Deck
             "relevance" when term.Length > 0 => "relevance",
             _ => "updatedAt",
         };
-        var advanced = Child(p, "advanced");
+        var advanced = p.Advanced;
         string direction = CatInput(advanced, "sortDirection", 4) switch
         {
             "ASC" => "ASC",

@@ -426,10 +426,10 @@ sealed partial class Deck
     // Request "downloadLatest": queues the only current main file, or tells the UI to let the user choose
     // (choose, with the file list) or to check requirements first (requirements). The mod stays busy until
     // the download it started ends; that wait runs after the reply.
-    async Task<object?> DownloadLatestCatalog(JsonElement p, BridgeRequest call)
+    async Task<object?> DownloadLatestCatalog(DownloadLatestRequest p, BridgeRequest call)
     {
-        var uid = CatInput(p, "uid", 120);
-        var manager = S(p, "mode") == "manager";
+        var uid = BridgeText.Clip(p.Uid, 120);
+        var manager = p.Mode == "manager";
         var qa = CatalogQa || flags.Has("--qa-dependencies");
         object Err(string error) => new { uid, error };
         if (!latestPending.Add(uid))

@@ -26,14 +26,8 @@ sealed partial class Deck
     static object CatalogClause(string field, string value, string op) =>
         new Dictionary<string, object> { { field, new[] { new { value, op } } } };
 
-    static void ApplyAdvancedCatalogFilters(
-        List<object> filter,
-        JsonElement request,
-        string legacyCategory,
-        string legacyTag
-    )
+    static void ApplyAdvancedCatalogFilters(List<object> filter, JsonElement p, string legacyCategory, string legacyTag)
     {
-        var p = Child(request, "advanced");
         string[] List(string field, string legacy = "") =>
             ArrayOf(Child(p, field))
                 .Take(128)

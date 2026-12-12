@@ -336,11 +336,11 @@ sealed partial class Deck
     }
 
     // Requests "importWebSettings" and "writeWebSettings" (when disk storage is on): { success } once the entries are on disk.
-    object WriteBrowserSettings(JsonElement p, bool import)
+    object WriteBrowserSettings(WebSettingsRequest p, bool import)
     {
         try
         {
-            storage.SaveWeb(Child(p, "entries"), import);
+            storage.SaveWeb(p.Entries, import);
             return new { success = true };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -351,11 +351,11 @@ sealed partial class Deck
     }
 
     // Request "writeViewingHistory": { success } once the rows are on disk.
-    object WriteViewingHistory(JsonElement p)
+    object WriteViewingHistory(ViewingHistoryWriteRequest p)
     {
         try
         {
-            storage.SaveHistory(Child(p, "rows"));
+            storage.SaveHistory(p.Rows);
             return new { success = true };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)

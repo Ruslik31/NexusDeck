@@ -26,11 +26,11 @@ sealed partial class Deck
     int translationRequests;
 
     // Request "translateBlocks": up to 24 text blocks translated into one language, or an error to show.
-    async Task<object?> TranslateBlocks(JsonElement message, BridgeRequest call)
+    async Task<object?> TranslateBlocks(TranslateBlocksRequest message, BridgeRequest call)
     {
-        var language = S(message, "language");
+        var language = message.Language ?? "";
         object Error(string error) => new { language, error };
-        var source = Child(message, "blocks");
+        var source = message.Blocks;
         if (
             !translateLanguage.IsMatch(language)
             || source.ValueKind != JsonValueKind.Array

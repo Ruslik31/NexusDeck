@@ -86,10 +86,10 @@ sealed partial class Deck
 
     // Request "siteFileMarks": the files of a mod the signed-in Nexus website says were downloaded, as
     // { rows }. Empty when the website session can't be read, or when the file list isn't loaded yet.
-    async Task<object?> WebsiteFileMarks(JsonElement p, BridgeRequest call)
+    async Task<object?> WebsiteFileMarks(SiteFileMarksRequest p, BridgeRequest call)
     {
         var none = new { rows = Array.Empty<WebsiteFileBadge>() };
-        var mod = FindMod(S(p, "uid"));
+        var mod = FindMod(p.Uid ?? "");
         if (mod is null || mod.modId <= 0 || !ValidGame(mod.game) || !fileCache.TryGetValue(mod.uid, out var known))
             return none;
         var ids = known.data.files.Select(x => x.id).Where(x => x > 0).Distinct().Take(1000).ToArray();
