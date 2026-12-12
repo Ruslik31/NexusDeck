@@ -2,7 +2,7 @@
 import { publish } from "./deck-globals.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
-  authorContext: [() => authorContext, (v) => (authorContext = v)],
+  authorContext: [() => authorContext],
   appendAuthorBy: [() => appendAuthorBy],
   authorQueryFields: [() => authorQueryFields],
   authorSearchControls: [() => authorSearchControls],

@@ -2,12 +2,12 @@
 import { publish } from "./deck-globals.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
-  advancedFilters: [() => advancedFilters, (v) => (advancedFilters = v)],
-  advancedFacets: [() => advancedFacets, (v) => (advancedFacets = v)],
-  advancedDraft: [() => advancedDraft, (v) => (advancedDraft = v)],
-  advancedImport: [() => advancedImport, (v) => (advancedImport = v)],
-  advancedFacetLoading: [() => advancedFacetLoading, (v) => (advancedFacetLoading = v)],
-  advancedFacetError: [() => advancedFacetError, (v) => (advancedFacetError = v)],
+  advancedFilters: [() => advancedFilters],
+  advancedFacets: [() => advancedFacets],
+  advancedDraft: [() => advancedDraft],
+  advancedImport: [() => advancedImport],
+  advancedFacetLoading: [() => advancedFacetLoading],
+  advancedFacetError: [() => advancedFacetError],
   normalizeAdvanced: [() => normalizeAdvanced],
   drawAdvancedSummary: [() => drawAdvancedSummary],
   catalogFacetState: [() => catalogFacetState],

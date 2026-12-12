@@ -3,7 +3,7 @@ import { publish } from "./deck-globals.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   deckLinkRoutes: [() => deckLinkRoutes],
-  deckLinkChoice: [() => deckLinkChoice, (v) => (deckLinkChoice = v)],
+  deckLinkChoice: [() => deckLinkChoice],
   dismissDeckLink: [() => dismissDeckLink],
   offerDeckLink: [() => offerDeckLink],
 });

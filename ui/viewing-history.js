@@ -5,7 +5,7 @@ publish({
   viewingHistoryKey: [() => viewingHistoryKey],
   readViewingHistory: [() => readViewingHistory],
   viewingRows: [() => viewingRows, (v) => (viewingRows = v)],
-  viewingShown: [() => viewingShown, (v) => (viewingShown = v)],
+  viewingShown: [() => viewingShown],
   recordViewingHistory: [() => recordViewingHistory],
   clearViewingHistory: [() => clearViewingHistory],
   viewingHistoryGames: [() => viewingHistoryGames],

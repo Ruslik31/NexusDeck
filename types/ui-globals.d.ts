@@ -35,7 +35,6 @@ declare const hideZoomTip: typeof import("../ui/deck-layout.js").hideZoomTip;
 declare const setDeckZoom: typeof import("../ui/deck-layout.js").setDeckZoom;
 declare const modResizeHandles: typeof import("../ui/deck-layout.js").modResizeHandles;
 declare const deckLayoutSettings: typeof import("../ui/deck-layout.js").deckLayoutSettings;
-declare const nativeSection: typeof import("../ui/nexus-sections.js").nativeSection;
 declare const clearInlineNexus: typeof import("../ui/nexus-sections.js").clearInlineNexus;
 declare const cancelNativeSection: typeof import("../ui/nexus-sections.js").cancelNativeSection;
 declare const mountNativeSection: typeof import("../ui/nexus-sections.js").mountNativeSection;
@@ -99,10 +98,8 @@ declare const startManagerDownload: typeof import("../ui/deck.js").startManagerD
 declare const showFiles: typeof import("../ui/deck.js").showFiles;
 declare const displayBytes: typeof import("../ui/deck.js").displayBytes;
 declare const renderFilePicker: typeof import("../ui/deck.js").renderFilePicker;
-declare const downloads: typeof import("../ui/deck.js").downloads;
 declare const refreshDownloadBadge: typeof import("../ui/deck.js").refreshDownloadBadge;
 declare const openDownloads: typeof import("../ui/deck.js").openDownloads;
-declare const sidebarArtwork: typeof import("../ui/deck.js").sidebarArtwork;
 declare const sidebarRequested: typeof import("../ui/deck.js").sidebarRequested;
 declare const sidebarBadge: typeof import("../ui/deck.js").sidebarBadge;
 declare const requestSidebarArtwork: typeof import("../ui/deck.js").requestSidebarArtwork;

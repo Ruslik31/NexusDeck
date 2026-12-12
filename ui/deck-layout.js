@@ -2,7 +2,7 @@
 import { publish } from "./deck-globals.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
-  layoutPrefs: [() => layoutPrefs, (v) => (layoutPrefs = v)],
+  layoutPrefs: [() => layoutPrefs],
   rememberLayout: [() => rememberLayout],
   updateModWindow: [() => updateModWindow],
   hideZoomTip: [() => hideZoomTip],
