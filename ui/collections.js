@@ -45,7 +45,12 @@ window.DeckCollections = (() => {
     } catch {}
   }
   // Rejects on failure, timeout or when a newer request of the same kind replaced this one; callers drop stale results.
-  async function call(action, data = {}) {
+  /**
+   * @template {"collectionSearch" | "modCollections" | "collectionDetails" | "collectionGamesSearch"} A
+   * @param {A} action
+   * @param {BridgeRequests[A]} data
+   */
+  async function call(action, data) {
     const reply = await DeckBridge.request(action, data);
     if (reply.status !== "ok" || !reply.data || reply.data.error) throw new Error(reply.status);
     return reply.data.result ?? reply.data.rows;

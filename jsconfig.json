@@ -11,6 +11,7 @@
   },
   "files": [
     "types/ui-globals.d.ts",
+    "types/bridge-messages.d.ts",
     "ui/deck-globals.js",
     "ui/deck-errors.js",
     "ui/bridge.js",

@@ -90,6 +90,7 @@ export let catalogRequest = 0,
 export const catNum = new Intl.NumberFormat(DeckLocale.language);
 export const catSend = (action, data) => window.chrome?.webview?.postMessage({ action, ...data });
 
+/** @returns {CatalogSearchLinkRequest | null} */
 function catalogLinkTarget(raw, selectedGame) {
   const value = typeof raw === "string" ? raw.trim() : "";
   if (!value || value.length > 2100 || /[\u0000-\u001f\u007f]/u.test(value)) return null;
@@ -403,7 +404,7 @@ export function syncCatalogVisibility() {
 export let catRendered = false,
   passiveCatalogId = "",
   lastPassiveCatalog = 0,
-  lastCatalogQuery = null,
+  lastCatalogQuery = /** @type {CatalogSearchRequest | null} */ (null),
   visibleSyncTimer;
 export function loadCatalog(page = 0) {
   const target = catalogLinkTarget(catalogLinkInput.value, catGame);

@@ -37,6 +37,7 @@ export const DeckDiskStorage = (() => {
     localPut(pendingSettingsKey, keys.length ? JSON.stringify(pending) : null);
   }
   // Entries stay in the pending mirror until the host confirms them, so a failed write is retried on next start.
+  /** @param {"importWebSettings" | "writeWebSettings"} action @param {Record<string, string>} entries */
   function requestSettings(action, entries) {
     if (!bridge || !Object.keys(entries).length) return;
     const sent = { ...entries };

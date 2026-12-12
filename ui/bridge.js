@@ -23,8 +23,15 @@ export const DeckBridge = (() => {
       host?.postMessage({ ...data, action });
     } catch {}
   }
-  /** @param {string} action @param {object} [data] @param {{signal?: AbortSignal}} [options] */
-  function request(action, data = {}, { signal } = {}) {
+  /**
+   * The body's fields are checked against types/bridge-messages.d.ts, which mirrors src/Bridge/Messages.cs.
+   * @template {keyof BridgeRequests} A
+   * @param {A} action
+   * @param {BridgeRequests[A]} [data]
+   * @param {{signal?: AbortSignal}} [options]
+   * @returns {Promise<{status: string, data: any, local?: boolean}>}
+   */
+  function request(action, data = /** @type {BridgeRequests[A]} */ ({}), { signal } = {}) {
     const requestId = prefix + "-" + ++serial;
     return new Promise((resolve) => {
       if (signal?.aborted) {
