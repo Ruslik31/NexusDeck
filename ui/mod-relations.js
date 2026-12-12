@@ -7,7 +7,7 @@ import { startQuickCatalog } from "./catalog.js";
 import { offerDeckLink } from "./deck-links.js";
 import { modSheet, renderModPane } from "./catalog-mod.js";
 
-window.DeckModRelations = (() => {
+export const DeckModRelations = (() => {
   const read = (sheet, kind) =>
     ((sheet.relationTabs ??= {})[kind] ??= { page: 1, term: "", data: null, waiting: false });
   const format = (n) => Number(n || 0).toLocaleString(document.documentElement.lang);

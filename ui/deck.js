@@ -21,6 +21,8 @@ import {
   showCatalogDetails,
   showModFromLibrary,
 } from "./catalog-mod.js";
+import { DeckCollections } from "./collections.js";
+import { DeckCollectionDownloads } from "./collection-downloads.js";
 // Names the host or the native QA use by name; see deck-globals.js.
 publish({
   state: [() => state, (v) => (state = v)],
@@ -350,7 +352,7 @@ export function paint(keepPosition = false) {
       ? rememberListPosition(view === "catalog" ? $("catCards") : $("cards"))
       : () => {};
   syncCatalogVisibility();
-  window.DeckCollections?.sync();
+  DeckCollections.sync();
   const rows = state.entries,
     updates = rows.filter((m) => m.changed === true).length,
     xgames =
@@ -660,7 +662,7 @@ function gameOrderSettings() {
     DeckGameOrder.control("sidebarGameSort", "sidebar", () => {
       paint(true);
       if (view === "catalog" && catalogGameSort === "default") loadCatalogGames();
-      window.DeckCollections?.refreshGameOrder();
+      DeckCollections.refreshGameOrder();
     }),
     el("small", "", t("Uses your download history. Each mod counts once, by its latest download.")),
   );
@@ -1002,7 +1004,7 @@ export function refreshDownloadBadge() {
   $("downloadQueue").textContent =
     t("↓ Downloads") +
     (downloads.some((x) => x.status === "active" || x.status === "link" || x.status === "queued") ||
-    window.DeckCollectionDownloads?.hasActive()
+    DeckCollectionDownloads.hasActive()
       ? " •"
       : "");
 }
@@ -1012,7 +1014,7 @@ export function openDownloads() {
   modal([
     el("div", "caption", "NEXUS MODS"),
     el("h2", "", t("Downloads")),
-    ...(window.DeckCollectionDownloads ? [window.DeckCollectionDownloads.queueNode()] : []),
+    DeckCollectionDownloads.queueNode(),
     list,
     btn(t("Open downloads folder"), "secondary", () => send("downloadsFolder")),
   ]);
@@ -1106,7 +1108,7 @@ export function drawSidebarGames(xgames) {
   for (const g of visible) {
     const b = btn("", "", () => {
       if (view === "collections") {
-        window.DeckCollections?.browseForGame(g);
+        DeckCollections.browseForGame(g);
         return;
       }
       if (view === "catalog") {

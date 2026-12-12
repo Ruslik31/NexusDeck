@@ -5,7 +5,7 @@ import { $, btn, el, send } from "./deck-dom.js";
 import { notice, refreshDownloadBadge } from "./deck.js";
 import { catSend } from "./catalog.js";
 import { deckLinkRoutes, offerDeckLink } from "./deck-links.js";
-window.DeckCollectionDownloads = (() => {
+export const DeckCollectionDownloads = (() => {
   let jobs = [],
     lastControls = null;
   const active = (j) => j.state === "preparing" || j.state === "active";

@@ -1,4 +1,5 @@
 "use strict";
+import { publish } from "./deck-globals.js";
 import { DeckBridge } from "./bridge.js";
 import { DeckLocale, t } from "./deck-locale.js";
 import { DeckDiskStorage } from "./deck-storage.js";
@@ -9,7 +10,13 @@ import { imageSource } from "./catalog-rules.js";
 import { deckLinkRoutes, offerDeckLink } from "./deck-links.js";
 import { CollectionMarkdown } from "./collection-markdown.js";
 import { descriptionBlock, showCatalogDetails, showGalleryViewer } from "./catalog-mod.js";
-window.DeckCollections = (() => {
+import { DeckCollectionDownloads } from "./collection-downloads.js";
+// Names the host or the native QA use by name; see deck-globals.js.
+publish({
+  DeckCollections: [() => DeckCollections],
+});
+
+export const DeckCollections = (() => {
   const seen = new WeakMap();
   let availableGames = [];
   let root,
@@ -644,7 +651,7 @@ window.DeckCollections = (() => {
         ),
       );
     detail.replaceChildren(back, hero, tools);
-    const download = window.DeckCollectionDownloads?.controls(row, selected);
+    const download = DeckCollectionDownloads.controls(row, selected);
     if (download?.children.length) detail.append(download);
     const tags = [...(data.badges || []), row.category, ...(data.tags || [])].filter(Boolean);
     if (tags.length) {

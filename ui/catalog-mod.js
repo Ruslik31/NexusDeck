@@ -31,6 +31,8 @@ import { DeckDependencies } from "./mod-dependencies.js";
 import { NexusDescription } from "./nexus-description.js";
 import { offerDeckLink } from "./deck-links.js";
 import { DeckTranslation } from "./deck-translation.js";
+import { DeckModRelations } from "./mod-relations.js";
+import { DeckCollections } from "./collections.js";
 // The mod sheet the catalog, library and history open: its cover and gallery, tabs, files with
 // their download marks, the description and the Nexus panes. catalog.js owns the search and list.
 // Names the host or the native QA use by name; see deck-globals.js.
@@ -237,7 +239,7 @@ export function showModFromLibrary(m, tab = "desc") {
 export function cancelNexusPane(sheet) {
   if (!sheet) return;
   // Aborting a request settles it in the UI at once and tells the host to stop it (DeckBridge "cancelRequest").
-  window.DeckModRelations?.cancel(sheet);
+  DeckModRelations.cancel(sheet);
   if (nexusReaderTabs[sheet.tab]) cancelNativeSection();
 }
 export function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = null) {
@@ -505,9 +507,9 @@ export function renderModPane() {
     }
     DeckDependencies.renderRequirements(pane, detail.requirements);
   } else if (tab === "translations" || tab === "dependents") {
-    window.DeckModRelations?.renderModPane(d, pane);
+    DeckModRelations.renderModPane(d, pane);
   } else if (tab === "collections") {
-    window.DeckCollections?.renderModPane(d, pane);
+    DeckCollections.renderModPane(d, pane);
   } else if (tab === "files" || tab === "logs") {
     if (!files) {
       if (d.filesError)

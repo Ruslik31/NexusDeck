@@ -5,6 +5,7 @@ import { t } from "./deck-locale.js";
 import { $, btn, el, send } from "./deck-dom.js";
 import { modal, notice } from "./deck.js";
 import { showCatalogDetails } from "./catalog-mod.js";
+import { DeckCollections } from "./collections.js";
 // Names the host or the native QA use by name; see deck-globals.js.
 publish({
   deckLinkRoutes: [() => deckLinkRoutes],
@@ -94,7 +95,7 @@ export function offerDeckLink(raw, anchor) {
   if (!anchor) anchor = document.activeElement;
   const dependency =
     anchor?.closest?.("dialog.nd-dep-dialog[open]") || document.querySelector("dialog.nd-dep-dialog[open]");
-  const collection = window.DeckCollections?.collectionLink(url.href),
+  const collection = DeckCollections.collectionLink(url.href),
     tab = collection ? "collection" : deckLinkRoutes.route(url),
     dialog = dependency || $("dialog"),
     own = !dialog.open;
@@ -128,7 +129,7 @@ export function offerDeckLink(raw, anchor) {
           dismissDeckLink(false);
           if (dependency?.open) dependency.close();
           if ($("dialog").open) $("dialog").close();
-          window.DeckCollections.openLink(collection);
+          DeckCollections.openLink(collection);
           return;
         }
         internal.disabled = true;

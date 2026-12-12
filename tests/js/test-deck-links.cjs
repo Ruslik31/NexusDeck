@@ -19,7 +19,15 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-link-test-"));
 try {
   const file = path.join(temp, "links.html"),
     code = require("./ui-script.cjs").uiScript("deck-links.js", {
-      external: ["bridge.js", "deck-locale.js", "deck-dom.js", "deck.js", "catalog.js", "catalog-mod.js"],
+      external: [
+        "bridge.js",
+        "deck-locale.js",
+        "deck-dom.js",
+        "deck.js",
+        "catalog.js",
+        "catalog-mod.js",
+        "collections.js",
+      ],
     });
   function setup() {
     window.testBridge = new EventTarget();
@@ -46,6 +54,8 @@ try {
       request: (action, data) => new Promise((resolve) => log.push([action, data, resolve])),
       on: (type, fn) => testBridge.addEventListener("message", (e) => e.data?.type === type && fn(e.data)),
     };
+    // Collection links are covered by the native collections QA; here no URL is a collection.
+    window.DeckCollections = { collectionLink: () => null, openLink() {} };
     window.showCatalogDetails = (card, tab) => {
       log.push(["showMod", card.mod.modId, tab]);
     };
