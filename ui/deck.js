@@ -100,6 +100,7 @@ export const label = (g) =>
     : String(g || "")
         .replace(/[-_]+/g, " ")
         .replace(/(^|\s)\p{L}/gu, (x) => x.toLocaleUpperCase());
+DeckGameOrder.connect({ entries: () => (state.demo ? null : state.entries), name: label });
 export const send = (action, value = "", tab = "") => window.chrome?.webview?.postMessage({ action, value, tab });
 export function el(tag, css, txt) {
   const node = document.createElement(tag);
@@ -655,10 +656,23 @@ export function settings() {
       : []),
     el("h3", "", t("Appearance")),
     deckLayoutSettings(),
-    DeckGameOrder.settings(),
+    gameOrderSettings(),
     el("p", "", t("Zoom: Ctrl + wheel or Ctrl + “+” / “−”; reset: Ctrl + 0.")),
   ]);
   refreshSettingsUpdate();
+}
+function gameOrderSettings() {
+  const box = el("div", "game-order-settings");
+  box.append(
+    el("h3", "", t("Game list")),
+    DeckGameOrder.control("sidebarGameSort", "sidebar", () => {
+      paint(true);
+      if (view === "catalog" && catalogGameSort === "default") loadCatalogGames();
+      window.DeckCollections?.refreshGameOrder();
+    }),
+    el("small", "", t("Uses your download history. Each mod counts once, by its latest download.")),
+  );
+  return box;
 }
 for (const button of document.querySelectorAll(/** @type {"button"} */ ("#nav button")))
   button.onclick = () => DeckNavigation.section(button.dataset.view);

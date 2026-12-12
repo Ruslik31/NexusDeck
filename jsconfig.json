@@ -18,6 +18,7 @@
     "ui/deck-locale.js",
     "ui/deck-storage.js",
     "ui/deck-layout.js",
+    "ui/game-order-rules.js",
     "ui/deck-game-order.js",
     "ui/deck-sidebar.js",
     "ui/viewing-history.js",

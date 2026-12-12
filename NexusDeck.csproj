@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- package.json files only tell Node how to load ui/*.js in tests. -->
+    <Content Remove="ui\**\package.json" />
   </ItemGroup>
 
   <ItemGroup>

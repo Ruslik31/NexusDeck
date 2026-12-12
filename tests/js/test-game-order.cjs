@@ -1,24 +1,28 @@
 "use strict";
-const fs = require("node:fs"),
-  vm = require("node:vm"),
-  path = require("node:path");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict"),
   test = require("node:test");
-const src = require("./ui-script.cjs").uiScript("deck-game-order.js");
+// game-order-rules.js has no imports, so the test loads the module the page uses, not a copy.
+let createGameOrder;
+test.before(async () => {
+  ({ createGameOrder } = await import(
+    pathToFileURL(path.join(__dirname, "..", "..", "ui", "game-order-rules.js")).href
+  ));
+});
 const now = Date.parse("2026-12-10T12:00:00Z"),
   days = 86400000;
 function boot(entries = [], store = new Map()) {
-  return vm.runInNewContext(src + "\nDeckGameOrder", {
-    Intl,
-    DeckLocale: { language: "en" },
-    DeckDiskStorage: {
-      preferences: {
-        getItem: (key) => store.get(key),
-        setItem: (key, value) => store.set(key, value),
-      },
+  const api = createGameOrder({
+    language: "en",
+    t: (source) => source,
+    storage: {
+      getItem: (key) => store.get(key),
+      setItem: (key, value) => store.set(key, value),
     },
-    state: { entries },
   });
+  api.connect({ entries: () => entries, name: (domain) => domain });
+  return api;
 }
 const when = (ago) => new Date(now - ago * days).toISOString();
 const entry = (game, modId, downloaded) => ({ game, modId, downloaded });
