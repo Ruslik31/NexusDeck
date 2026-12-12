@@ -6,7 +6,8 @@ import { DeckDiskStorage } from "./deck-storage.js";
 import { DeckGameOrder } from "./deck-game-order.js";
 import { $, btn, el } from "./deck-dom.js";
 import { artwork, formatDate, game, label, modal, notice, paint, setDeckGame, state, view } from "./deck.js";
-import { catNum, downloadMarks, imageSource, showModFromLibrary, statusOfMod } from "./catalog.js";
+import { imageSource } from "./catalog-rules.js";
+import { catNum, downloadMarks, showModFromLibrary, statusOfMod } from "./catalog.js";
 import { DeckNavigation } from "./deck-navigation.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({

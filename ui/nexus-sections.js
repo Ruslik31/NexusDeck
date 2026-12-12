@@ -5,7 +5,8 @@ import { DeckLocale, t } from "./deck-locale.js";
 import { btn, el } from "./deck-dom.js";
 import { formatDate } from "./deck.js";
 import { DeckTranslation } from "./deck-translation.js";
-import { closeGalleryViewer, descriptionBlock, imageSource, mountMediaViewer, showGalleryViewer } from "./catalog.js";
+import { imageSource } from "./catalog-rules.js";
+import { closeGalleryViewer, descriptionBlock, mountMediaViewer, showGalleryViewer } from "./catalog.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   clearInlineNexus: [() => clearInlineNexus],

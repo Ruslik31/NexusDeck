@@ -27,6 +27,7 @@
     "ui/nexus-description.js",
     "ui/nexus-sections.js",
     "ui/deck-translation.js",
+    "ui/catalog-rules.js",
     "ui/catalog.js",
     "ui/mod-relations.js",
     "ui/deck-links.js",

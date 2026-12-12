@@ -1,10 +1,15 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
-const { uiScript } = require("./ui-script.cjs");
-// Same realm as the assertions, so deepStrictEqual sees the same Array and Object prototypes.
-const { parse } = vm.runInThisContext(uiScript("nexus-filter-link.js") + "\nNexusFilterLink");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+// nexus-filter-link.js only imports deck-globals.js, so node loads the module the page uses.
+let parse;
+test.before(async () => {
+  ({
+    NexusFilterLink: { parse },
+  } = await import(pathToFileURL(path.join(__dirname, "..", "..", "ui", "nexus-filter-link.js")).href));
+});
 test("Nexus game catalog filters: repeated names are values, commas are not separators", () => {
   const f = parse(
     "https://www.nexusmods.com/games/skyrimspecialedition/mods?title=fire&categoryName=Alchemy&categoryName=Animation&categoryName=Body%2C+Face%2C+and+Hair&tag=User+Interface&excludedTag=Translation&languageName=Russian&utm_source=source&page=3#mainContent",
