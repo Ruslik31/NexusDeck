@@ -34,7 +34,10 @@ if (!$Portable -and !$CompilerPath) {
         $(if ($inPath) { $inPath.Source }),
         "$env:LOCALAPPDATA\NexusDeckBuildTools\Inno-6.7.4\ISCC.exe",
         "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe",
+        "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe"
     ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
 }
 if (!$Portable -and !$CompilerPath) { throw 'Inno Setup ISCC.exe not found. Pass its path as -CompilerPath.' }
