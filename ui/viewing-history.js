@@ -7,8 +7,9 @@ import { DeckGameOrder } from "./deck-game-order.js";
 import { $, btn, el } from "./deck-dom.js";
 import { artwork, formatDate, game, label, modal, notice, paint, setDeckGame, state, view } from "./deck.js";
 import { imageSource } from "./catalog-rules.js";
-import { catNum, downloadMarks, showModFromLibrary, statusOfMod } from "./catalog.js";
+import { catNum } from "./catalog.js";
 import { DeckNavigation } from "./deck-navigation.js";
+import { downloadMarks, showModFromLibrary, statusOfMod } from "./catalog-mod.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   viewingHistoryKey: [() => viewingHistoryKey],

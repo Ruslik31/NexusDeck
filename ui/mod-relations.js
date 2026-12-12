@@ -3,8 +3,9 @@ import { DeckBridge } from "./bridge.js";
 import { t } from "./deck-locale.js";
 import { $, btn, el, send } from "./deck-dom.js";
 import { notice } from "./deck.js";
-import { modSheet, renderModPane, startQuickCatalog } from "./catalog.js";
+import { startQuickCatalog } from "./catalog.js";
 import { offerDeckLink } from "./deck-links.js";
+import { modSheet, renderModPane } from "./catalog-mod.js";
 
 window.DeckModRelations = (() => {
   const read = (sheet, kind) =>

@@ -30,6 +30,7 @@
     "ui/catalog-rules.js",
     "ui/catalog.js",
     "ui/catalog-games.js",
+    "ui/catalog-mod.js",
     "ui/mod-relations.js",
     "ui/deck-links.js",
     "ui/mod-dependencies.js",

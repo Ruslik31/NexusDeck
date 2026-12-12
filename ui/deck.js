@@ -9,21 +9,18 @@ import { DeckGameOrder } from "./deck-game-order.js";
 import { renderViewingHistory, setViewingShown, viewingHistoryGames, wireViewingHistory } from "./viewing-history.js";
 import { clearInlineNexus } from "./nexus-sections.js";
 import { DeckTranslation } from "./deck-translation.js";
-import {
-  acceptCatalogFileBadges,
-  catalogBadge,
-  catGame,
-  catNum,
-  fileDescription,
-  makeCatalogDownloadPair,
-  showCatalogDetails,
-  showModFromLibrary,
-  syncCatalogVisibility,
-} from "./catalog.js";
+import { catGame, catNum, makeCatalogDownloadPair, syncCatalogVisibility } from "./catalog.js";
 import { DeckDependencies } from "./mod-dependencies.js";
 import { appendAuthorBy, authorContext, leaveDeckAuthor } from "./catalog-authors.js";
 import { DeckNavigation } from "./deck-navigation.js";
 import { catalogGameSort, loadCatalogGames, pickCatalogGame, updateGamePickerContext } from "./catalog-games.js";
+import {
+  acceptCatalogFileBadges,
+  catalogBadge,
+  fileDescription,
+  showCatalogDetails,
+  showModFromLibrary,
+} from "./catalog-mod.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   state: [() => state, (v) => (state = v)],

@@ -19,7 +19,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-link-test-"));
 try {
   const file = path.join(temp, "links.html"),
     code = require("./ui-script.cjs").uiScript("deck-links.js", {
-      external: ["bridge.js", "deck-locale.js", "deck-dom.js", "deck.js", "catalog.js"],
+      external: ["bridge.js", "deck-locale.js", "deck-dom.js", "deck.js", "catalog.js", "catalog-mod.js"],
     });
   function setup() {
     window.testBridge = new EventTarget();

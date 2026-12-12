@@ -6,9 +6,9 @@ import { DeckGameOrder } from "./deck-game-order.js";
 import { $, btn, el, send } from "./deck-dom.js";
 import { formatDate, label, notice, selectView, view } from "./deck.js";
 import { imageSource } from "./catalog-rules.js";
-import { descriptionBlock, showCatalogDetails, showGalleryViewer } from "./catalog.js";
 import { deckLinkRoutes, offerDeckLink } from "./deck-links.js";
 import { CollectionMarkdown } from "./collection-markdown.js";
+import { descriptionBlock, showCatalogDetails, showGalleryViewer } from "./catalog-mod.js";
 window.DeckCollections = (() => {
   const seen = new WeakMap();
   let availableGames = [];
