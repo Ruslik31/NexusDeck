@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { uiScript } = require("./ui-script.cjs");
-const code = ["bridge.js", "deck-locale.js", "deck-translation.js"].map((x) => uiScript(x)).join("\n");
+const { uiScripts } = require("./ui-script.cjs");
+const code = uiScripts(["bridge.js", "deck-locale.js", "deck-translation.js"], { external: ["deck-storage.js"] });
 const en = {
   "Interface language": "Interface language",
   "Translation language": "Translation language",

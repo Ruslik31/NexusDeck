@@ -14,6 +14,7 @@
     "types/bridge-messages.d.ts",
     "ui/deck-globals.js",
     "ui/deck-errors.js",
+    "ui/deck-dom.js",
     "ui/bridge.js",
     "ui/deck-locale.js",
     "ui/deck-storage.js",
@@ -36,6 +37,7 @@
     "ui/collection-markdown.js",
     "ui/collection-downloads.js",
     "ui/collections.js",
-    "ui/deck-navigation.js"
+    "ui/deck-navigation.js",
+    "ui/main.js"
   ]
 }

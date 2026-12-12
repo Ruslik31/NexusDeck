@@ -1,5 +1,6 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { DeckBridge } from "./bridge.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   DeckLocale: [() => DeckLocale],

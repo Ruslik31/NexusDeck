@@ -1,5 +1,32 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { DeckBridge } from "./bridge.js";
+import { t } from "./deck-locale.js";
+import { $, btn } from "./deck-dom.js";
+import { formatDate, game, paint, restoreDeckView, selectView, shown, view } from "./deck.js";
+import {
+  catalogPrefsRestored,
+  catalogRequest,
+  catalogTag,
+  catBusy,
+  catGame,
+  catGameName,
+  catNum,
+  catPage,
+  catTimer,
+  closeGamePicker,
+  drawGamePicker,
+  enterAuthorCatalog,
+  forgetRestoreCategory,
+  invalidateCatalogRequests,
+  loadCatalog,
+  loadCatalogCategories,
+  resetCatalogStart,
+  setCatalogGame,
+  setTagText,
+} from "./catalog.js";
+import { offerDeckLink } from "./deck-links.js";
+import { advancedFilters, restoreAdvancedState, setAdvancedFilters } from "./catalog-filters.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   authorContext: [() => authorContext],

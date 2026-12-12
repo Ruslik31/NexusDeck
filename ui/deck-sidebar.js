@@ -1,4 +1,5 @@
 "use strict";
+import { layoutPrefs, rememberLayout } from "./deck-layout.js";
 (() => {
   const rail = document.querySelector(".rail"),
     toggle = document.getElementById("railToggle"),

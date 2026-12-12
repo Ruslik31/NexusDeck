@@ -1,5 +1,10 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { DeckBridge } from "./bridge.js";
+import { DeckLocale, t } from "./deck-locale.js";
+import { displayBytes, formatDate, notice } from "./deck.js";
+import { catNum } from "./catalog.js";
+import { offerDeckLink } from "./deck-links.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   DeckDependencies: [() => DeckDependencies],
@@ -26,15 +31,7 @@ export const DeckDependencies = (() => {
   const batchLimit = (plan) => Math.max(1, Math.min(MAX_BATCH, Number(plan?.queueLimit) || MAX_BATCH));
   const clean = (value, limit) => (typeof value === "string" ? value.trim().slice(0, limit) : "");
   const kinds = new Set(["nexus", "external", "dlc"]);
-  const displayDate = (seconds) => {
-    if (typeof formatDate === "function") return formatDate(seconds, "");
-    const unix = Number(seconds);
-    if (!Number.isFinite(unix) || unix <= 0) return "";
-    const date = new Date(unix * 1000);
-    return Number.isNaN(+date)
-      ? ""
-      : date.toLocaleDateString(DeckLocale.language, { year: "numeric", month: "short", day: "numeric" });
-  };
+  const displayDate = (seconds) => formatDate(seconds, "");
   function safeUrl(raw, files = false) {
     try {
       const url = new URL(raw);
@@ -47,8 +44,7 @@ export const DeckDependencies = (() => {
   }
   function openLink(url) {
     if (!url) return;
-    if (typeof offerDeckLink === "function") offerDeckLink(url);
-    else bridge?.postMessage({ action: "openDescriptionLink", value: url });
+    offerDeckLink(url);
   }
   function rowInfo(row) {
     const url = safeUrl(row?.url);
@@ -67,7 +63,7 @@ export const DeckDependencies = (() => {
       name: clean(row?.name, 320) || t("Untitled"),
       fileId: row?.fileId ?? 0,
       date: displayDate(row?.date ?? row?.uploadedAt),
-      bytes: typeof displayBytes === "function" ? displayBytes(Number(row?.bytes)) : "",
+      bytes: displayBytes(Number(row?.bytes)),
       downloaded: row?.downloaded === true,
       recommended: row?.recommended !== false && row?.optional !== true,
       available: kind === "nexus" && !!uid && row?.available === true,
@@ -409,8 +405,7 @@ export const DeckDependencies = (() => {
       !error && !rejected.length && actual.every((uid) => job.queued.has(uid)) && (!includeMain || job.mainQueued);
     if (complete && includeMain) {
       close(job);
-      if (typeof notice === "function")
-        notice(count ? t("New files queued: ") + count : t("The main file is already queued."));
+      notice(count ? t("New files queued: ") + count : t("The main file is already queued."));
       return;
     }
     renderPlan(job, job.plan);

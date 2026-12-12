@@ -1,5 +1,25 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { DeckLocale, t } from "./deck-locale.js";
+import { $, btn, el } from "./deck-dom.js";
+import { label, notice } from "./deck.js";
+import {
+  catalogTag,
+  catGame,
+  catGameCachedNames,
+  catNum,
+  catTimer,
+  closeGamePicker,
+  drawGamePicker,
+  forgetRestoreCategory,
+  loadCatalog,
+  loadCatalogCategories,
+  restoreCategory,
+  setCatalogGame,
+  setTagText,
+} from "./catalog.js";
+import { clearAuthorContext } from "./catalog-authors.js";
+import { NexusFilterLink } from "./nexus-filter-link.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   advancedFilters: [() => advancedFilters],

@@ -1,4 +1,10 @@
 "use strict";
+import { DeckBridge } from "./bridge.js";
+import { DeckLocale, t } from "./deck-locale.js";
+import { $, btn, el, send } from "./deck-dom.js";
+import { notice, refreshDownloadBadge } from "./deck.js";
+import { catSend } from "./catalog.js";
+import { deckLinkRoutes, offerDeckLink } from "./deck-links.js";
 window.DeckCollectionDownloads = (() => {
   let jobs = [],
     lastControls = null;

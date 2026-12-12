@@ -1,8 +1,34 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { $, btn, el, send } from "./deck-dom.js";
+import { DeckBridge } from "./bridge.js";
+import { DeckLocale, t } from "./deck-locale.js";
+import { DeckDiskStorage } from "./deck-storage.js";
+import { deckLayoutSettings } from "./deck-layout.js";
+import { DeckGameOrder } from "./deck-game-order.js";
+import { renderViewingHistory, setViewingShown, viewingHistoryGames, wireViewingHistory } from "./viewing-history.js";
+import { clearInlineNexus } from "./nexus-sections.js";
+import { DeckTranslation } from "./deck-translation.js";
+import {
+  acceptCatalogFileBadges,
+  catalogBadge,
+  catalogGameSort,
+  catGame,
+  catNum,
+  fileDescription,
+  loadCatalogGames,
+  makeCatalogDownloadPair,
+  pickCatalogGame,
+  showCatalogDetails,
+  showModFromLibrary,
+  syncCatalogVisibility,
+  updateGamePickerContext,
+} from "./catalog.js";
+import { DeckDependencies } from "./mod-dependencies.js";
+import { appendAuthorBy, authorContext, leaveDeckAuthor } from "./catalog-authors.js";
+import { DeckNavigation } from "./deck-navigation.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
-  $: [() => $],
   state: [() => state, (v) => (state = v)],
   view: [() => view, (v) => (view = v)],
   game: [() => game, (v) => (game = v)],
@@ -13,9 +39,6 @@ publish({
   titles: [() => titles],
   heading: [() => heading],
   label: [() => label],
-  send: [() => send],
-  el: [() => el],
-  btn: [() => btn],
   formatDate: [() => formatDate],
   selectView: [() => selectView],
   notice: [() => notice],
@@ -55,8 +78,6 @@ publish({
   restoreDeckView: [() => restoreDeckView],
   clearFileView: [() => clearFileView],
 });
-/** Page elements by id; typed loosely because callers use dialog, input and select members. @type {(id: string) => any} */
-export const $ = (id) => document.getElementById(id);
 export let state = { entries: [], stars: {}, demo: true, user: "", connected: false, busy: false },
   view = "library",
   game = "",
@@ -101,18 +122,6 @@ export const label = (g) =>
         .replace(/[-_]+/g, " ")
         .replace(/(^|\s)\p{L}/gu, (x) => x.toLocaleUpperCase());
 DeckGameOrder.connect({ entries: () => (state.demo ? null : state.entries), name: label });
-export const send = (action, value = "", tab = "") => window.chrome?.webview?.postMessage({ action, value, tab });
-export function el(tag, css, txt) {
-  const node = document.createElement(tag);
-  if (css) node.className = css;
-  if (txt !== undefined) node.textContent = txt;
-  return node;
-}
-export function btn(txt, css, cb) {
-  const b = el("button", css, txt);
-  b.onclick = cb;
-  return b;
-}
 /** @type {Intl.DateTimeFormatOptions} */
 const deckDateOptions = { year: "numeric", month: "short", day: "numeric" };
 const deckDateOnly = new Intl.DateTimeFormat(DeckLocale.language, { ...deckDateOptions, timeZone: "UTC" });
@@ -154,7 +163,7 @@ function entryStatus(m) {
       : [t("Not checked"), ""];
 }
 export function selectView(v, reset = false) {
-  if (reset && typeof leaveDeckAuthor === "function" && authorContext) {
+  if (reset && authorContext) {
     leaveDeckAuthor(v);
     return;
   }
@@ -240,19 +249,14 @@ export function neatRow(m, c = null) {
     detailsLine = el("div", "dense-details"),
     stats = el("div", "dense-details"),
     actions = el("div", "dense-actions");
-  const meta = [m.author, [c?.gameName || label(m.game), c?.category].filter(Boolean).join(" / ")]
-    .filter(Boolean)
-    .join(" · ");
   info.append(
     name,
-    typeof appendAuthorBy === "function"
-      ? appendAuthorBy(
-          el("small", "dense-by"),
-          m.author,
-          c?.uploader,
-          [c?.gameName || label(m.game), c?.category].filter(Boolean).join(" / "),
-        )
-      : el("small", "dense-by", meta),
+    appendAuthorBy(
+      el("small", "dense-by"),
+      m.author,
+      c?.uploader,
+      [c?.gameName || label(m.game), c?.category].filter(Boolean).join(" / "),
+    ),
     el("small", "dense-summary", m.summary || ""),
   );
   detailsLine.append(
@@ -351,7 +355,7 @@ export function paint(keepPosition = false) {
     keepPosition && view !== "history"
       ? rememberListPosition(view === "catalog" ? $("catCards") : $("cards"))
       : () => {};
-  if (typeof syncCatalogVisibility === "function") syncCatalogVisibility();
+  syncCatalogVisibility();
   window.DeckCollections?.sync();
   const rows = state.entries,
     updates = rows.filter((m) => m.changed === true).length,
@@ -413,7 +417,7 @@ export function paint(keepPosition = false) {
     !(view === "tracked" && trackedLibraryState === "loading")
   )
     game = "";
-  if (view !== "history" && typeof updateGamePickerContext === "function") updateGamePickerContext();
+  if (view !== "history") updateGamePickerContext();
   renderTrackedNotice();
   if (view === "history") {
     document.body.classList.remove("library-list");
@@ -515,12 +519,7 @@ export function card(m) {
   const body = el("div", "body");
   const name = btn(m.name, "name", () => details(m));
   name.title = m.name;
-  body.append(
-    name,
-    typeof appendAuthorBy === "function"
-      ? appendAuthorBy(el("div", "by"), m.author, null, "", t("Author: "))
-      : el("div", "by", m.author ? t("Author: ") + m.author : "Nexus Mods"),
-  );
+  body.append(name, appendAuthorBy(el("div", "by"), m.author, null, "", t("Author: ")));
   const [txt, css] = entryStatus(m),
     meta = el("div", "meta");
   meta.append(
@@ -533,12 +532,12 @@ export function card(m) {
   return box;
 }
 export function modal(nodes) {
-  if (typeof clearInlineNexus === "function") clearInlineNexus();
+  clearInlineNexus();
   $("modal").replaceChildren(...nodes);
   if (!$("dialog").open) $("dialog").showModal();
 }
 export function details(m) {
-  if (m.modId && typeof showModFromLibrary === "function") {
+  if (m.modId) {
     showModFromLibrary(m);
     return;
   }
@@ -651,9 +650,8 @@ export function settings() {
     DeckLocale.settings(),
     el("h3", "", t("Sync")),
     syncSettings(),
-    ...(typeof DeckTranslation !== "undefined" && typeof DeckTranslation.settings === "function"
-      ? [el("h3", "", t("Translation")), DeckTranslation.settings()]
-      : []),
+    el("h3", "", t("Translation")),
+    DeckTranslation.settings(),
     el("h3", "", t("Appearance")),
     deckLayoutSettings(),
     gameOrderSettings(),
@@ -744,7 +742,7 @@ export function requestFileBadges(uid, scope) {
     const rows = reply.status === "ok" && Array.isArray(reply.data?.rows) ? reply.data.rows : [];
     if (!rows.length) return;
     if (scope === "library") acceptLibraryFileBadges(uid, id, rows);
-    else if (typeof acceptCatalogFileBadges === "function") acceptCatalogFileBadges(uid, id, rows);
+    else acceptCatalogFileBadges(uid, id, rows);
   });
   return id;
 }
@@ -1148,9 +1146,12 @@ DeckBridge.on("sidebarArtwork", (d) => {
   );
 });
 
-wireViewingHistory();
-paint();
-send("ready");
+/** main.js calls this once every module has run, so paint() can reach all of them. */
+export function startDeck() {
+  wireViewingHistory();
+  paint();
+  send("ready");
+}
 // Library view changes made from other files; deck.js owns view, game, shown and fileView.
 export function setDeckGame(domain) {
   game = domain;

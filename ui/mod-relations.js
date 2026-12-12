@@ -1,4 +1,10 @@
 "use strict";
+import { DeckBridge } from "./bridge.js";
+import { t } from "./deck-locale.js";
+import { $, btn, el, send } from "./deck-dom.js";
+import { notice } from "./deck.js";
+import { modSheet, renderModPane, startQuickCatalog } from "./catalog.js";
+import { offerDeckLink } from "./deck-links.js";
 
 window.DeckModRelations = (() => {
   const read = (sheet, kind) =>

@@ -1,5 +1,68 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { DeckBridge } from "./bridge.js";
+import { DeckLocale, t } from "./deck-locale.js";
+import { DeckDiskStorage } from "./deck-storage.js";
+import { modResizeHandles } from "./deck-layout.js";
+import { DeckGameOrder } from "./deck-game-order.js";
+import { recordViewingHistory, saveViewedCovers, updateViewingHistoryMarks } from "./viewing-history.js";
+import { $, btn, el, send } from "./deck-dom.js";
+import {
+  artwork,
+  categories,
+  clearFileView,
+  displayBytes,
+  displayedFileDownload,
+  formatDate,
+  game,
+  games,
+  label,
+  libraryBaseRows,
+  modal,
+  neatRow,
+  notice,
+  openDownloads,
+  paint,
+  rememberListPosition,
+  requestFileBadges,
+  requestSidebarArtwork,
+  requestTrackedLibrary,
+  selectView,
+  settings,
+  showLibraryGame,
+  sidebarBadge,
+  startManagerDownload,
+  state,
+  view,
+} from "./deck.js";
+import { NexusDescription } from "./nexus-description.js";
+import {
+  cancelNativeSection,
+  clearInlineNexus,
+  mountNativeSection,
+  readMedia,
+  showNexusVideo,
+} from "./nexus-sections.js";
+import { DeckTranslation } from "./deck-translation.js";
+import { offerDeckLink } from "./deck-links.js";
+import { DeckDependencies } from "./mod-dependencies.js";
+import {
+  appendAuthorBy,
+  authorContext,
+  authorQueryFields,
+  authorSearchControls,
+  openDeckAuthor,
+  renderModAuthors,
+  restoreCatalogReturnScroll,
+} from "./catalog-authors.js";
+import {
+  advancedFilters,
+  catalogFacetState,
+  drawAdvancedSummary,
+  normalizeAdvanced,
+  resetAdvancedFacets,
+  setAdvancedFilters,
+} from "./catalog-filters.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   catalogRequest: [() => catalogRequest],
@@ -330,8 +393,7 @@ export const catalogPrefsKey = "nexusDeck.catalog.v1";
 export let catalogPrefsRestored = false,
   restoreCategory = null;
 export function saveCatalogPrefs() {
-  if ((typeof authorQueryFields === "function" && authorContext) || catalogLinkTarget($("catQuery").value, catGame))
-    return;
+  if (authorContext || catalogLinkTarget($("catQuery").value, catGame)) return;
   try {
     DeckDiskStorage.preferences.setItem(
       catalogPrefsKey,
@@ -386,7 +448,7 @@ export function syncCatalogVisibility() {
   $("exports").hidden = active;
   if (!active) return;
   updateGamePickerContext();
-  if (typeof authorSearchControls === "function") authorSearchControls();
+  authorSearchControls();
   if (!catStarted) {
     catStarted = true;
     if (!catalogPrefsRestored) {
@@ -418,7 +480,7 @@ export function loadCatalog(page = 0) {
   catHasError = false;
   passiveCatalogId = "";
   saveCatalogPrefs();
-  if (typeof authorSearchControls === "function") authorSearchControls();
+  authorSearchControls();
   drawCatalog();
   lastCatalogQuery = {
     term: $("catQuery").value.trim().slice(0, 100),
@@ -445,7 +507,7 @@ function requestCatalogPage(id) {
       catPage = reply.data.page;
       catBusy = catHasError = false;
       drawCatalog(passive);
-      if (typeof restoreCatalogReturnScroll === "function") restoreCatalogReturnScroll(id);
+      restoreCatalogReturnScroll(id);
     } else if (passive) passiveCatalogId = "";
     else {
       catBusy = false;
@@ -1283,7 +1345,7 @@ function cancelNexusPane(sheet) {
 }
 export function showCatalogDetails(c, tab = "desc", files = null, preferredDownload = null) {
   cancelNexusPane(modSheet);
-  if (c.mod.modId > 0 && typeof recordViewingHistory === "function")
+  if (c.mod.modId > 0)
     recordViewingHistory({ ...c.mod, image: c.mod.image || c.picture || "" }, statusOfMod(c), c.gameName);
   clearFileView();
   const sheet = el("div", "mod-sheet"),
@@ -1815,7 +1877,7 @@ DeckBridge.on(
     const sheet = modSheet;
     if (d.type === "catalogMarks") {
       for (const [id, mark] of Object.entries(d.rows || {})) downloadMarks.set(id, mark);
-      if (typeof updateViewingHistoryMarks === "function") updateViewingHistoryMarks(d.rows);
+      updateViewingHistoryMarks(d.rows);
       if (!catBusy)
         for (const card of $("catCards").children) {
           const uid = card.dataset.uid;

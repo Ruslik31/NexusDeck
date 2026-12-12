@@ -1,5 +1,13 @@
 "use strict";
 import { publish } from "./deck-globals.js";
+import { DeckBridge } from "./bridge.js";
+import { t } from "./deck-locale.js";
+import { DeckDiskStorage } from "./deck-storage.js";
+import { DeckGameOrder } from "./deck-game-order.js";
+import { $, btn, el } from "./deck-dom.js";
+import { artwork, formatDate, game, label, modal, notice, paint, setDeckGame, state, view } from "./deck.js";
+import { catNum, downloadMarks, imageSource, showModFromLibrary, statusOfMod } from "./catalog.js";
+import { DeckNavigation } from "./deck-navigation.js";
 // Names other scripts, the host or QA use by name; see deck-globals.js.
 publish({
   viewingHistoryKey: [() => viewingHistoryKey],
@@ -182,10 +190,7 @@ function liveViewingMark(row, library) {
   const latest = library.get(row.mod.uid);
   const stored = row.mark;
   // The current account/backend data wins. Offline history retains the last known status.
-  if (
-    typeof statusOfMod === "function" &&
-    (latest || (typeof downloadMarks !== "undefined" && downloadMarks.has(row.mod.uid)))
-  ) {
+  if (latest || downloadMarks.has(row.mod.uid)) {
     const mark = viewingMark(statusOfMod({ mod: latest || row.mod }));
     if (mark.kind !== "unknown") return mark;
   }
@@ -204,7 +209,6 @@ export function updateViewingHistoryMarks(marks) {
   refreshViewingHistory();
 }
 function openViewedMod(row) {
-  if (typeof showModFromLibrary !== "function") return;
   const { uid, game, modId, name, author, image, version } = row.mod;
   window.chrome?.webview?.postMessage({
     action: "rememberViewedMod",
@@ -405,7 +409,7 @@ export function renderViewingHistory() {
   scheduleViewingCovers(visible, library);
 }
 function refreshViewingHistory() {
-  if (typeof view !== "undefined" && view === "history") renderViewingHistory();
+  if (view === "history") renderViewingHistory();
 }
 export function wireViewingHistory() {
   $("viewHistoryGame")
