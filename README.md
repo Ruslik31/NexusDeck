@@ -139,15 +139,25 @@ Use Windows x64, PowerShell 7, the .NET 10 SDK, and [WebView2 Evergreen Runtime]
 $suites = @(Get-ChildItem tests/js -File -Filter 'test-*.cjs'; Get-ChildItem localization -File -Filter 'test-*.cjs')
 $paths = $suites.FullName
 node --test @paths
+npm ci --ignore-scripts
+npm run format:check
+npm run typecheck
+dotnet tool restore
+dotnet csharpier check .
+dotnet test tests/NexusDeck.Tests
 dotnet build NexusDeck.csproj -c Release -o review-build
 .\tests\windows\test-single-instance.ps1 -Exe .\review-build\NexusDeck.exe
 .\tests\windows\test-app-update-feed.ps1
 .\tests\windows\test-portable-apply.ps1
 ```
 
-For live public catalog checks, run the built `NexusDeck.exe` with `--qa-deck-links` (URL and ID search) or `--qa-catalog-filters` (filters and import). These checks do not download mods or use a personal account.
+### In-app QA suites
 
-For mod tabs, run `NexusDeck.exe --qa-section-speed` on a clean test profile. Add `--translations-first` to measure a cold Translations tab. Results and timings are recorded in `qa-section-speed.json`.
+The `--qa-*` suites, the `--verify-*` account checks and the page hooks in `ui/qa` exist only in the Debug build, which doubles as the QA build: `dotnet build NexusDeck.csproj -c Debug -o qa-build`. Each suite runs on a throwaway profile and writes its report, such as `qa-catalog.json`, next to `NexusDeck.exe`. Release accepts only the smoke probes the installer and portable checks use (`--qa-startup-window`, `--qa-storage`) and `--test-update-1.6.3`. Every switch is listed in [src/App/QaOptions.cs](src/App/QaOptions.cs). A switch the build doesn't know, such as a typo or a Debug-only suite run on Release, writes `qa-error.json` and exits with code 2 instead of starting the app.
+
+For live public catalog checks, run the QA build with `--qa-deck-links` (URL and ID search) or `--qa-catalog-filters` (filters and import). These checks do not download mods or use a personal account.
+
+For mod tabs, run `NexusDeck.exe --qa-section-speed` from the QA build on a clean test profile. Add `--translations-first` to measure a cold Translations tab. Results and timings are recorded in `qa-section-speed.json`.
 
 ## Build the installer and portable ZIP
 

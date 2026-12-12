@@ -23,7 +23,7 @@
     <InternalsVisibleTo Include="NexusDeck.Tests" />
   </ItemGroup>
 
-  <!-- QA code (tests/Native, ui/qa) is built into Debug only. Release keeps just the smoke probes in src/App/SmokeProbes.cs. -->
+  <!-- QA code (tests/Native, ui/qa) is built into Debug only, so Debug is the QA build. Release keeps just the smoke probes in src/App/SmokeProbes.cs; src/App/QaOptions.cs lists which switches each build accepts. -->
   <PropertyGroup Condition="'$(Configuration)'!='Release'">
     <DefineConstants>$(DefineConstants);QA</DefineConstants>
   </PropertyGroup>
