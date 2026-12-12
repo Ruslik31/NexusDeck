@@ -1,4 +1,10 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  DeckBridge: [() => DeckBridge],
+});
+
 // One way to talk to the host (src/Bridge/BridgeRouter.cs).
 // send(action, data): fire-and-forget.
 // request(action, data, {signal}): resolves exactly once with {status, data}:
@@ -79,4 +85,3 @@ export const DeckBridge = (() => {
   return { send, request, on };
 })();
 // Classic scripts, the host and QA still reach it through the global object.
-globalThis.DeckBridge = DeckBridge;

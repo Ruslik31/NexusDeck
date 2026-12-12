@@ -1,4 +1,10 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  NexusDescription: [() => NexusDescription],
+});
+
 // A Nexus description may mix BBCode with HTML (<br />, paragraphs, tables).
 // Templates are inert. Only freshly created, allowlisted nodes reach the app DOM.
 export const NexusDescription = (() => {
@@ -381,4 +387,3 @@ export const NexusDescription = (() => {
   return { render, collectionImageUrl };
 })();
 // Classic scripts, the host and QA still reach it through the global object.
-globalThis.NexusDescription = NexusDescription;

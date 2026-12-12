@@ -1,6 +1,11 @@
 "use strict";
+import { publish } from "./deck-globals.js";
+// Names other scripts, the host or QA use by name; see deck-globals.js.
+publish({
+  DeckDependencies: [() => DeckDependencies],
+});
 
-window.DeckDependencies = (() => {
+export const DeckDependencies = (() => {
   const bridge = window.chrome?.webview,
     MAX_BATCH = 40,
     MAX_ROWS = 120;

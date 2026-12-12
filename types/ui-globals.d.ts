@@ -18,17 +18,15 @@ interface Window {
 }
 /** ui/vendor/markdown-it-15.0.3.min.js */
 declare function markdownit(options?: any): any;
-/** ui/mod-dependencies.js assigns it to window. */
-declare var DeckDependencies: any;
-// ES modules that also publish their API on the global object for the classic scripts.
-declare var DeckBridge: typeof import("../ui/bridge.js").DeckBridge;
-declare var DeckLocale: typeof import("../ui/deck-locale.js").DeckLocale;
-declare var t: typeof import("../ui/deck-locale.js").t;
-declare var DeckGameOrder: typeof import("../ui/deck-game-order.js").DeckGameOrder;
-declare var NexusFilterLink: typeof import("../ui/nexus-filter-link.js").NexusFilterLink;
-declare var NexusDescription: typeof import("../ui/nexus-description.js").NexusDescription;
-declare var CollectionMarkdown: typeof import("../ui/collection-markdown.js").CollectionMarkdown;
 // Published with publish() from ui/deck-globals.js.
+declare const DeckDependencies: typeof import("../ui/mod-dependencies.js").DeckDependencies;
+declare const DeckBridge: typeof import("../ui/bridge.js").DeckBridge;
+declare const DeckLocale: typeof import("../ui/deck-locale.js").DeckLocale;
+declare const t: typeof import("../ui/deck-locale.js").t;
+declare const DeckGameOrder: typeof import("../ui/deck-game-order.js").DeckGameOrder;
+declare const NexusFilterLink: typeof import("../ui/nexus-filter-link.js").NexusFilterLink;
+declare const NexusDescription: typeof import("../ui/nexus-description.js").NexusDescription;
+declare const CollectionMarkdown: typeof import("../ui/collection-markdown.js").CollectionMarkdown;
 declare const DeckDiskStorage: typeof import("../ui/deck-storage.js").DeckDiskStorage;
 declare const layoutPrefs: typeof import("../ui/deck-layout.js").layoutPrefs;
 declare const rememberLayout: typeof import("../ui/deck-layout.js").rememberLayout;
