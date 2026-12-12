@@ -8,7 +8,9 @@ $ErrorActionPreference = 'Stop'
 $path = 'NexusDeck.csproj'
 $content = Get-Content -LiteralPath $path -Raw
 [xml]$project = $content
-$version = $project.Project.PropertyGroup.Version
+$versions = @($project.Project.PropertyGroup.Version | Where-Object { $_ })
+if ($versions.Count -ne 1) { throw "Expected one <Version> in $path; found $($versions.Count)." }
+$version = $versions[0]
 $parsed = [regex]::Match($version, '^(\d+)\.(\d+)\.(\d+)$')
 if (!$parsed.Success) { throw "Expected a three-part version; got '$version'." }
 $major = [int]$parsed.Groups[1].Value

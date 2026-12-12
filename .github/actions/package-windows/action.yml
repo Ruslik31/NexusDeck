@@ -38,7 +38,9 @@ runs:
         INNO_COMPILER: ${{ steps.inno.outputs.compiler }}
       run: |
         [xml]$project = Get-Content -LiteralPath NexusDeck.csproj -Raw
-        $version = $project.Project.PropertyGroup.Version
+        $versions = @($project.Project.PropertyGroup.Version | Where-Object { $_ })
+        if ($versions.Count -ne 1) { throw "Expected one <Version> in NexusDeck.csproj; found $($versions.Count)." }
+        $version = $versions[0]
         & ./installer/Build-Installer.ps1 -PublishDirectory release/payload -OutputDirectory release/dist -CompilerPath $env:INNO_COMPILER |
           Tee-Object -FilePath review-logs/inno-build.log
         $base = "NexusDeck-$version-win-x64-Setup"

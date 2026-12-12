@@ -24,7 +24,7 @@ Both packages include the .NET runtime, the license and browser export helper, b
 Compare the SHA-256 of each downloaded file to the first field of its accompanying checksum file. For example, from the repository root after a local build:
 
 ```powershell
-$version = ([xml](Get-Content -LiteralPath NexusDeck.csproj -Raw)).Project.PropertyGroup.Version
+$version = @(([xml](Get-Content -LiteralPath NexusDeck.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ })[0]
 $dist = 'release/dist'
 $setup = Join-Path $dist "NexusDeck-$version-win-x64-Setup.exe"
 $portable = Join-Path $dist "NexusDeck-$version-win-x64-Portable.zip"
