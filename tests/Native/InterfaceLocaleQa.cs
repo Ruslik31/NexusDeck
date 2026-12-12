@@ -79,7 +79,7 @@ sealed partial class Deck
             "DeckTranslation.targetLanguage()===(DeckTranslation.normalizeTarget(DeckLocale.windowsLanguage)||DeckTranslation.normalizeTarget(DeckLocale.language))"
         );
         checks["profilePreserved"] = await Is("localStorage.getItem('qa-locale-unrelated-data')==='preserved'");
-        if (args.Contains("--all-locales"))
+        if (flags.Has("--all-locales"))
         {
             foreach (var locale in InterfaceLocales.Where(InterfaceCatalogs.ContainsKey))
             {

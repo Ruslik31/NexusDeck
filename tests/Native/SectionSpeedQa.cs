@@ -47,7 +47,7 @@ sealed partial class Deck
                 JsonSerializer.Serialize(new { checks, samples })
             );
         }
-        if (args.Contains("--translations-first"))
+        if (flags.Has("--translations-first"))
             await Sample("coldTranslations", inventory, "translations", "ok", 6);
         await Sample("dependents", inventory, "dependents", "ok", 10);
         await Sample("translations", inventory, "translations", "ok", 6);

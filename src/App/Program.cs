@@ -16,9 +16,14 @@ internal static class Program
             return;
         if (PortableAppUpdate.TryRunHelper(args))
             return;
-        bool testing = args.Any(x =>
-            x.StartsWith("--qa", StringComparison.Ordinal) || x.StartsWith("--verify-", StringComparison.Ordinal)
-        );
+        var options = new QaOptions(args);
+        if (options.Unknown.Count > 0)
+        {
+            options.WriteUnknownReport(AppContext.BaseDirectory);
+            Environment.ExitCode = 2;
+            return;
+        }
+        bool testing = options.Testing;
         bool portable = DeckStorage.PortableDownloads(AppContext.BaseDirectory) is not null;
         Action? launch;
         using (
@@ -40,7 +45,7 @@ internal static class Program
                 );
                 return;
             }
-            using var deck = new Deck(args);
+            using var deck = new Deck(options);
             using var wake = instance?.Watch(deck);
             Application.Run(deck);
             launch = deck.TakeSetupLaunch();
@@ -77,7 +82,7 @@ sealed partial class Deck : Form
     const string KeysUrl = "https://www.nexusmods.com/users/myaccount?tab=api";
     static readonly string AppVersion = typeof(Deck).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
-    readonly string[] args;
+    readonly QaOptions flags;
     readonly WebView2 main = new() { Dock = DockStyle.Fill };
     readonly NexusApiClient nexusApi;
     readonly NexusPages nexusPages;
@@ -101,12 +106,12 @@ sealed partial class Deck : Form
         demo = true;
     int refreshDone = 0,
         refreshTotal = 0;
-    bool VerifyRefresh => args.Contains("--verify-refresh");
+    bool VerifyRefresh => flags.Has("--verify-refresh");
     Form? session;
 
-    public Deck(string[] a)
+    public Deck(QaOptions options)
     {
-        args = a;
+        flags = options;
         nexusApi = new(new HttpClientHandler { AllowAutoRedirect = false }, () => key, AppVersion);
         nexusPages = new(SectionSource, nexusApi);
         collections = new(nexusApi);
@@ -125,7 +130,7 @@ sealed partial class Deck : Form
         Shown += async (_, _) =>
         {
 #if QA
-            if (args.Contains("--qa-history-import"))
+            if (flags.Has("--qa-history-import"))
             {
                 VerifyHistoryImport();
                 Close();
@@ -133,13 +138,13 @@ sealed partial class Deck : Form
             }
 #endif
             // Smoke probes shipped in Release: the installer and the portable package checks run them.
-            if (args.Contains("--qa-storage"))
+            if (flags.Has("--qa-storage"))
             {
                 VerifyStorage();
                 Close();
                 return;
             }
-            if (args.Contains("--qa-startup-window"))
+            if (flags.Has("--qa-startup-window"))
             {
                 VerifyStartupWindow();
                 Close();
@@ -174,31 +179,8 @@ sealed partial class Deck : Form
             LoadInterfaceLocale();
             RefreshNativeSectionTitle();
         }
-        bool qa =
-            args.Contains("--qa-game-order")
-            || args.Contains("--qa-section-speed")
-            || args.Contains("--qa-mod-relations")
-            || args.Contains("--qa-collections-ui")
-            || args.Contains("--qa-storage-ui")
-            || args.Contains("--qa-localization")
-            || args.Contains("--qa-catalog-filters")
-            || args.Contains("--qa-catalog-authors")
-            || args.Contains("--qa-deck-links")
-            || args.Contains("--qa-dependencies")
-            || args.Contains("--qa-translation-long")
-            || args.Contains("--qa-view-history")
-            || args.Contains("--qa-deck-translation")
-            || args.Contains("--qa-nla-media")
-            || args.Contains("--qa-mod-media")
-            || args.Contains("--qa-sync")
-            || args.Contains("--qa-layout")
-            || args.Contains("--qa-native-sections")
-            || args.Contains("--qa-catalog")
-            || args.Contains("--qa")
-            || args.Contains("--qa-login")
-            || QaFiles
-            || nativeTesting;
-        bool diskStorageEnabled = !qa || args.Contains("--qa-storage-ui");
+        bool qa = flags.DemoData;
+        bool diskStorageEnabled = !qa || flags.Has("--qa-storage-ui");
         if (!qa)
         {
             library = Read("mods.json", new List<Entry>());
@@ -220,7 +202,7 @@ sealed partial class Deck : Form
             demo = library.Count == 0 && key.Length == 0;
         }
 #if QA
-        if (args.Contains("--verify-entitlement"))
+        if (flags.Has("--verify-entitlement"))
         {
             string result = "unavailable";
             try
@@ -246,25 +228,25 @@ sealed partial class Deck : Form
             Close();
             return;
         }
-        if (args.Contains("--verify-window-chrome"))
+        if (flags.Has("--verify-window-chrome"))
         {
             VerifyWindowChrome();
             Close();
             return;
         }
-        if (args.Contains("--verify-tracked-games"))
+        if (flags.Has("--verify-tracked-games"))
         {
             await VerifyTrackedGames();
             Close();
             return;
         }
-        if (args.Contains("--verify-tracked-mods"))
+        if (flags.Has("--verify-tracked-mods"))
         {
             await VerifyTrackedMods();
             Close();
             return;
         }
-        if (args.Contains("--verify-catalog-viewer"))
+        if (flags.Has("--verify-catalog-viewer"))
         {
             var sample = library
                 .Where(x => IsCatalogId(x.uid))
@@ -740,7 +722,7 @@ sealed partial class Deck : Form
             }
         };
 #if QA
-        if (args.Contains("--qa-login"))
+        if (flags.Has("--qa-login"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (e.IsSuccess)
@@ -774,7 +756,7 @@ sealed partial class Deck : Form
                 );
                 Close();
             };
-        if (args.Contains("--qa"))
+        if (flags.Has("--qa"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -786,7 +768,7 @@ sealed partial class Deck : Form
                     await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, fs);
                 Close();
             };
-        if (args.Contains("--qa-catalog"))
+        if (flags.Has("--qa-catalog"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -814,7 +796,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-collections-ui"))
+        if (flags.Has("--qa-collections-ui"))
             c.NavigationCompleted += async (_, e) =>
             {
                 try
@@ -834,7 +816,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-game-order"))
+        if (flags.Has("--qa-game-order"))
             c.NavigationCompleted += async (_, e) =>
             {
                 try
@@ -854,7 +836,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-section-speed"))
+        if (flags.Has("--qa-section-speed"))
             c.NavigationCompleted += async (_, e) =>
             {
                 try
@@ -874,7 +856,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-mod-relations"))
+        if (flags.Has("--qa-mod-relations"))
             c.NavigationCompleted += async (_, e) =>
             {
                 try
@@ -894,7 +876,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-native-sections"))
+        if (flags.Has("--qa-native-sections"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -915,7 +897,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-layout"))
+        if (flags.Has("--qa-layout"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -936,7 +918,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-sync"))
+        if (flags.Has("--qa-sync"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -957,7 +939,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-mod-media"))
+        if (flags.Has("--qa-mod-media"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -978,7 +960,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-nla-media"))
+        if (flags.Has("--qa-nla-media"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -999,7 +981,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-deck-translation"))
+        if (flags.Has("--qa-deck-translation"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -1020,7 +1002,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-view-history"))
+        if (flags.Has("--qa-view-history"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -1041,7 +1023,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-translation-long"))
+        if (flags.Has("--qa-translation-long"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -1062,14 +1044,14 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-deck-links") || args.Contains("--qa-dependencies"))
+        if (flags.Has("--qa-deck-links") || flags.Has("--qa-dependencies"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
                     return;
                 try
                 {
-                    if (args.Contains("--qa-deck-links"))
+                    if (flags.Has("--qa-deck-links"))
                         await VerifyDeckLinks();
                     else
                         await VerifyDependencies();
@@ -1079,7 +1061,7 @@ sealed partial class Deck : Form
                     File.WriteAllText(
                         Path.Combine(
                             AppContext.BaseDirectory,
-                            args.Contains("--qa-deck-links") ? "qa-deck-links.json" : "qa-dependencies.json"
+                            flags.Has("--qa-deck-links") ? "qa-deck-links.json" : "qa-dependencies.json"
                         ),
                         JsonSerializer.Serialize(new { error = ex.ToString() })
                     );
@@ -1089,7 +1071,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-catalog-authors"))
+        if (flags.Has("--qa-catalog-authors"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -1110,7 +1092,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-catalog-filters"))
+        if (flags.Has("--qa-catalog-filters"))
             c.NavigationCompleted += async (_, e) =>
             {
                 if (!e.IsSuccess)
@@ -1131,7 +1113,7 @@ sealed partial class Deck : Form
                     Close();
                 }
             };
-        if (args.Contains("--qa-localization"))
+        if (flags.Has("--qa-localization"))
         {
             bool started = false;
             c.NavigationCompleted += async (_, e) =>
@@ -1156,7 +1138,7 @@ sealed partial class Deck : Form
                 }
             };
         }
-        if (args.Contains("--qa-storage-ui"))
+        if (flags.Has("--qa-storage-ui"))
         {
             bool started = false;
             c.NavigationCompleted += async (_, e) =>
@@ -1461,7 +1443,7 @@ sealed partial class Deck : Form
             return;
         }
         ClearWebsiteFileMarks();
-        bool loginTest = args.Contains("--qa-login");
+        bool loginTest = flags.Has("--qa-login");
         WebView2 site = new() { Dock = DockStyle.Fill };
         var win = new Form
         {
@@ -1797,7 +1779,7 @@ sealed partial class Deck : Form
 
     readonly Dictionary<string, (DateTime until, FilePicker data)> fileCache = new();
     bool preferFirefox = true;
-    bool QaFiles => args.Contains("--qa-files");
+    bool QaFiles => flags.Has("--qa-files");
 
     static string? FirefoxPath()
     {

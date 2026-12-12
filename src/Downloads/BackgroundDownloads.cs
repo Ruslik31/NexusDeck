@@ -9,7 +9,7 @@ sealed partial class Deck
     readonly SemaphoreSlim oneTransfer = new(1, 1);
     readonly DownloadQueue downloads = new();
     IReadOnlyList<Transfer> transfers => downloads.Items;
-    bool nativeTesting => args.Contains("--qa-native");
+    bool nativeTesting => flags.Has("--qa-native");
 
     static bool TryNxm(string text, out Nxm? link, bool requireAuthorization = true) =>
         DownloadRules.TryNxm(text, out link, requireAuthorization);

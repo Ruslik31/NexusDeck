@@ -59,7 +59,7 @@
     "src/Nexus/NexusApiClient.cs:76"
   ],
   "Couldn't load the Nexus Mods catalog. Check your connection or try again later.": [
-    "src/App/Program.cs:602"
+    "src/App/Program.cs:584"
   ],
   "Couldn't find this mod in the catalog.": [
     "src/Catalog/CatalogModPage.cs:443"
@@ -72,14 +72,14 @@
     "src/Catalog/CatalogModPage.cs:516"
   ],
   "Couldn't get the latest version. Try choosing a file manually.": [
-    "src/App/Program.cs:661",
+    "src/App/Program.cs:643",
     "src/Catalog/CatalogModPage.cs:533"
   ],
   "This address can only open in a browser.": [
     "src/App/DeckLinks.cs:145"
   ],
   "Couldn't load this mod in Nexus Deck. You can open it in a browser.": [
-    "src/App/Program.cs:705"
+    "src/App/Program.cs:687"
   ],
   "Nexus requires sign-in. Open Import History and sign in to Nexus inside Deck.": [
     "src/Downloads/FreeSlowDownload.cs:118"
@@ -149,7 +149,7 @@
     "src/Downloads/ModDependencies.cs:220"
   ],
   "Couldn't check requirements on Nexus. Try again.": [
-    "src/App/Program.cs:631",
+    "src/App/Program.cs:613",
     "src/Catalog/CatalogModPage.cs:503",
     "src/Downloads/ModDependencies.cs:203"
   ],
@@ -185,7 +185,7 @@
     "src/Downloads/ModDependencies.cs:374"
   ],
   "Couldn't prepare the selected files.": [
-    "src/App/Program.cs:634"
+    "src/App/Program.cs:616"
   ],
   "Invalid translation request.": [
     "src/Catalog/ModTranslation.cs:39"
@@ -201,7 +201,7 @@
     "src/Catalog/ModTranslation.cs:88"
   ],
   "Google didn't return a translation. The original is preserved.": [
-    "src/App/Program.cs:598",
+    "src/App/Program.cs:580",
     "src/Catalog/ModTranslation.cs:94"
   ],
   "Mod details": [
@@ -220,23 +220,23 @@
     "src/Nexus/NexusPages.cs:323"
   ],
   "Updated": [
-    "src/App/Program.cs:1976",
+    "src/App/Program.cs:1958",
     "src/Nexus/NexusPages.cs:329"
   ],
   "Couldn't start Nexus Deck: {0}": [
-    "src/App/Program.cs:155"
+    "src/App/Program.cs:160"
   ],
   "Background sync is running. You can open Import History when it finishes.": [
-    "src/App/Program.cs:407"
+    "src/App/Program.cs:389"
   ],
   "Nexus didn't load the file list.": [
-    "src/App/Program.cs:473"
+    "src/App/Program.cs:455"
   ],
   "Remove the local key, history, and Nexus Mods session?": [
-    "src/App/Program.cs:531"
+    "src/App/Program.cs:513"
   ],
   "Nexus Mods isn't responding right now. Try again later.": [
-    "src/App/Program.cs:737"
+    "src/App/Program.cs:719"
   ],
   "Nexus denied access. Check the API key or try again later.": [
     "src/Nexus/NexusApiClient.cs:56"
@@ -245,189 +245,189 @@
     "src/Nexus/NexusApiClient.cs:59"
   ],
   "Wait for current downloads or sync to finish.": [
-    "src/App/Program.cs:1238"
+    "src/App/Program.cs:1220"
   ],
   "Paste your personal API key from Nexus Mods.": [
-    "src/App/Program.cs:1244"
+    "src/App/Program.cs:1226"
   ],
   "Nexus didn't return an account name. The key wasn't saved.": [
-    "src/App/Program.cs:1254"
+    "src/App/Program.cs:1236"
   ],
   "This is a different account. Disconnect the previous account in Settings first.": [
-    "src/App/Program.cs:1257"
+    "src/App/Program.cs:1239"
   ],
   "API connected: {0}": [
-    "src/App/Program.cs:1269"
+    "src/App/Program.cs:1251"
   ],
   "Demo mode shows sample mods. Import your history to check real mods.": [
-    "src/App/Program.cs:1285"
+    "src/App/Program.cs:1267"
   ],
   "Your library is empty. Sign in to Nexus through Import History or import from a file.": [
-    "src/App/Program.cs:1291"
+    "src/App/Program.cs:1273"
   ],
   "Nexus didn't return the mod cards. Your history is safe; try checking again later.": [
-    "src/App/Program.cs:1324"
+    "src/App/Program.cs:1306"
   ],
   "Mod cards loaded: {0}. Connect an API key to see update statuses.": [
-    "src/App/Program.cs:1399"
+    "src/App/Program.cs:1381"
   ],
   "Checked: {0}/{1}. Updates: {2}. No Nexus data: {3}.": [
-    "src/App/Program.cs:1400"
+    "src/App/Program.cs:1382"
   ],
   "Couldn't recognize the Nexus Mods history table.": [
-    "src/App/Program.cs:1424"
+    "src/App/Program.cs:1406"
   ],
   "The Nexus Mods history table didn't load.": [
-    "src/App/Program.cs:1430"
+    "src/App/Program.cs:1412"
   ],
   "History not found. Check your sign-in.": [
-    "src/App/Program.cs:1431"
+    "src/App/Program.cs:1413"
   ],
   "The file doesn't contain recognizable Nexus mods.": [
-    "src/App/Program.cs:1437"
+    "src/App/Program.cs:1419"
   ],
   "New mods imported: {0}.": [
-    "src/App/Program.cs:1445"
+    "src/App/Program.cs:1427"
   ],
   "Nexus Deck · Nexus Mods sign-in and history": [
-    "src/App/Program.cs:1468"
+    "src/App/Program.cs:1450"
   ],
   "Sign in to Nexus": [
-    "src/App/Program.cs:1514"
+    "src/App/Program.cs:1496"
   ],
   "Download History": [
-    "src/App/Program.cs:1515"
+    "src/App/Program.cs:1497"
   ],
   "Import": [
-    "src/App/Program.cs:1516"
+    "src/App/Program.cs:1498"
   ],
   "In browser ↗": [
-    "src/App/Program.cs:1517"
+    "src/App/Program.cs:1499"
   ],
   "From file…": [
-    "src/App/Program.cs:1518"
+    "src/App/Program.cs:1500"
   ],
   "Opening the Nexus Mods sign-in page…": [
-    "src/App/Program.cs:1525"
+    "src/App/Program.cs:1507"
   ],
   "History opened in your browser. To import it, use the included browser helper, then choose From file.": [
-    "src/App/Program.cs:1547"
+    "src/App/Program.cs:1529"
   ],
   "Nexus Deck history": [
-    "src/App/Program.cs:1557"
+    "src/App/Program.cs:1539"
   ],
   "This file is too large to import into Nexus Deck history.": [
-    "src/App/Program.cs:1427",
-    "src/App/Program.cs:1569",
+    "src/App/Program.cs:1409",
+    "src/App/Program.cs:1551",
     "src/Library/LibraryStore.cs:43"
   ],
   "Choose a JSON file saved by the Nexus Deck browser helper.": [
-    "src/App/Program.cs:1576"
+    "src/App/Program.cs:1558"
   ],
   "This file doesn't look like Nexus Deck history.": [
-    "src/App/Program.cs:1583"
+    "src/App/Program.cs:1565"
   ],
   "The embedded browser didn't start. Open your history in a regular browser instead.": [
-    "src/App/Program.cs:1602"
+    "src/App/Program.cs:1584"
   ],
   "The page took too long to respond. Click Sign in to Nexus again or open the site in your browser.": [
-    "src/App/Program.cs:1635"
+    "src/App/Program.cs:1617"
   ],
   "This window can only open Nexus Mods pages. Use In browser.": [
-    "src/App/Program.cs:1656"
+    "src/App/Program.cs:1638"
   ],
   "Loading Nexus Mods…": [
-    "src/App/Program.cs:1662"
+    "src/App/Program.cs:1644"
   ],
   "This sign-in method requires opening Nexus Mods in your regular browser.": [
-    "src/App/Program.cs:1672"
+    "src/App/Program.cs:1654"
   ],
   "Nexus didn't open the page (HTTP {0}). Try In browser.": [
-    "src/App/Program.cs:1688"
+    "src/App/Program.cs:1670"
   ],
   "Nexus didn't open the page. Try Sign in to Nexus or In browser.": [
-    "src/App/Program.cs:1689"
+    "src/App/Program.cs:1671"
   ],
   "Nexus requested browser verification. Complete it yourself or click In browser.": [
-    "src/App/Program.cs:1711"
+    "src/App/Program.cs:1693"
   ],
   "Nexus didn't show the page. Try Sign in to Nexus or In browser.": [
-    "src/App/Program.cs:1712"
+    "src/App/Program.cs:1694"
   ],
   "History is open. Click Import.": [
-    "src/App/Program.cs:1713"
+    "src/App/Program.cs:1695"
   ],
   "Sign in on Nexus Mods, then click Download History.": [
-    "src/App/Program.cs:1714"
+    "src/App/Program.cs:1696"
   ],
   "Reading history…": [
-    "src/App/Program.cs:1746"
+    "src/App/Program.cs:1728"
   ],
   "Couldn't match the account to your API key.": [
-    "src/App/Program.cs:1756"
+    "src/App/Program.cs:1738"
   ],
   "Couldn't read the Nexus page.": [
-    "src/App/Program.cs:1773"
+    "src/App/Program.cs:1755"
   ],
   "Sign in to Nexus with the account that owns the API key.": [
-    "src/App/Program.cs:1779"
+    "src/App/Program.cs:1761"
   ],
   "Load the mod details with Check for updates first.": [
-    "src/App/Program.cs:1835"
+    "src/App/Program.cs:1817"
   ],
   "Nexus couldn't identify the game for this mod.": [
-    "src/App/Program.cs:1846"
+    "src/App/Program.cs:1828"
   ],
   "Nexus didn't return files for this page. Open Files on the website.": [
-    "src/App/Program.cs:1861"
+    "src/App/Program.cs:1843"
   ],
   "File {0}": [
-    "src/App/Program.cs:1892"
+    "src/App/Program.cs:1874"
   ],
   "The file list is out of date. Open it again.": [
-    "src/App/Program.cs:1922"
+    "src/App/Program.cs:1904"
   ],
   "The selected file is open on Nexus Mods. Finish the download on the website.": [
-    "src/App/Program.cs:1941"
+    "src/App/Program.cs:1923"
   ],
   "Import your history first.": [
-    "src/App/Program.cs:1948"
+    "src/App/Program.cs:1930"
   ],
   "Mod": [
-    "src/App/Program.cs:1972"
+    "src/App/Program.cs:1954"
   ],
   "Game": [
-    "src/App/Program.cs:1973"
+    "src/App/Program.cs:1955"
   ],
   "Version": [
-    "src/App/Program.cs:1974"
+    "src/App/Program.cs:1956"
   ],
   "Downloaded": [
-    "src/App/Program.cs:1975"
+    "src/App/Program.cs:1957"
   ],
   "Update available": [
-    "src/App/Program.cs:1977"
+    "src/App/Program.cs:1959"
   ],
   "CSV saved.": [
-    "src/App/Program.cs:1994"
+    "src/App/Program.cs:1976"
   ],
   "A redesigned interface for inventory, trading, and magic.": [
-    "src/App/Program.cs:2007"
+    "src/App/Program.cs:1989"
   ],
   "Console, settings, and tools for Cyberpunk 2077 mods.": [
-    "src/App/Program.cs:2021"
+    "src/App/Program.cs:2003"
   ],
   "More companions in single-player and co-op.": [
-    "src/App/Program.cs:2035"
+    "src/App/Program.cs:2017"
   ],
   "New areas, characters, and stories in the valley.": [
-    "src/App/Program.cs:2049"
+    "src/App/Program.cs:2031"
   ],
   "Shows interface elements only when you need them.": [
-    "src/App/Program.cs:2063"
+    "src/App/Program.cs:2045"
   ],
   "More clothing slots and saved outfits.": [
-    "src/App/Program.cs:2077"
+    "src/App/Program.cs:2059"
   ],
   "Windows couldn't process the encrypted key.": [
     "src/App/Secrets.cs:54"
@@ -489,11 +489,11 @@
     "src/Updates/AppUpdate.cs:364"
   ],
   "Could not update Nexus Deck. You can download the new release from GitHub.": [
-    "src/App/Program.cs:63",
+    "src/App/Program.cs:68",
     "src/Updates/AppUpdate.cs:379"
   ],
   "The portable update did not finish. Check the backup next to the app.": [
-    "src/App/Program.cs:36"
+    "src/App/Program.cs:41"
   ],
   "Cancel": [
     "src/Updates/AppUpdate.cs:301"

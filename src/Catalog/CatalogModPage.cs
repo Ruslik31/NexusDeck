@@ -26,7 +26,7 @@ sealed partial class Deck
         (string? revision, DateTime until, IReadOnlyCollection<NexusFile> files)
     > latestReceiptFiles = new();
     readonly HashSet<string> latestPending = new();
-    bool CatalogQa => args.Contains("--qa-catalog") || args.Contains("--qa-mod-relations");
+    bool CatalogQa => flags.Has("--qa-catalog") || flags.Has("--qa-mod-relations");
 
     static bool IsCatalogId(string id) => LibraryStore.IsCatalogId(id);
 
@@ -430,7 +430,7 @@ sealed partial class Deck
     {
         var uid = CatInput(p, "uid", 120);
         var manager = S(p, "mode") == "manager";
-        var qa = CatalogQa || args.Contains("--qa-dependencies");
+        var qa = CatalogQa || flags.Has("--qa-dependencies");
         object Err(string error) => new { uid, error };
         if (!latestPending.Add(uid))
             return Err(L("This file is already queued."));

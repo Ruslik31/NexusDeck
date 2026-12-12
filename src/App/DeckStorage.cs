@@ -301,7 +301,7 @@ sealed partial class Deck
 
     void InitializeStorage()
     {
-        storage = DeckStorage.CreateDefault(args.Any(x => x.StartsWith("--qa", StringComparison.Ordinal)));
+        storage = DeckStorage.CreateDefault(flags.IsolatedProfile);
         try
         {
             storage.Initialize();

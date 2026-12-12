@@ -38,16 +38,11 @@ sealed partial class Deck
     void LoadInterfaceLocale()
     {
         windowsInterfaceLanguage = CultureInfo.CurrentUICulture.Name;
-        bool testing = args.Any(x =>
-            x.StartsWith("--qa", StringComparison.Ordinal) || x.StartsWith("--verify-", StringComparison.Ordinal)
-        );
-        if (testing && !args.Contains("--qa-localization"))
+        bool testing = flags.Testing;
+        if (testing && !flags.Has("--qa-localization"))
             windowsInterfaceLanguage = "ru-RU";
-        if (
-            testing
-            && args.FirstOrDefault(x => x.StartsWith("--windows-ui=", StringComparison.Ordinal)) is string simulated
-        )
-            windowsInterfaceLanguage = simulated["--windows-ui=".Length..];
+        if (testing && flags.WindowsUi is string simulated)
+            windowsInterfaceLanguage = simulated;
         var root = Path.Combine(AppContext.BaseDirectory, "ui", "locales");
         string[] reviewed = [];
         try
@@ -145,7 +140,7 @@ sealed partial class Deck
                 language = InterfaceLanguage,
                 available = InterfaceLocales.Where(InterfaceCatalogs.ContainsKey),
                 catalogs,
-                testing = args.Contains("--qa-localization"),
+                testing = flags.Has("--qa-localization"),
             }
         );
         string updated = await core.AddScriptToExecuteOnDocumentCreatedAsync(
@@ -172,9 +167,9 @@ sealed partial class Deck
         {
             manualInterfaceLanguage = value;
             ResolveInterfaceLanguage();
-            if (!args.Contains("--qa-localization"))
+            if (!flags.Has("--qa-localization"))
                 Save(InterfaceLocaleFile, value);
-            if (!args.Contains("--qa-localization"))
+            if (!flags.Has("--qa-localization"))
                 await InjectDiskStorage(core);
             await InjectWindowsLocale(core);
             RefreshNativeSectionTitle();
@@ -186,7 +181,7 @@ sealed partial class Deck
             ResolveInterfaceLanguage();
             try
             {
-                if (!args.Contains("--qa-localization"))
+                if (!flags.Has("--qa-localization"))
                     Save(InterfaceLocaleFile, previous);
                 await InjectWindowsLocale(core);
             }

@@ -72,7 +72,7 @@ internal static class AppUpdatePolicy
 
 sealed partial class Deck
 {
-    bool TestAppUpdate => args.Contains("--test-update-1.6.3", StringComparer.Ordinal);
+    bool TestAppUpdate => flags.Has("--test-update-1.6.3");
     const string LastAppUpdateCheck = "app-update-check.json";
     readonly AppUpdateFeed appUpdateFeed = new();
     readonly CancellationTokenSource appUpdateLifetime = new();

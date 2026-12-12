@@ -207,7 +207,7 @@ sealed partial class Deck
         if (!int.TryParse(S(p, "fileId"), out var preferred) || preferred < 0)
             return Err(L("Couldn't identify the file."));
         var account = key;
-        if (account.Length == 0 && !args.Contains("--qa-dependencies"))
+        if (account.Length == 0 && !flags.Has("--qa-dependencies"))
             return Err(L("Connect your API key in Settings to download files."));
         var picker = await GetFiles(mod);
         var file = preferred > 0 ? picker.files.FirstOrDefault(x => x.id == preferred) : PrimaryMain(picker.files);
@@ -376,7 +376,7 @@ sealed partial class Deck
                 }
                 --remaining;
                 accepted.Add(choice.mod.uid);
-                if (!args.Contains("--qa-dependencies"))
+                if (!flags.Has("--qa-dependencies"))
                     _ = StartBackground(choice.mod.uid, choice.file.id, "", DependencyQueueLimit);
             }
             return new
