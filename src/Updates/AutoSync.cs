@@ -72,7 +72,7 @@ sealed partial class Deck
                     var merged = MergeHistory(history.entries);
                     if (merged.changed > 0)
                     {
-                        Save("mods.json", library);
+                        libraryStore.SaveLibrary(storage);
                         PublishLibraryMarks(library);
                         check |= sync.ModsAuto;
                     }
@@ -161,7 +161,7 @@ sealed partial class Deck
         demo = false;
         try
         {
-            Save("mods.json", library);
+            libraryStore.SaveLibrary(storage);
         }
         catch (IOException) { }
         State();

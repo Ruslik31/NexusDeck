@@ -6,7 +6,9 @@ sealed class DeckStorage(string machine, string roaming, string settingsDirector
 {
     internal const string HistoryFile = "viewing-history.json";
     const string MigrationMarker = ".migrated-local-v1";
-    readonly string[] dataFiles =
+
+    /// <summary>Files moved from the old local profile to roaming data on first start (Initialize).</summary>
+    internal static readonly string[] DataFiles =
     [
         "mods.json",
         "stars.json",
@@ -84,7 +86,7 @@ sealed class DeckStorage(string machine, string roaming, string settingsDirector
         var marker = Data(MigrationMarker);
         if (!File.Exists(marker))
         {
-            foreach (var name in dataFiles)
+            foreach (var name in DataFiles)
             {
                 var source = Profile(name);
                 var destination = Data(name);

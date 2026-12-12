@@ -183,11 +183,8 @@ sealed partial class Deck : Form
         bool diskStorageEnabled = !qa || flags.Has("--qa-storage-ui");
         if (!qa)
         {
-            library = Read("mods.json", new List<Entry>());
+            libraryStore.Load(storage);
             LoadSyncPreferences();
-            stars = Read("stars.json", new Dictionary<string, bool>());
-            catalogFavorites = Read("catalog-favorites.json", new Dictionary<string, Entry>());
-            catalogReceipts = Read(ReceiptFile, new Dictionary<string, LocalModReceipt>());
             preferFirefox = Read("prefer-firefox.json", true);
             user = Read("user.json", "");
             try
@@ -530,18 +527,9 @@ sealed partial class Deck : Form
                     library = [];
                     stars.Clear();
                     ClearCatalog();
-                    foreach (
-                        var file in new[]
-                        {
-                            "key.dat",
-                            "user.json",
-                            "mods.json",
-                            "stars.json",
-                            "catalog-favorites.json",
-                            ReceiptFile,
-                        }
-                    )
-                        File.Delete(FileAt(file));
+                    File.Delete(FileAt("key.dat"));
+                    File.Delete(FileAt("user.json"));
+                    LibraryStore.DeleteFiles(storage);
                     demo = true;
                     State();
                 }
@@ -1419,7 +1407,7 @@ sealed partial class Deck : Form
         finally
         {
             busy = false;
-            Save("mods.json", library);
+            libraryStore.SaveLibrary(storage);
             State();
             PublishLibraryMarks(library);
         }
@@ -1447,7 +1435,7 @@ sealed partial class Deck : Form
             throw new InvalidOperationException(L("The file doesn't contain recognizable Nexus mods."));
         int added = MergeHistory(clean).added;
         demo = false;
-        Save("mods.json", library);
+        libraryStore.SaveLibrary(storage);
         sync.ImportedByUser(DateTimeOffset.UtcNow);
         SaveSyncTimes();
         State();

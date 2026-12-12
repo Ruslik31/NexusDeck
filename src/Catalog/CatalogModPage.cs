@@ -14,7 +14,6 @@ sealed record LocalModReceipt(
 
 sealed partial class Deck
 {
-    const string ReceiptFile = "catalog-downloads.json";
     Dictionary<string, LocalModReceipt> catalogReceipts
     {
         get => libraryStore.Receipts;
@@ -380,7 +379,7 @@ sealed partial class Deck
         viewerMarks.Remove(mod.uid);
         try
         {
-            Save(ReceiptFile, catalogReceipts);
+            libraryStore.SaveReceipts(storage);
         }
         catch
         { /* File download has already succeeded. */

@@ -52,8 +52,7 @@ sealed partial class Deck
         );
         if (!qa)
         {
-            Save("stars.json", stars);
-            Save("catalog-favorites.json", catalogFavorites);
+            libraryStore.SaveStars(storage);
         }
         State();
     }
